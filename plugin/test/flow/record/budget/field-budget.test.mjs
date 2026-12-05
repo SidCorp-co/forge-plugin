@@ -130,10 +130,12 @@ test("every remedy a record refusal prints is a call the CLI takes, at its worst
     ["designForm", designForm("ISS-1")],
     ["foldForm", foldForm("ISS-1")],
   ];
+  const OVERSIZE = "correctionForm, one path past the budget";
   for (const [name, text] of worst) {
-    assert.ok(remedies(text).length || /no correction carries a value past 400/u.test(text), `${name} prints no \`forge record\` call to judge:\n${text}`);
+    if (name !== OVERSIZE) assert.ok(remedies(text).length > 0, `${name} prints no \`forge record\` call to judge:\n${text}`);
     assert.deepEqual(refusedRemedies(text), [], `${name} prints a call the CLI refuses`);
   }
+  assert.match(worst.find(([name]) => name === OVERSIZE)[1], /no correction carries a value past 400/u);
   const split = correctionForm("ISS-573", PATHS(55, 12));
   assert.ok(remedies(split).length > 1, "55 paths are split into several corrections, each judged");
 });
