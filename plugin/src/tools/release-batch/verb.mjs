@@ -47,8 +47,8 @@ const USAGE = [
   "  recorded <runId>              read a recorded release back",
   '  clear <runId> --reason "<t>"  cancel that run: release its claims, close no issue. Refused',
   "  [--force]                     unless a fresh read agrees runId is the active batch and its",
-  "                                 bounds reading holds (past a bound the tracker itself measures);",
-  "                                 --force is the one way past that second refusal alone",
+  "                                 bounds reading, where the state names one, holds (past a bound the",
+  "                                 tracker measures); --force is the way past that refusal alone",
   "",
   "Every call goes through the tracker's own release routes and never through /mcp, and no",
   "subcommand moves a status itself: the closes are the tracker's, on its own release path. A",
@@ -117,8 +117,10 @@ const status = async (argv) => {
 /* Trusts no argument over a fresh read. The active read and the mismatch or absent-batch refusal it
    can earn run every time, `--force` included: a runId nothing here is running is nothing to force.
    Only the bounds refusal — the run is real and named right, but the tracker's own bounds do not yet
-   call it holding — is what `--force` is the way past. Takes the rerun line so the refusal that
-   needs it and the one that does not share one reading rather than building the line twice. */
+   call it holding — is what `--force` is the way past. A state that names no bounds at all is not
+   refused: core's state read has carried none since forge-core ISS-219, so the caller is told the
+   reading was skipped (ISS-134). Takes the rerun line so the refusal that needs it and the one that
+   does not share one reading rather than building the line twice. */
 const rereadOrRefuse = async (runId, rerun, force) => {
   const active = await scoped("forge_release_batch.active", {});
   if (!active) {
@@ -130,17 +132,14 @@ const rereadOrRefuse = async (runId, rerun, force) => {
       + "sent — read it again and clear that one if it is the one to clear: `forge release-batch`");
   }
   const state = await scoped("forge_release_batch.state", { runId });
-  if (!state?.bounds) {
-    fail("release-batch clear: the tracker's own bounds reading for this run did not come back — no "
-      + "probe channel is configured for this project, or the state read named none — so nothing here "
-      + `has measured anything to force past. Read what the tracker did answer: \`forge release-batch\`.`);
-  }
+  if (!state?.bounds) return { boundsSkipped: true };
   if (!force && !state.bounds.holding) {
     fail("release-batch clear: this run has crossed none of the tracker's own bounds — nothing here "
       + "has decided it is dead, and clearing a batch that is still going is what ISS-1486 recorded "
       + `as a near-miss. Read what the tracker measured: \`forge release-batch\`. If you still mean `
       + `to clear it, say so:\n  ${rerun} --force`);
   }
+  return { boundsSkipped: false };
 };
 
 const clear = async ([runId, ...rest]) => {
@@ -151,8 +150,13 @@ const clear = async ([runId, ...rest]) => {
     fail("release-batch clear: --reason is owed, and nothing was sent. Say why this batch is being "
       + `cleared:\n  forge release-batch clear ${runId} --reason "<text>"${force ? " --force" : ""}`);
   }
-  await rereadOrRefuse(runId, rerun, force);
-  const result = await write("forge_release_batch.abort", { runId, data: { reason } });
+  const { boundsSkipped } = await rereadOrRefuse(runId, rerun, force);
+  const skipNote = "the tracker's state read for this run names no bounds reading, so none was checked";
+  const result = await write("forge_release_batch.abort", {
+    runId,
+    data: { reason: boundsSkipped ? `${reason} (bounds reading skipped: ${skipNote})` : reason },
+  });
+  if (boundsSkipped) console.log(`bounds     skipped — ${skipNote}`);
   console.log(`aborted    ${result?.aborted ? "yes" : "no"}`);
   const released = result?.releasedIds ?? [];
   console.log(`released   ${released.length} issue(s): ${released.join(", ") || "none"}`);

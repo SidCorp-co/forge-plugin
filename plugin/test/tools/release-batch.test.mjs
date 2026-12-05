@@ -46,6 +46,7 @@ const state = {
       if (args.action === "active") return state.active;
       if (args.action === "state") return state.runState;
       if (args.action === "abort") {
+        state.abortArgs = args;
         return state.abortResult ?? { aborted: true, releasedIds: ISSUE_IDS };
       }
       throw new Error(`forge release-batch test double asked for an action it does not know: ${args.action}`);
@@ -157,13 +158,17 @@ test("clear's printed rerun escapes a reason holding a single quote, so the line
   assert.match(run.stderr, /--reason 'it'\\''s stale' --force/u);
 });
 
-test("clear --force on a run whose state names no bounds at all is refused before abort, since nothing measured is nothing to force past", async () => {
+test("clear on a state that names no bounds sends the abort with no --force, and says the reading was skipped (ISS-134)", async () => {
   state.active = { runId: RUN_ID, issueIds: ISSUE_IDS, startedAt: STARTED_AT };
   state.runState = { runId: RUN_ID, projectId: "p", runStatus: "running" };
-  const run = await ran("clear", RUN_ID, "--reason", "guessing, with no bounds reading at all", "--force");
-  assert.equal(run.status, 1);
-  assert.match(run.stderr, /did not come back/u);
-  assert.deepEqual(run.released, [ACTIVE_ROUTE, STATE_ROUTE], "nothing was aborted");
+  state.abortResult = { aborted: true, releasedIds: ISSUE_IDS };
+  state.abortArgs = null;
+  const run = await ran("clear", RUN_ID, "--reason", "core's state carries no bounds");
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /bounds\s+skipped/u);
+  assert.match(run.stdout, /aborted\s+yes/u);
+  assert.deepEqual(run.released, [ACTIVE_ROUTE, STATE_ROUTE, ABORT_ROUTE]);
+  assert.match(JSON.stringify(state.abortArgs), /core's state carries no bounds \(bounds reading skipped: /u);
 });
 
 test("clear --force past a not-holding state sends the abort", async () => {

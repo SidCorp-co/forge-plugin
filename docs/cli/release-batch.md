@@ -23,7 +23,7 @@ tracker does not keep, so the run id and its age are what answers "which one, an
 `forge_coolify.*`-shaped raw passthrough carries whatever the tracker adds to that record next
 without this CLI reprojecting it.
 
-## Why `clear` is gated on `bounds.holding`, and why `--force` is the only way past it
+## Why `clear` is gated on `bounds.holding` where the state names one, and why `--force` is the way past it
 
 A batch that is still running and a batch that is dead read identically on every signal this CLI
 used to have: an issue's own lease is free either way, because a release batch does not hold it for
@@ -34,10 +34,14 @@ was never about the batch. So `clear` refuses a run the tracker does not yet cal
 the exact rerun with `--force` added rather than only saying no: the person reading it has seen the
 same bounds this refusal is measured against, and a route through a refusal beats a wall every time
 one is affordable. `--force` never buys past a `runId` a fresh read disagrees with — there is nothing
-to force there, only a mistake to correct — and it never buys past a state naming no bounds reading
-at all, a project with no probe channel configured included: a "not holding" `--force` overrides is
-a measurement the tracker took and named; an absent one is nothing the tracker measured, so there is
-nothing there for a person's own judgement to stand in for either.
+to force there, only a mistake to correct.
+
+A state that names no bounds reading is not refused. Core's state read has carried none since
+forge-core ISS-219, so a refusal there could never pass and `--force` sat behind it: `clear` was
+refused on every project (ISS-134). Core's abort route takes no bounds input and refuses only while
+an approval is undecided, so the CLI sends the abort, prints `bounds     skipped` with the reason, and
+appends the same note to the abort reason, so a reader of the batch's record learns no bounds were
+checked rather than assuming they held.
 
 ## A release that shipped is recorded, never moved
 
