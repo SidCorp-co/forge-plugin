@@ -58,7 +58,7 @@ import { owesRuntime } from "../qa/verdicts.mjs";
 const DEFERRED = ["commit", "landing", "evidence"];
 
 /* One pass over the shape: every flag read, every rule applied, before anything is written. */
-const gather = (kind, argv, defer = [], reference = undefined) => {
+export const gather = (kind, argv, defer = [], reference = undefined) => {
   const shape = SHAPES[kind];
   let rest = argv;
   const got = {};

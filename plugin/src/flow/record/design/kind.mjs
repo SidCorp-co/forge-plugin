@@ -13,7 +13,7 @@ import { renew } from "../../lease.mjs";
 const VERB = "record design";
 
 /** The form a refusal points at, naming every flag the kind's row names so one added there reaches it. */
-const designForm = (ref) => `forge record design ${ref} --criterion <n> --class ${DESIGN_CLASSES.join("|")} `
+export const designForm = (ref) => `forge record design ${ref} --criterion <n> --class ${DESIGN_CLASSES.join("|")} `
   + `[--pattern <slug>] --proof "<how it is proven>" [--module <m>]... [--contract <c>]...`;
 
 /* Each --criterion opens a block, the flags after it that criterion's own; nothing stands before the

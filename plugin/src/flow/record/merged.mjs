@@ -87,11 +87,16 @@ export const namesPath = (named, path) =>
 
 const MOVED_SAID = "the change also wrote ";
 
-// cm:why a path that alone overruns the field budget goes in a value of its own, which the correction refuses by name, rather than a value split mid-path (ISS-116)
+// cm:why a path that alone overruns the field budget is set apart, never put in a value: the correction refuses a value over the budget by name, so a form carrying it was a remedy the CLI itself refuses (ISS-116, ISS-128)
 const movedValues = (paths, cap) => {
   const values = [];
+  const alone = [];
   let open = [];
   for (const path of paths) {
+    if (cap !== null && lengthOf(MOVED_SAID + path) > cap) {
+      alone.push(path);
+      continue;
+    }
     if (open.length && cap !== null && lengthOf(MOVED_SAID + [...open, path].join(", ")) > cap) {
       values.push(open);
       open = [];
@@ -99,19 +104,22 @@ const movedValues = (paths, cap) => {
     open.push(path);
   }
   if (open.length) values.push(open);
-  return values.map((held) => MOVED_SAID + held.join(", "));
+  return { values: values.map((held) => MOVED_SAID + held.join(", ")), alone };
 };
 
 /** The write that names a path the plan does not, spelt once: the mark's own refusal and `in_progress:test`'s shortfall both spend it, and two spellings would send a run to two commands. */
 // cm:why one value naming every path was a remedy its own write refused: 55 paths came to 2783 code points on sid-growth ISS-573, so the paths split into counted writes, one per line (ISS-116)
 export const correctionForm = (ref, paths) => {
   const cap = recordFieldCap();
-  const forms = movedValues(paths, cap).map((moved) =>
+  const { values, alone } = movedValues(paths, cap);
+  const forms = values.map((moved) =>
     `forge record correction ${ref} --corrects plan --moved "${moved}" --why "<why each was needed>"`);
-  return forms.length > 1
+  const apart = alone.map((path) => `\`${path}\` is ${lengthOf(path)} code points and no correction carries a value `
+    + `past ${cap}: name the directory it is under in --moved, or the path in a comment the correction cites.`);
+  return [...(forms.length > 1
     ? [`${forms.length} corrections, one per line, each \`--moved\` within the ${cap} code points core `
-      + "screens a record field at:", ...forms].join("\n")
-    : forms.join("\n");
+      + "screens a record field at:"]
+    : []), ...forms, ...apart].join("\n");
 };
 
 /** The view `in_progress:test` reads each path of the note against — the plan and its corrections — for the composer that must not leave out what that check would refuse, with the reader of that text beside it. The import is at the call because `earned.mjs` reads this module's clauses, so a static one back would be a cycle, and it is made once per write. */
