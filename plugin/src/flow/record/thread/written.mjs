@@ -83,7 +83,7 @@ export const postRung = async (prepared, { reference, documentId, body, comments
      stand alone (ISS-7). No comment is posted for one, so none joins `posted`; core's criteria read is
      where the status move below counts it. */
   for (const draft of verdicts) {
-    const answer = await write("forge_issues.verdicts", { documentId, data: draft.payload }, undefined, true);
+    const answer = await verdictSent(documentId, draft);
     if (answer?.refused) {
       process.off("exit", stranded);
       fail(judgeHinted(sent.length ? `${strandedLine(sent, reference)}\n\n${answer.refused}` : answer.refused));
@@ -117,6 +117,17 @@ export const postRung = async (prepared, { reference, documentId, body, comments
   process.off("exit", stranded);
   return { issue, posted, again: uploads.length > 0 || verdicts.length > 0 || prepared.some((one) => one.write)
     || posted.some((one) => !one.authorDeviceId) };
+};
+
+const RUN_UNKNOWN = /\bVERDICT_RUN_UNKNOWN\b/u;
+
+/* A personal token holds no run, so core refuses the one stamped on the verdict (ISS-137): resent without it, the run told. */
+const verdictSent = async (documentId, draft) => {
+  const answer = await write("forge_issues.verdicts", { documentId, data: draft.payload }, undefined, true);
+  if (!answer?.refused || !draft.payload.run || !RUN_UNKNOWN.test(answer.refused)) return answer;
+  const { run, ...rest } = draft.payload;
+  console.error(`This tracker knows no run "${run}" for this token, so the verdict was written as yourself, without a run.`);
+  return write("forge_issues.verdicts", { documentId, data: rest }, undefined, true);
 };
 
 const UNTITLED = /\breleaseNotes\.title is not (?:one this call takes|a field the tracker's update route takes)/u;

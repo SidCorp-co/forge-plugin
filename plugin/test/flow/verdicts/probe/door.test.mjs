@@ -265,3 +265,30 @@ test("a judge core refuses as not the run's role is told which --judged-by to se
     state.verdictAnswer = { verdictId: "v-1", duplicate: false, criterion: 1, notCounted: null };
   }
 });
+
+test("a run core does not know for the token is dropped and the verdict resent as the caller, the run told; a run it knows is sent once (ISS-137)", async () => {
+  const unknown = "VERDICT_RUN_UNKNOWN: Leave run out to act as yourself";
+  const args = ["record", "verdict", "ISS-77", "--criterion", "1", "--verdict", "skipped", "--why", "x", "--commit", COMMIT];
+  try {
+    const from = state.calls.length;
+    state.answer["forge_issues.verdicts"] = (call) => (call.data?.run
+      ? { refused: unknown, status: 422 } : state.verdictAnswer);
+    const run = await ask(...args, "--judged-by", "qa");
+    assert.equal(run.status, 0, run.stderr);
+    const posts = called("forge_issues.verdicts", from);
+    assert.equal(posts.length, 2, "refused once, sent once more");
+    assert.equal(posts[0].args.data.run, "the-qa-session");
+    assert.equal(posts[1].args.data.run, undefined, "the resend carries no run");
+    assert.match(run.stderr, /written as yourself, without a run/u, run.stderr);
+    state.answer["forge_issues.verdicts"] = () => state.verdictAnswer;
+    const again = state.calls.length;
+    const kept = await ask(...args, "--judged-by", "qa");
+    assert.equal(kept.status, 0, kept.stderr);
+    const sent = called("forge_issues.verdicts", again);
+    assert.equal(sent.length, 1, "a tracker that takes the run is asked once");
+    assert.equal(sent[0].args.data.run, "the-qa-session");
+    assert.doesNotMatch(kept.stderr, /without a run/u);
+  } finally {
+    state.answer["forge_issues.verdicts"] = () => state.verdictAnswer;
+  }
+});
