@@ -6,6 +6,8 @@ import { toolsFor, runTool } from "./codex-tools.mjs";
 import { budgetMs } from "../resolve/settings.mjs";
 import { incompleteIn, keepsTools, plannedLimits } from "./codex-plan.mjs";
 import { configPath } from "../resolve/config.mjs";
+import { mergedReplies, withoutRepeats } from "./log/merge.mjs";
+import { numbered } from "./log/replies.mjs";
 
 const SPENT = ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"];
 
@@ -29,6 +31,7 @@ export const rounds = async (values, model, opening, scope, onDelta, ask = askAp
   const messages = from?.messages ?? [{ role: "user", content: opening }];
   const used = from?.tools ?? [];
   const refused = from?.refused ?? [];
+  const said = [];
   const spent = Object.fromEntries(SPENT.map((key) => [key, from?.usage?.[key] ?? 0]));
   let thought = from?.thought ?? 0;
   const charge = (one) => {
@@ -38,7 +41,7 @@ export const rounds = async (values, model, opening, scope, onDelta, ask = askAp
   /* What an attempt carried on needs, the reply it stopped on included: its tool calls were asked for and
      never served. Unenumerable, so a spread drops it and no logged row carries a transcript. */
   const carrying = (result, call, reply) => Object.defineProperty(result, "carried", {
-    value: { messages, tools: used, refused, usage: spent, thought, calls: call, reply },
+    value: { messages, tools: used, refused, usage: spent, thought, calls: call, reply, said: [...said] },
   });
 
   /* `left` counts the calls after the one that reads these results, so the result the last call
@@ -59,6 +62,7 @@ export const rounds = async (values, model, opening, scope, onDelta, ask = askAp
         ...(ran.error ? { is_error: true } : {}),
       });
     }
+    if (numbered(reply.text).length) said.push(reply.text);
     messages.push({
       role: "assistant",
       content: [
@@ -80,8 +84,8 @@ export const rounds = async (values, model, opening, scope, onDelta, ask = askAp
       serve: !last,
     });
     charge(reply);
-    const spend = { usage: spent, thought, tools: used, refused, calls: call };
-    if (!reply.calls.length) return carrying({ ...reply, ...spend }, call, reply);
+    const spend = { usage: spent, thought, tools: used, refused, calls: call, final: reply.text };
+    if (!reply.calls.length) return carrying({ ...reply, ...spend, text: mergedReplies([...said, reply.text]) }, call, reply);
     if (last) {
       if (!reply.text.trim()) {
         const unanswered = new Error(`${exhausted(calls)} Raise \`codex.roundsMax\` in ${configPath()}.`);
@@ -90,7 +94,7 @@ export const rounds = async (values, model, opening, scope, onDelta, ask = askAp
       }
       /* Past the cap only while the cap stands: the reply is carried, so an attempt carried on serves these. */
       const unserved = reply.calls.map((one) => `${one.name} ${detail(one.input)} (past the call cap)`);
-      return carrying({ ...reply, ...spend, refused: [...refused, ...unserved] }, call, reply);
+      return carrying({ ...reply, ...spend, text: mergedReplies([...said, reply.text]), refused: [...refused, ...unserved] }, call, reply);
     }
     await serve(reply, call + 1 === calls ? [{ type: "text", text: CLOSING }] : [], call);
   }
@@ -104,11 +108,14 @@ export const reviewed = async (values, model, opening, scope, onDelta, ask = ask
   /* The reading the first attempt paid for is what the rest of the budget was wanted for, so it carries on
      inside that conversation: a second one bought the same ceiling for the calls already spent plus it. */
   const climb = async (from, earlier = "") => {
-    const lead = earlier.trim() ? `${EARLIER}\n${earlier.trim()}\n\n${CONTINUED}\n` : "";
+    const before = mergedReplies([...(from.said ?? []), earlier]);
+    const lead = before.trim() ? `${EARLIER}\n${before.trim()}\n\n${CONTINUED}\n` : "";
     if (lead) onDelta(lead);
-    const rest = await rounds(values, model, opening, scope, onDelta, ask, { ...held, cap: ceiling, from });
+    const rest = await rounds(values, model, opening, scope, quiet, ask, { ...held, cap: ceiling, from });
+    const tail = withoutRepeats(rest.text, before).trim();
+    onDelta(tail);
     /* cm:why `text` is what is shown and logged, and the continuation refers to findings only the first attempt states; `last` is the continuation alone, which is what says whether the review finished. */
-    return { ...rest, text: `${lead}${rest.text}`, last: rest.text, attempt: 2, budget: ceiling, retriedFrom: budget, streamed: true };
+    return { ...rest, text: `${lead}${tail}`, last: rest.final, attempt: 2, budget: ceiling, retriedFrom: budget, streamed: true };
   };
   let first;
   try {
