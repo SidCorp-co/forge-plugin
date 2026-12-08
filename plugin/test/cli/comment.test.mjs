@@ -28,6 +28,9 @@ const state = {
       return state.issues[0];
     },
     forge_comments: (args) => {
+      if (args.action !== "list" && state.refuseIntent && args.data?.intent) {
+        return { refused: 'BAD_REQUEST: Invalid input\nUnrecognized key: "intent"', code: "BAD_REQUEST" };
+      }
       if (args.action === "list") {
         const rows = state.comments["uuid-348"];
         return { comments: rows, returned: rows.length, limit: rows.length, hasMore: false };
@@ -81,6 +84,23 @@ test("a comment is posted, and its body is the file's own where no title is give
   assert.equal(run.status, 0, run.stderr);
   assert.equal(lastComment().body.trim(), BODY, "no heading is framed over a body nobody titled");
   assert.equal(lastComment().intent, "note", "a top-level comment says its intent rather than leaving it to core's default");
+});
+
+/* ISS-141: a core that takes no intent refuses the create naming it, and the comment must still land, without the field and said so. */
+test("a create the tracker refuses for its intent field is posted without it, and says so", async () => {
+  heldBy(null);
+  state.refuseIntent = true;
+  try {
+    const before = state.comments["uuid-348"].length;
+    const run = await posted(MINE);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(state.comments["uuid-348"].length, before + 1, "the comment is written once, on the second send");
+    assert.equal(lastComment().body.trim(), BODY, "and its body is the file's own");
+    assert.equal(lastComment().intent, undefined, "without the field the core refused");
+    assert.match(run.stderr, /refused the intent field on this comment, so it was posted without one/u);
+  } finally {
+    state.refuseIntent = false;
+  }
 });
 
 test("--title frames the title as a heading over the body", async () => {

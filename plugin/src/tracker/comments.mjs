@@ -3,6 +3,7 @@
 import { KEPT, credit, creditedTo, shownToAny, tell } from "../shown/journal.mjs";
 import { sessionKey } from "../shown/ledger.mjs";
 import { slugIfAny } from "../resolve/settings.mjs";
+import { fail } from "../refusal.mjs";
 import { rowsOf } from "./issues.mjs";
 import { scoped, write } from "./rest.mjs";
 
@@ -80,17 +81,34 @@ export const countedShort = (page) => {
 export const noteShown = (session, documentId, comments) =>
   credit(session, documentId, comments.map(idOf));
 
+// cm:why this CLI reads no core version, so the tracker's own refusal of the intent field is the only answer it gets about the core it reaches; once one names intent, this process stops sending it (ISS-141)
+let intentRefused = false;
+
+const refusesIntent = (answer) => answer?.code === "BAD_REQUEST" && /\bintent\b/u.test(String(answer.refused));
+
 /* A comment this run wrote is one it read: credited, or its own record refuses its next write. A
    refusal handed back credits nothing, there being no comment to have read. */
 // cm:why core stores a comment sent without an intent as a note and answers it COMMENT_INTENT_DEFAULTED, so every top-level comment this CLI posts, each `forge record` kind's among them, says note itself; a reply is left as it was sent (ISS-120)
+// cm:guard a core that takes no intent refuses the whole create BAD_REQUEST naming it, so intent goes on a top-level create only until a refusal names it, then stays off for this process, and the refused write is sent again without it, never dropped (ISS-141)
 export const postComment = async (documentId, body, ev = null, soft = false, parentId = null) => {
-  const answer = await write(
+  const send = (intent) => write(
     "forge_comments",
-    { action: "create", data: { issue: documentId, body, ...(parentId ? { parentId } : { intent: "note" }) } },
+    { action: "create", data: { issue: documentId, body, ...(parentId ? { parentId } : intent ? { intent } : {}) } },
     undefined,
-    soft,
+    true,
   );
+  let answer = await send(parentId || intentRefused ? null : "note");
+  const refusedIntent = !parentId && !intentRefused && refusesIntent(answer);
+  if (refusedIntent) {
+    intentRefused = true;
+    answer = await send(null);
+  }
+  if (answer?.refused && !soft) fail(answer.refused);
   if (answer?.refused) return answer;
+  if (refusedIntent) {
+    console.error("The tracker refused the intent field on this comment, so it was posted without one. "
+      + "The tracker stores a comment with no intent as a note, and later comments in this run go without the field.");
+  }
   noteShown(sessionKey(ev), documentId, [answer, answer?.comment].filter(Boolean));
   return answer;
 };
