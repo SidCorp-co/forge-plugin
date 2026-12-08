@@ -315,18 +315,23 @@ test("a read_spec call inside a round hands the reviewer the clause it named", a
   assert.deepEqual(held.tools.map((one) => one.name), ["read_spec"]);
 });
 
-test("a consult past its budget keeps a finding raised beside a tool call and shows a repeated one once", async () => {
-  const replies = [
-    { text: "- **Major** `a.mjs:3` the caller is unchecked.", calls: [{ id: "c1", name: "grep", input: { pattern: "x" } }] },
-    { text: "", calls: [{ id: "c2", name: "grep", input: { pattern: "y" } }] },
-    { text: "- **Major** `a.mjs:3` the caller is unchecked.\n- **Minor** `b.mjs:9` a name drifts.", calls: [] },
-  ];
-  let at = 0;
-  const stub = async () => ({ ...replies[at++], usage: {}, stop: "end_turn", thought: 0 });
-  const shown = [];
-  const held = await reviewed({}, "m", "go", scopeFor(REPO), (text) => shown.push(text), stub, { budget: 2, ceiling: 4 });
-  const mine = held.text.match(/a\.mjs:3/gu) ?? [];
-  assert.equal(mine.length, 1, "the finding repeated across attempts is held once");
-  assert.match(held.text, /b\.mjs:9/u, "the continuation's own finding is kept");
-  assert.equal(shown.join(""), held.text, "what the caller saw is what the row holds");
-});
+for (const rounds of [3, 4, 5]) {
+  test(`a consult past its budget keeps a finding raised beside a tool call and shows a repeated one once, over ${rounds} rounds`, async () => {
+    const A = "- **Major** `a.mjs:3` the caller is unchecked.";
+    const replies = [
+      { text: A, calls: [{ id: "c1", name: "grep", input: { pattern: "x" } }] },
+      { text: "", calls: [{ id: "c2", name: "grep", input: { pattern: "y" } }] },
+      ...Array.from({ length: rounds - 3 }, (_, n) => ({ text: `- **Minor** \`m${n}.mjs:1\` a name drifts.`, calls: [{ id: `d${n}`, name: "grep", input: { pattern: "z" } }] })),
+      { text: `${A}\n- **Minor** \`b.mjs:9\` a name drifts.`, calls: [] },
+    ];
+    let at = 0;
+    const stub = async () => ({ ...replies[at++], usage: {}, stop: "end_turn", thought: 0 });
+    const shown = [];
+    const held = await reviewed({}, "m", "go", scopeFor(REPO), (text) => shown.push(text), stub, { budget: 2, ceiling: rounds + 1 });
+    assert.equal(at, rounds, "every round was read");
+    assert.equal((held.text.match(/a\.mjs:3/gu) ?? []).length, 1, "the finding repeated across attempts is held once");
+    assert.match(held.text, /b\.mjs:9/u, "the continuation's own finding is kept");
+    assert.equal((shown.join("").match(/a\.mjs:3/gu) ?? []).length, 1, "and shown once");
+    assert.equal(shown.join(""), held.text, "what the caller saw is what the row holds");
+  });
+}
