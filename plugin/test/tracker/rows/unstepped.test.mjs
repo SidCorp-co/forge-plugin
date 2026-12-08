@@ -11,6 +11,10 @@ test("a whole issue read with no workState column reads in_progress at the plan"
   assert.equal(read.trackerStatus, "in_progress", "core's own status rides beside it");
 });
 
+test("a merged whole issue read with no workState column reads in_progress at the build, the merge having built it (ISS-140)", () => {
+  assert.equal(issueOf({ issue: { id: "u", status: "in_progress", mergedAt: "2026-12-07T10:00:00.000Z" } }).status, "in_progress:build");
+});
+
 test("a whole issue read whose workState names no step keeps the build", () => {
   assert.equal(issueOf({ issue: { id: "u", status: "in_progress", workState: { step: null } } }).status, "in_progress:build");
   assert.equal(issueOf({ issue: { id: "u", status: "in_progress", workState: { step: "test" } } }).status, "in_progress:test");

@@ -104,3 +104,18 @@ test("where core's criteria read is refused at approved, advance does not walk t
   assert.match(said, /core's criteria read was refused \(.*the criteria read failed\), so the criteria core holds cannot be confirmed/u, said);
   assert.match(said, /cannot be confirmed before the build/u, said);
 });
+
+test("an eligible merged issue whose work step core refuses is not left at the plan, and the walk goes on past approved", async () => {
+  Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: "2026-12-07T10:00:00.000Z" });
+  state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
+  state.noStep = true;
+  state.calls = [];
+  const first = await forge("advance", "ISS-91");
+  assert.equal(first.status, 1, `${first.stdout}${first.stderr}`);
+  assert.equal(ISSUE.status, "in_progress", "the move landed");
+  const second = await forge("advance", "ISS-91", "--owed");
+  state.noStep = false;
+  assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
+  assert.match(second.stdout, /ISS-91 is in_progress:build; in_progress:test is next/u, second.stdout);
+  assert.doesNotMatch(second.stdout + second.stderr, /in_progress:plan|approved is next/u, "no walk back to the plan, nor to approved");
+});
