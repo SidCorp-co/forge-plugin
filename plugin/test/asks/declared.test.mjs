@@ -38,6 +38,16 @@ test("a declared question naming any built-in owner category is the owner's, whe
     "while the declaration itself is how it is undone, not a subject");
 });
 
+test("every wording the refusal lists as an owner subject is read as that subject", () => {
+  for (const { name } of OWNER_CATEGORIES) {
+    for (const part of name.split(" or ")) {
+      const subject = part.replace(/^an? /u, "");
+      const question = asked(`Is the ${subject} ours to decide? [reversible: redo]`);
+      assert.ok(namedCategories(question, OWNER_CATEGORIES).includes(name), `"${subject}" names ${name}`);
+    }
+  }
+});
+
 test("a term the project lists sends a question naming it to the owner", () => {
   const question = asked("Which currency rounding do you want? [reversible: change the rounding flag]");
   assert.equal(ownersBefore(question, ownerCategories([])), null);
