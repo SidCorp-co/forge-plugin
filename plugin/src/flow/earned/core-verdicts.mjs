@@ -125,6 +125,17 @@ export const observableOwed = (view, ref) => {
   });
 };
 
+/** Leaving approved walks past the criteria core holds, so a criteria read that was refused owes the build
+ *  its confirmation: the refusal, and the criteria it could not confirm. */
+export const unreadCriteriaOwed = (view, ref) => {
+  const refused = view.coreVerdicts?.refused;
+  if (!refused) return [];
+  const numbers = view.criteria.map((one) => one.number);
+  return [need(`core's criteria read was refused (${refused.split("\n")[0]}), so ${numbers.length
+    ? `criteria ${numbers.join(", ")} cannot be confirmed` : "the criteria core holds cannot be confirmed"} before the build`,
+  `forge advance ${ref} --owed`)];
+};
+
 /** Said under the owed list where core's read could not be had, so a "no verdict" there is the thread's word alone. */
 export const coreReadLines = (view) => (view.coreVerdicts?.refused
   ? [`  Core's criteria read was refused (${view.coreVerdicts.refused.split("\n")[0]}), so a verdict written `

@@ -29,7 +29,9 @@ const state = {
   comments: {},
   answer: {},
   served: [],
+  core: { criteria: [], retired: [] },
 };
+state.answer["forge_issues.criteria"] = () => state.core;
 state.answer.forge_issues = (args) => {
   if (args.action === "list") return { issues: [ISSUE], returned: 1, hasMore: false };
   if (args.action === "moves") return { key: args.key, status: ISSUE.status, moves: state.served.map((to) => ({ to })) };
@@ -86,4 +88,19 @@ test("a step the tracker refuses after the move landed is framed by the status t
   assert.match(run.stderr, /ISS-91 on .* moved from approved to in_progress, and the work step `build`/u, run.stderr);
   assert.match(run.stderr, /workState is not a field the tracker's update route takes/u, run.stderr);
   assert.doesNotMatch(run.stderr.split("\n")[0], /^BAD_REQUEST/u, "and it does not open on the bare transport line");
+});
+
+test("where core's criteria read is refused at approved, advance does not walk to the build and names what it could not confirm", async () => {
+  Object.assign(ISSUE, { status: "approved", workState: null });
+  state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
+  state.core = { refused: "the criteria read failed" };
+  state.calls = [];
+  const run = await forge("advance", "ISS-91");
+  state.core = { criteria: [], retired: [] };
+  assert.equal(run.status, 1, `${run.stdout}${run.stderr}`);
+  assert.equal(sent("transition").length, 0, "no move to the build was sent");
+  assert.equal(ISSUE.status, "approved", "the issue stays at approved");
+  const said = `${run.stdout}${run.stderr}`;
+  assert.match(said, /core's criteria read was refused \(.*the criteria read failed\), so the criteria core holds cannot be confirmed/u, said);
+  assert.match(said, /cannot be confirmed before the build/u, said);
 });
