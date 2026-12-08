@@ -103,6 +103,8 @@ test("a title says the behaviour after the change, and three shapes never do", (
   assert.match(wants(WHOLE, "refactor the cursor into the browse projection"), /^(?!.*work verb).*$/su,
     "a work verb with an object says the behaviour, and is not refused");
   assert.match(clears(WHOLE, "cursor"), /--title/u);
+  assert.doesNotMatch(read(WHOLE, "highlight.js theme is wrong in code blocks").join(" "), /a file path in the title/u,
+    "a dotted library name is not a path (ISS-1700)");
 });
 
 /* ISS-56 asked for two changes in one sentence and was folded into ISS-51 by hand. */

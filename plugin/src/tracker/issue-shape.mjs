@@ -334,7 +334,8 @@ export const twoChangesIn = (body) => {
 };
 
 const TITLE_WORD = /[A-Za-z][A-Za-z'-]*/gu;
-const PATH_IN_TITLE = /[\w.@-]*\/[\w./-]+|\.(?:mjs|cjs|js|jsx|ts|tsx|md|json|html|css|py|sh|ya?ml)\b/u;
+/* A path has a slash. A bare `name.ext` is as often a library (highlight.js, node.js) as a file, so it is not refused (ISS-1700). */
+const PATH_IN_TITLE = /[\w.@-]*\/[\w./-]+/u;
 const WORK_VERB = new Set(
   ("fix fixes fixed update updates updated add adds added remove removes removed delete deletes "
     + "change changes changed rename renames move moves refactor refactors replace replaces improve "
