@@ -342,21 +342,32 @@ test("a judge's verdict on an issue past dispatch whose lease field is empty goe
   }
 });
 
-test("an inherited id is refused on an empty field that keeps a given-back leaseLeft, and an own id still goes up", async () => {
-  const left = { holder: "", released: "2026-09-07T09:30:00.000Z", next: "the line left" };
+test("a given-back lease's remnant, in either shape, leaves the field untouched under an own id and is refused under an inherited one", async () => {
+  const left = { holder: "", released: "2026-09-07T09:30:00.000Z", next: "the line left", history: [{ holder: "a-run", at: "2026-09-07T09:00:00.000Z", how: "claim", status: "in_progress", next: null }] };
+  const shapes = {
+    "bare": () => ({}),
+    "leaseLeft": () => ({ lease: null, leaseLeft: structuredClone(left) }),
+    "released lease": () => ({ lease: structuredClone(left) }),
+  };
+  const verdict = ["record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT, "--criterion", "1", "--verdict", "pass"];
   try {
     for (const status of ["awaiting_release", "closed"]) {
-      Object.assign(ISSUE, { status, workState: null, sessionContext: { lease: null, leaseLeft: left } });
-      const [before, writes] = [posted(), leaseWrites()];
-      const inherited = await asInherited("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT,
-        "--criterion", "1", "--verdict", "pass");
-      assert.equal(inherited.status, 1, `${status}: ${inherited.stdout}`);
-      assert.match(inherited.stderr, /This call holds the-wave-id, read from CLAUDE_CODE_SESSION_ID/u, inherited.stderr);
-      assert.equal(leaseWrites(), writes, `${status}: no lease taken or returned`);
-      assert.equal(posted(), before, `${status}: nothing posted`);
-      const own = await asJudge("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT,
-        "--criterion", "1", "--verdict", "pass");
-      assert.equal(own.status, 0, `${status}: ${own.stderr}`);
+      for (const [shape, make] of Object.entries(shapes)) {
+        const at = `${status}, ${shape}`;
+        Object.assign(ISSUE, { status, workState: null, sessionContext: make() });
+        const [before, writes] = [posted(), leaseWrites()];
+        const inherited = await asInherited(...verdict);
+        assert.equal(inherited.status, 1, `${at}: ${inherited.stdout}`);
+        assert.match(inherited.stderr, /This call holds the-wave-id, read from CLAUDE_CODE_SESSION_ID/u, `${at}: ${inherited.stderr}`);
+        assert.equal(leaseWrites(), writes, `${at}: criterion 2: no lease taken or returned`);
+        assert.equal(posted(), before, `${at}: criterion 2: nothing posted`);
+        const own = await asJudge(...verdict);
+        assert.equal(own.status, 0, `${at}: ${own.stderr}`);
+        assert.doesNotMatch(own.stderr, /took one/u, `${at}: criterion 1: no lease taken`);
+        assert.equal(posted() - before, 1, `${at}: criterion 1: the verdict posted`);
+        assert.equal(leaseWrites(), writes, `${at}: criterion 1: no lease write reached the tracker`);
+        assert.deepEqual(ISSUE.sessionContext, make(), `${at}: criterion 1: the field is untouched`);
+      }
     }
   } finally {
     Object.assign(ISSUE, { status: "in_progress", workState: { step: "test" }, sessionContext: { lease: structuredClone(LEASE) } });
