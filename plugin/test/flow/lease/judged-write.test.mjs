@@ -341,3 +341,24 @@ test("a judge's verdict on an issue past dispatch whose lease field is empty goe
     Object.assign(ISSUE, { status: "in_progress", workState: { step: "test" }, sessionContext: { lease: structuredClone(LEASE) } });
   }
 });
+
+test("an inherited id is refused on an empty field that keeps a given-back leaseLeft, and an own id still goes up", async () => {
+  const left = { holder: "", released: "2026-09-07T09:30:00.000Z", next: "the line left" };
+  try {
+    for (const status of ["awaiting_release", "closed"]) {
+      Object.assign(ISSUE, { status, workState: null, sessionContext: { lease: null, leaseLeft: left } });
+      const [before, writes] = [posted(), leaseWrites()];
+      const inherited = await asInherited("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT,
+        "--criterion", "1", "--verdict", "pass");
+      assert.equal(inherited.status, 1, `${status}: ${inherited.stdout}`);
+      assert.match(inherited.stderr, /This call holds the-wave-id, read from CLAUDE_CODE_SESSION_ID/u, inherited.stderr);
+      assert.equal(leaseWrites(), writes, `${status}: no lease taken or returned`);
+      assert.equal(posted(), before, `${status}: nothing posted`);
+      const own = await asJudge("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT,
+        "--criterion", "1", "--verdict", "pass");
+      assert.equal(own.status, 0, `${status}: ${own.stderr}`);
+    }
+  } finally {
+    Object.assign(ISSUE, { status: "in_progress", workState: { step: "test" }, sessionContext: { lease: structuredClone(LEASE) } });
+  }
+});

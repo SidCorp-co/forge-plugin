@@ -6,6 +6,7 @@ import { NO_LONGER_OWES } from "../earned/park-status.mjs";
 import { ASKED, WORKTREE, sessionSourced } from "../../resolve/config.mjs";
 import { thisCall } from "../../resolve/flags.mjs";
 import { RUN_ID_VAR } from "../../resolve/session/run-id.mjs";
+import { TAKEABLE } from "../../rank/weights.mjs";
 import { describe, leaseOf, stateOf, takeableFree } from "../lease.mjs";
 
 const VERDICT = "verdict";
@@ -26,13 +27,16 @@ const standing = (context, held) => {
 
 // cm:why a judge reading an issue after its landing meets an empty field past the dispatch statuses, where every other write meets `unheldRefusal` and the claim it names is one a judge may not make; a verdict replaces nothing there either, so it goes up taking no lease (ISS-118)
 // cm:guard the empty field counts only where `freeRefusal` would refuse a write: where a write may take a lease for itself, a verdict still takes one and the status move it earns is made
-const unheldPast = (body) => !leaseOf(body?.sessionContext)
-  && !takeableFree(String(body?.status ?? ""), body?.sessionContext);
+// cm:why a given-back lease keeps its remnant in `leaseLeft`, which makes the field takeable for a write; an id the caller did not set may not take what a verdict then returns, so for it the remnant does not count and the refusal reads as on any empty field (ISS-118)
+const unheldPast = (body, held) => !leaseOf(body?.sessionContext)
+  && !(OWN.includes(held.source)
+    ? takeableFree(String(body?.status ?? ""), body?.sessionContext)
+    : TAKEABLE.includes(String(body?.status ?? "")));
 
 const past = (body, held) => {
   const lease = standing(body?.sessionContext, held);
   if (lease) return { lease, status: String(body?.status ?? "") };
-  return unheldPast(body) ? { lease: null, status: String(body?.status ?? "") } : null;
+  return unheldPast(body, held) ? { lease: null, status: String(body?.status ?? "") } : null;
 };
 
 const whose = (held, what = "") => `${held.id ?? "no id"}${what}${held.said ? `, read from ${held.said}` : ""}`;
