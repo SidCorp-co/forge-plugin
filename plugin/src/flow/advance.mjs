@@ -225,7 +225,13 @@ const movedAfterRecord = async (view, ref, status, move) => {
       + `  forge record correction ${ref} --corrects ${STATUS_CORRECTED} --moved "the record above claims ${status}, which was not `
       + `attempted" --why <w>`);
   }
-  const refused = await move(true);
+  let refused;
+  try {
+    refused = await move(true);
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    refuse(`the comment for ${status} was posted on ${ref}, and the move after it was refused: ${error.message}`);
+  }
   if (!refused) return;
   /* A dropped write is not a rejected one: the transport says so itself, and a message naming the old status either way would send a run to correct a move that may have landed. */
   if (afterRefused(refused).unknown) {
@@ -234,7 +240,7 @@ const movedAfterRecord = async (view, ref, status, move) => {
       + `whether the issue holds it is what decides which of these two is owed:\n`
       + `  forge issue ${ref} --fields status\n  ${setForm(ref, status)}`);
   }
-  refuse(`${ref} on ${aimSaid()} is still ${view.issue.status}: the record for ${status} went up and the move was `
+  refuse(`${ref} on ${aimSaid()} is still ${view.issue.status}: the comment for ${status} was posted and the move was `
     + `refused. ${refused}\nThe page above now reads as a status this issue does not hold. `
     + `Move it with the command that was refused, or say on the record that it did not move:\n`
     + `  ${setForm(ref, status)}\n  forge record correction ${ref} --corrects ${STATUS_CORRECTED} `
