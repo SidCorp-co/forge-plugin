@@ -1,15 +1,13 @@
 /* The move and the check it runs: the entry criteria of the next status, checked against the issue's
    record and nothing else. Two callers — this verb, and a record write through `movedByRecord`.
    The rule a status is earned by, stage by stage: `forge guide contract <status>`. */
-import { askedInSource, exclusive, firstLine, flags, pullRepeated, wantsHelp } from "../resolve/flags.mjs";
+import { exclusive, firstLine, flags, pullRepeated, wantsHelp } from "../resolve/flags.mjs";
 import { aimSaid, fail, leadOnFailure } from "../resolve/settings.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
 import { AIM_FLAG, aimRefused, aimedBy } from "../resolve/project/aimed.mjs";
 import { commentPage, countedShort, creditAfter, cutIn } from "../tracker/comments.mjs";
 import { declaredValue, nothingWritten, statusKind, tried, write } from "../tracker/rest.mjs";
-import { HELD, LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
-import { unwrap } from "./machine.mjs";
-import { writeFields } from "../tracker/field-write.mjs";
+import { LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
 import { UNREAD, afterRefused, correctionFor, whyChecked } from "./override.mjs";
 import { partsOf, readContract, stageLine } from "../guides/contract.mjs";
 import { CLOSES_FROM, PARKS } from "./machine.mjs";
@@ -37,6 +35,7 @@ import { movedHere } from "./lease/after-move.mjs";
 import { movedBySaid } from "./earned/moved-by.mjs";
 import { coreJudged, withCoreVerdicts } from "./earned/core-verdicts.mjs";
 import { coreDesign, withCoreDesign } from "./earned/core-design.mjs";
+import { placedAt, stepped } from "./earned/placement.mjs";
 import { citedOn } from "./route/aboard.mjs";
 import { DRAFT } from "../rank/weights.mjs";
 import { VOID_FLAG, typedAgain, voidRoute, voidsChecked, voidsInto } from "./park/void-questions.mjs";
@@ -91,14 +90,6 @@ const couldBeEarned = (body, status) => atLeast(status, body.status);
    Decided here once and marked `unread` on the view, so every later reader of the page asks the view rather than judging the status again. */
 const readsTheRecord = (body, given) => (given.set ? couldBeEarned(body, given.set) : true);
 
-/* A bare `in_progress` on a row with no plan is the plan, not the build. The only move that enters
-   `in_progress` is open to plan, so when the work step written after it is refused (a confirmation's
-   follow-up write, say) the row is left bare, and placeOf reads it as the build though no plan was
-   ever approved. Scoped to a row with no plan and no step: a row that carries a plan keeps placeOf's
-   reading, so the legacy rule stands for every issue that was built. */
-const placedAt = (body) => (body?.trackerStatus === statusOfPlace(HELD.plan) && body.status === HELD.build
-  && !body.workState?.step && !unwrap(body.plan) ? { ...body, status: HELD.plan } : body);
-
 const viewOf = async (reference, given) => {
   const { documentId, body: raw } = await issueOf(reference);
   const body = placedAt(raw);
@@ -136,24 +127,6 @@ const unservedMove = async (view, status) => {
   if (!moves || moves.includes(to)) return null;
   return `core serves no move from ${statusOfPlace(view.issue.status)} to ${to} for ${key}: the moves it `
     + `serves from where the issue stands are ${moves.length ? moves.join(", ") : "none"}. Nothing was sent.`;
-};
-
-const stepped = async (view, ref, status, moved) => {
-  const step = stepOfPlace(status);
-  const to = moved ? statusOfPlace(status) : null;
-  /* A move answered at another status is the caller's to refuse, and no step is written over it. The
-     written row leaves out a status that landed as sent, so only one it names is another. */
-  const answered = moved?.trackerStatus ?? moved?.status;
-  if (moved?.refused || !step || (answered !== undefined && answered !== to)) return moved;
-  try {
-    await writeFields(view.documentId, [{ field: "workState", value: { step } }],
-      { ref, refuse, soft: true, ask: askedInSource(ref, "workState") });
-    return { ...(moved ?? {}), status };
-  } catch (error) {
-    if (!(error instanceof Refused)) throw error;
-    return { refused: `the work step \`${step}\` that makes it ${status} did not come back as written: `
-      + error.message, landed: to };
-  }
 };
 
 /* The renew before it is where the line is cleared: the transition is refused before this runs unless the record earns it, and a second lease write would cost three more calls. `said` is what a park adds to the payload; a plain advance sends the status alone and nothing else.
