@@ -87,3 +87,11 @@ test("a record with mergedCommitSha and no markedCommit key is core's mark, and 
   assert.ok(owed({ mergedAt: issue.mergedAt }, []).some((what) => /names no commit/u.test(what)),
     "a record with no commit anywhere and no thread note is still refused");
 });
+
+test("a mark held only as mergedHead, or as markedCommit served as a bare string, still names its commit (ISS-144)", () => {
+  const base = { mergedAt: "2026-10-31T09:00:00.000Z", markedCommit: null, mergedCommitSha: null };
+  assert.equal(markedCommit({ issue: { ...base, mergedHead: { sha: ROUTE_HEAD, treeIdentical: false } }, comments: [] }), ROUTE_HEAD);
+  assert.equal(markedCommit({ issue: { ...base, mergedHead: ROUTE_HEAD }, comments: [] }), ROUTE_HEAD);
+  assert.equal(markedCommit({ issue: { ...base, markedCommit: ROUTE_AT }, comments: [] }), ROUTE_AT);
+  assert.ok(!owed({ ...base, mergedHead: { sha: ROUTE_HEAD } }, []).some((what) => /names no commit/u.test(what)));
+});

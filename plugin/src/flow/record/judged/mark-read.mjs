@@ -66,8 +66,10 @@ const coreMark = (at, head) => {
 const NO_MARK = { at: null, reviewed: null, judged: null, moved: null, wrote: null };
 
 // cm:why core can serve the merged commit under any of these; a mark its own route stamped leaves markedCommit/mergedCommitSha empty while mergedPaths/landedIn still carry it, so all are read before the rung refuses "names no commit" (FB-54)
+const shaOf = (field) => (typeof field === "string" ? field : field?.sha) || null;
 const commitOf = (issue) =>
-  issue.markedCommit?.sha ?? issue.mergedCommitSha ?? issue.mergedPaths?.commit ?? issue.landedIn?.commit ?? null;
+  shaOf(issue.markedCommit) ?? shaOf(issue.mergedCommitSha) ?? issue.mergedPaths?.commit ?? issue.landedIn?.commit
+  ?? shaOf(issue.mergedHead) ?? null;
 
 /** The mark that stands on `{ issue, comments }`: `from` says whose word it is, and `why` why it is
  *  the thread's where core's record could not answer. */
