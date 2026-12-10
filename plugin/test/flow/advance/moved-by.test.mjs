@@ -25,11 +25,12 @@ const ADVANCED = issue("ISS-11", "open");
 const RECORDED = issue("ISS-12", "open");
 const SET = issue("ISS-13", "open");
 const RESUMED = issue("ISS-14", "needs_info");
+const REFUSED = issue("ISS-16", "open");
 
 const state = {
   calls: [],
   config: { baseBranch: "master", releaseModel: "none", pipelineConfig: { autoProdDeploy: true } },
-  issues: [ADVANCED, RECORDED, SET, RESUMED],
+  issues: [ADVANCED, RECORDED, SET, RESUMED, REFUSED],
   comments: {
     [ADVANCED.documentId]: [comment(render("confirmation", CONFIRMED), 1)],
     [RECORDED.documentId]: [],
@@ -48,6 +49,11 @@ const state = {
       if (args.action === "list") return { issues: state.issues, returned: state.issues.length, hasMore: false };
       const held = state.issues.find((one) => one.documentId === args.documentId);
       if (args.action === "get") return held ?? {};
+      /* The step the move into plan writes after the confirmation's comment is up; the lease renewal before it is not refused. */
+      const afterComment = (state.comments[REFUSED.documentId] ?? []).length > 0;
+      if (args.action === "update" && args.data?.workState?.step === "plan" && afterComment && held?.documentId === REFUSED.documentId) {
+        return { refused: "the work step write is refused on this issue" };
+      }
       if (args.action === "update" && held) return Object.assign(held, args.data);
       if (args.action === "transition" && held) return Object.assign(held, { status: args.data.status });
       return { documentId: args.documentId, ...(args.data ?? {}) };
@@ -108,4 +114,17 @@ test("a move resumed from a park keeps its resumed note as what moved it, and no
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   assert.match(run.stdout, /ISS-14 {2}needs_info -> in_progress:plan {2}\(resumed where its park left it\)/u, run.stdout);
   assert.doesNotMatch(`${run.stdout}${run.stderr}`, /moved by its record/u);
+});
+
+test("a confirmation whose work-step write is refused leaves the issue at plan, and advance cannot pass approved", async () => {
+  await claimed("ISS-16");
+  const recorded = await ranAsync(FORGE, ["record", "confirmation", "ISS-16", "--is", CONFIRMED.is,
+    "--where", "ISS-1", "--finding", "holds"], ENV);
+  assert.notEqual(recorded.status, 0, recorded.stdout);
+  assert.match(recorded.stderr, /the comment for in_progress:plan was posted/u, recorded.stderr);
+  const run = await ranAsync(FORGE, ["advance", "ISS-16"], ENV);
+  const said = `${run.stdout}${run.stderr}`;
+  assert.notEqual(run.status, 0, said);
+  assert.doesNotMatch(said, /in_progress:build|in_progress:test/u, said);
+  assert.match(said, /approved/u, said);
 });

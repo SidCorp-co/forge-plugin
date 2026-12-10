@@ -7,7 +7,8 @@ import { usageOf } from "../resolve/visibility.mjs";
 import { AIM_FLAG, aimRefused, aimedBy } from "../resolve/project/aimed.mjs";
 import { commentPage, countedShort, creditAfter, cutIn } from "../tracker/comments.mjs";
 import { declaredValue, nothingWritten, statusKind, tried, write } from "../tracker/rest.mjs";
-import { LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
+import { HELD, LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
+import { unwrap } from "./machine.mjs";
 import { writeFields } from "../tracker/field-write.mjs";
 import { UNREAD, afterRefused, correctionFor, whyChecked } from "./override.mjs";
 import { partsOf, readContract, stageLine } from "../guides/contract.mjs";
@@ -90,8 +91,17 @@ const couldBeEarned = (body, status) => atLeast(status, body.status);
    Decided here once and marked `unread` on the view, so every later reader of the page asks the view rather than judging the status again. */
 const readsTheRecord = (body, given) => (given.set ? couldBeEarned(body, given.set) : true);
 
+/* A bare `in_progress` on a row with no plan is the plan, not the build. The only move that enters
+   `in_progress` is open to plan, so when the work step written after it is refused (a confirmation's
+   follow-up write, say) the row is left bare, and placeOf reads it as the build though no plan was
+   ever approved. Scoped to a row with no plan and no step: a row that carries a plan keeps placeOf's
+   reading, so the legacy rule stands for every issue that was built. */
+const placedAt = (body) => (body?.trackerStatus === statusOfPlace(HELD.plan) && body.status === HELD.build
+  && !body.workState?.step && !unwrap(body.plan) ? { ...body, status: HELD.plan } : body);
+
 const viewOf = async (reference, given) => {
-  const { documentId, body } = await issueOf(reference);
+  const { documentId, body: raw } = await issueOf(reference);
+  const body = placedAt(raw);
   const cited = () => citedClauses(body);
   if (!readsTheRecord(body, given)) return { ...viewFrom(documentId, body, [], null, null, cited), unread: true };
   const page = await commentPage(documentId);
@@ -229,7 +239,6 @@ const movedAfterRecord = async (view, ref, status, move) => {
   try {
     refused = await move(true);
   } catch (error) {
-    if (!(error instanceof Refused)) throw error;
     refuse(`the comment for ${status} was posted on ${ref}, and the move after it was refused: ${error.message}`);
   }
   if (!refused) return;
@@ -240,7 +249,7 @@ const movedAfterRecord = async (view, ref, status, move) => {
       + `whether the issue holds it is what decides which of these two is owed:\n`
       + `  forge issue ${ref} --fields status\n  ${setForm(ref, status)}`);
   }
-  refuse(`${ref} on ${aimSaid()} is still ${view.issue.status}: the comment for ${status} was posted and the move was `
+  refuse(`${ref} on ${aimSaid()} is still ${view.issue.status}: the record for ${status} went up and the move was `
     + `refused. ${refused}\nThe page above now reads as a status this issue does not hold. `
     + `Move it with the command that was refused, or say on the record that it did not move:\n`
     + `  ${setForm(ref, status)}\n  forge record correction ${ref} --corrects ${STATUS_CORRECTED} `
@@ -363,7 +372,8 @@ const owedAfter = async (documentId, issue, ref, page) => {
  *  over the record just made, and only where a kind written is one the rung cites — else the status
  *  is moved by whatever write followed the one that earned it. Linear path only, a park and a triage
  *  being routes `owedIn` drops; stderr throughout, stdout being the record. */
-export const movedByRecord = async (documentId, issue, ref, kinds, held = null, parkedAt = null, { holds = null } = {}) => {
+export const movedByRecord = async (documentId, rawIssue, ref, kinds, held = null, parkedAt = null, { holds = null } = {}) => {
+  const issue = placedAt(rawIssue);
   const page = await pageFor(documentId, held);
   /* An answer is judged at the side status the write found, whatever the issue holds now: at
      needs_info the tracker reads the answer's own comment as the reply and puts the issue back to
