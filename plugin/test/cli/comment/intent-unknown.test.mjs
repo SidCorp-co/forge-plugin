@@ -1,18 +1,18 @@
 /* ISS-150: a tracker may name the intent field as an unknown field rather than an unrecognised key.
    The comment must still land without the field, and a later process must send no field. Its own file,
    because the refusal is kept per tracker for the life of the configuration home, and
-   comment-intent.test.mjs needs that home to start without one. */
+   intent.test.mjs needs that home to start without one. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ranAsync, tempHome, tempRoom } from "../fixtures.mjs";
-import { trackerFor } from "../fixtures/own-project.mjs";
+import { ranAsync, tempHome, tempRoom } from "../../fixtures.mjs";
+import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("comment-intent-unknown").path;
 const room = tempRoom("comment-intent-unknown-");
-const FORGE = new URL("../../bin/forge", import.meta.url).pathname;
+const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const MINE = "this-run";
 const BODY = "The record names the field and not the file.";
 

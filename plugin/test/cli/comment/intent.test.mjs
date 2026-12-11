@@ -7,12 +7,12 @@ import test from "node:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ranAsync, tempHome, tempRoom } from "../fixtures.mjs";
-import { trackerFor } from "../fixtures/own-project.mjs";
+import { ranAsync, tempHome, tempRoom } from "../../fixtures.mjs";
+import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("comment-intent").path;
 const room = tempRoom("comment-intent-");
-const FORGE = new URL("../../bin/forge", import.meta.url).pathname;
+const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const MINE = "this-run";
 const BODY = "The record names the field and not the file.";
 
