@@ -7,6 +7,7 @@ import test from "node:test";
 
 import { ranAsync, tempHome } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
+import { render } from "../../../src/flow/record/page.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("core-moves").path;
 
@@ -119,22 +120,32 @@ test("an eligible merged issue on a tracker with no work step is not left at the
 });
 
 /* A tracker with no workState column refused the step after the move landed, so the next read put the issue back at the plan and advance walked it to approved again (ISS-151). */
-test("a tracker holding no work step keeps the build in the lease, so a repeated advance does not walk back to approved", async () => {
+test("a tracker holding no work step walks an eligible issue from approved to in_progress:test with no workState write", async () => {
   const kept = ISSUE.sessionContext;
-  Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: undefined });
+  const SHA = "9e24c2af0000000000000000000000000000abcd";
+  const comment = (body) => ({ createdAt: new Date().toISOString(), authorId: "agent", body });
+  state.comments[ISSUE.documentId] = [
+    comment(render("review", { reviewer: "codex", commit: SHA, outcome: "approved" })),
+    comment(`mark_merged target=base — at ${SHA}`),
+  ];
+  Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: "2026-12-07T10:00:00.000Z",
+    sessionContext: { lease: LEASE, worklog: { branch: "iss-91-the-work" } } });
   state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
   state.calls = [];
   try {
     const first = await forge("advance", "ISS-91");
     assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
-    assert.equal(ISSUE.status, "in_progress", "the move landed");
-    assert.equal(sent("update").filter((one) => one.args.data.workState).length, 0, "no workState was sent to a tracker without the column");
-    assert.equal(ISSUE.sessionContext?.worklog?.step, "build", "the step is kept in the lease's worklog");
-    state.calls = [];
-    const second = await forge("advance", "ISS-91", "--owed");
-    assert.doesNotMatch(second.stdout + second.stderr, /approved is next|in_progress:plan/u, second.stdout + second.stderr);
-    assert.equal(sent("transition").length, 0, "and no move back to approved was sent");
+    assert.equal(ISSUE.status, "in_progress", "the first move landed");
+    assert.equal(ISSUE.sessionContext?.worklog?.step, "build", "and the build is recorded in the lease");
+    const second = await forge("advance", "ISS-91");
+    assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
+    assert.equal(ISSUE.sessionContext?.worklog?.step, "test", "the test step is recorded in the lease");
+    const read = await forge("issue", "ISS-91");
+    assert.match(read.stdout, /in_progress:test/u, read.stdout);
+    assert.equal(sent("update").filter((one) => one.args.data.workState).length, 0, "no workState was sent across either move");
+    assert.equal(sent("transition").length, 1, "only the build move was a status transition; the test step rides the lease");
   } finally {
     ISSUE.sessionContext = kept;
+    delete state.comments[ISSUE.documentId];
   }
 });
