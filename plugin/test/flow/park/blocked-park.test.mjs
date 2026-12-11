@@ -117,6 +117,7 @@ const PARKED = {
   documentId: "parked-uuid",
   issueId: "ISS-420",
   status: "on_hold",
+  workState: null,
   title: "the work that waits on another project",
   description: "no mark here",
 };
