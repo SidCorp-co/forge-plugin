@@ -25,7 +25,7 @@ const ADVANCED = issue("ISS-11", "open");
 const RECORDED = issue("ISS-12", "open");
 const SET = issue("ISS-13", "open");
 const RESUMED = issue("ISS-14", "needs_info");
-const REFUSED = issue("ISS-16", "open");
+const REFUSED = { ...issue("ISS-16", "open"), workState: { step: null, branch: null, headSha: null } };
 
 const state = {
   calls: [],
@@ -126,5 +126,5 @@ test("a confirmation whose work-step write is refused leaves the issue at plan, 
   const said = `${run.stdout}${run.stderr}`;
   assert.notEqual(run.status, 0, said);
   assert.doesNotMatch(said, /in_progress:build|in_progress:test/u, said);
-  assert.match(said, /approved/u, said);
+  assert.match(said, /ISS-16 is in_progress:plan; approved is next/u, said);
 });
