@@ -21,6 +21,7 @@ const OPEN = {
   documentId: "earning-uuid",
   issueId: "ISS-95",
   status: "open",
+  workState: null,
   title: "the issue whose thread outgrew the response",
   description: "no mark here",
 };

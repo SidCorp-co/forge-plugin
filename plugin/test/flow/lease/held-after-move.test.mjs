@@ -18,7 +18,7 @@ const comment = (body, at) =>
   ({ documentId: `c-${at}`, createdAt: `2026-09-04T10:0${at}:00.000Z`, authorId: "agent", authorDeviceId: "a-device", body: fenced(body) });
 
 const CONFIRMED = { is: "the thing the issue says", where: ["ISS-1"], finding: "holds" };
-const issue = (key) => ({ documentId: `${key}-uuid`, issueId: key, status: "open", title: "t", description: "d", complexity: "m" });
+const issue = (key) => ({ documentId: `${key}-uuid`, issueId: key, status: "open", workState: null, title: "t", description: "d", complexity: "m" });
 
 const OWN_MOVE = issue("ISS-21");
 const RECORDED = issue("ISS-22");

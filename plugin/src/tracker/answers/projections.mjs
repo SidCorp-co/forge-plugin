@@ -33,9 +33,11 @@ const columns = (row) =>
    row carrying no status is left as it is. */
 const placed = (row, { whole = false } = {}) => {
   if (row?.status === undefined || row?.status === null) return {};
-  // cm:guard a whole issue read with no workState column is a tracker that holds no step (forge-beta), so its in_progress reads at the earliest place, never past a plan it did not earn (FB-71), unless a merged mark says the build landed, which is the place it reads at (ISS-140); a list row may omit the column on any tracker
+  // cm:guard a whole issue read with no workState column is a tracker that holds no step (forge-beta), so its in_progress reads at the step the lease's worklog recorded (ISS-151), else at the earliest place, never past a plan it did not earn (FB-71), unless a merged mark says the build landed, which is the place it reads at (ISS-140); a list row may omit the column on any tracker
   const stepless = whole && row.step === undefined && row.workState === undefined;
-  const step = row.step ?? row.workState?.step ?? (stepless ? (row.mergedAt ? BUILT : WORK_STEPS[0]) : undefined);
+  const recorded = row.sessionContext?.worklog?.step;
+  const step = row.step ?? row.workState?.step
+    ?? (stepless ? (WORK_STEPS.includes(recorded) ? recorded : row.mergedAt ? BUILT : WORK_STEPS[0]) : undefined);
   const place = placeOf(row.status, step);
   return place === row.status ? { status: place } : { status: place, trackerStatus: row.status };
 };

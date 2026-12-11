@@ -105,17 +105,36 @@ test("where core's criteria read is refused at approved, advance does not walk t
   assert.match(said, /cannot be confirmed before the build/u, said);
 });
 
-test("an eligible merged issue whose work step core refuses is not left at the plan, and the walk goes on past approved", async () => {
+test("an eligible merged issue on a tracker with no work step is not left at the plan, and the walk goes on past approved", async () => {
   Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: "2026-12-07T10:00:00.000Z" });
   state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
-  state.noStep = true;
   state.calls = [];
   const first = await forge("advance", "ISS-91");
-  assert.equal(first.status, 1, `${first.stdout}${first.stderr}`);
+  assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
   assert.equal(ISSUE.status, "in_progress", "the move landed");
   const second = await forge("advance", "ISS-91", "--owed");
-  state.noStep = false;
   assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
   assert.match(second.stdout, /ISS-91 is in_progress:build; in_progress:test is next/u, second.stdout);
   assert.doesNotMatch(second.stdout + second.stderr, /in_progress:plan|approved is next/u, "no walk back to the plan, nor to approved");
+});
+
+/* A tracker with no workState column refused the step after the move landed, so the next read put the issue back at the plan and advance walked it to approved again (ISS-151). */
+test("a tracker holding no work step keeps the build in the lease, so a repeated advance does not walk back to approved", async () => {
+  const kept = ISSUE.sessionContext;
+  Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: undefined });
+  state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
+  state.calls = [];
+  try {
+    const first = await forge("advance", "ISS-91");
+    assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
+    assert.equal(ISSUE.status, "in_progress", "the move landed");
+    assert.equal(sent("update").filter((one) => one.args.data.workState).length, 0, "no workState was sent to a tracker without the column");
+    assert.equal(ISSUE.sessionContext?.worklog?.step, "build", "the step is kept in the lease's worklog");
+    state.calls = [];
+    const second = await forge("advance", "ISS-91", "--owed");
+    assert.doesNotMatch(second.stdout + second.stderr, /approved is next|in_progress:plan/u, second.stdout + second.stderr);
+    assert.equal(sent("transition").length, 0, "and no move back to approved was sent");
+  } finally {
+    ISSUE.sessionContext = kept;
+  }
 });
