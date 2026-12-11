@@ -36,6 +36,10 @@ const project = {
       if (args.action === "update") return Object.assign(issue, args.data);
       return issue;
     },
+    /* A tracker that takes no intent field on a comment, refusing it by name in its own words (ISS-150). */
+    forge_comments: (args) => (project.refuseIntent && args.action === "create" && args.data?.intent
+      ? { refused: "The field intent is not one this call takes.", code: "VALIDATION_ERROR" }
+      : undefined),
   },
 };
 const { tracker, env } = await trackerFor(project);
@@ -73,6 +77,19 @@ test("a bare `-` is refused as a route, and a value that is only a file's name g
   assert.equal(named.status, 0, named.stderr);
   assert.equal(named.posted, 1);
   assert.ok(posts().at(-1).args.data.body.includes(`moved: ${FILE}`), "stored as the text it is");
+});
+
+/* ISS-150: the correction the remedy line prints is written on a tracker that takes no intent field, and exits 0. */
+test("a correction on a tracker that takes no intent field is written and exits 0", async () => {
+  project.refuseIntent = true;
+  try {
+    const run = await write(["correction", "ISS-7", "--corrects", "plan", "--moved", FILE, "--why", "the file that landed"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(posts().at(-1).args.data.intent, undefined, "the comment that was stored carries no intent");
+    assert.ok(posts().at(-1).args.data.body.includes(`moved: ${FILE}`), "and is the correction that was asked for");
+  } finally {
+    project.refuseIntent = false;
+  }
 });
 
 test("a blank value is refused by the flag's name, the empty string as well as whitespace", async () => {

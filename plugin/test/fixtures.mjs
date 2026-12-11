@@ -593,7 +593,7 @@ export const fakeTracker = async (state) => {
     if (!pending.stood) (state.calls ??= []).push(pending);
     const answer = refusal ?? built;
     if (answer?.refused) {
-      response.writeHead(400, { "Content-Type": "application/json" });
+      response.writeHead(answer.status ?? 400, { "Content-Type": "application/json" });
       /* The tracker's own code where a handler names one: what an upload's refusal is read by, and
          its `details` where one gives them, which carry the set of types an upload may take. */
       response.end(JSON.stringify({ code: answer.code ?? "BAD_REQUEST", message: answer.refused,

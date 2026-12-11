@@ -582,5 +582,12 @@ export const write = async (name, args, onSent, soft = false, { stored = null, r
   return scoped(name, data ? { ...args, data } : args, soft);
 };
 
-/* `doctor` drops it, because a credential change can change which project ids resolve. */
-export const forgetProjects = () => writeCache({ projects: {} });
+/* A fact a tracker's own answer taught this CLI, kept beside its project ids per endpoint, so a refusal
+   read once is not sent again by the next process. */
+const taughtKey = (name) => `${name}@${createHash("sha256").update(settings().url).digest("hex").slice(0, 12)}`;
+export const taughtOf = (name) => stored().taught?.[taughtKey(name)] ?? null;
+export const teach = (name, value) => writeCache({ taught: { ...(stored().taught ?? {}), [taughtKey(name)]: value } });
+
+/* `doctor` drops it, because a credential change can change which project ids resolve, and a core
+   upgraded since it refused a field is asked again. */
+export const forgetProjects = () => writeCache({ projects: {}, taught: {} });

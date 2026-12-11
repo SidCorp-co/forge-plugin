@@ -20,6 +20,7 @@ const state = {
   issues: [{ documentId: "uuid-348", issueId: "ISS-348", status: "in_progress", title: "one verb per write", description: "x" }],
   comments: { "uuid-348": [] },
   calls: [],
+  intentSent: [],
   answer: {
     forge_config: () => ({ config: state.config }),
     forge_issues: (args) => {
@@ -28,6 +29,7 @@ const state = {
       return state.issues[0];
     },
     forge_comments: (args) => {
+      if (args.action === "create") state.intentSent.push(args.data?.intent ?? null);
       if (args.action !== "list" && state.refuseIntent && args.data?.intent) {
         return { refused: 'BAD_REQUEST: Invalid input\nUnrecognized key: "intent"', code: "BAD_REQUEST" };
       }
@@ -98,6 +100,24 @@ test("a create the tracker refuses for its intent field is posted without it, an
     assert.equal(lastComment().body.trim(), BODY, "and its body is the file's own");
     assert.equal(lastComment().intent, undefined, "without the field the core refused");
     assert.match(run.stderr, /refused the intent field on this comment, so it was posted without one/u);
+  } finally {
+    state.refuseIntent = false;
+  }
+});
+
+/* ISS-150: the refusal is kept for that tracker, so a later process sends the comment without the field
+   at once, rather than sending it and being refused again. */
+test("a later process does not send intent to a tracker that refused it", async () => {
+  heldBy(null);
+  state.refuseIntent = true;
+  try {
+    const first = await posted(MINE);
+    assert.equal(first.status, 0, first.stderr);
+    state.intentSent = [];
+    const second = await posted(MINE);
+    assert.equal(second.status, 0, second.stderr);
+    assert.deepEqual(state.intentSent, [null], "one create, with no intent field, and no refused send first");
+    assert.equal(lastComment().intent, undefined, "and the comment is stored without the field");
   } finally {
     state.refuseIntent = false;
   }

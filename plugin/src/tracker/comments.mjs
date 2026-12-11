@@ -5,7 +5,7 @@ import { sessionKey } from "../shown/ledger.mjs";
 import { slugIfAny } from "../resolve/settings.mjs";
 import { fail } from "../refusal.mjs";
 import { rowsOf } from "./issues.mjs";
-import { scoped, write } from "./rest.mjs";
+import { scoped, taughtOf, teach, write } from "./rest.mjs";
 
 const listPage = (documentId, cursor, soft, held) => scoped(
   "forge_comments",
@@ -81,15 +81,19 @@ export const countedShort = (page) => {
 export const noteShown = (session, documentId, comments) =>
   credit(session, documentId, comments.map(idOf));
 
-// cm:why this CLI reads no core version, so the tracker's own refusal of the intent field is the only answer it gets about the core it reaches; once one names intent, this process stops sending it (ISS-141)
-let intentRefused = false;
+// cm:why this CLI reads no core version, so the tracker's own refusal of the intent field is the only answer it gets about the core it reaches; that answer is kept per tracker endpoint, so no later process sends the field to a core that refused it (ISS-141, ISS-150)
+const INTENT_TAUGHT = "commentIntent";
+const intentTaken = () => taughtOf(INTENT_TAUGHT) !== "refused";
 
-const refusesIntent = (answer) => answer?.code === "BAD_REQUEST" && /\bintent\b/u.test(String(answer.refused));
+// Only a diagnostic that says the field is not one the route takes: a value the route rejects (`intent: invalid value`) names the field too, and is not that.
+const NAMES_INTENT = /Unrecognized key: "intent"|Unknown field "intent"|The field intent is not one this call takes/u;
+const refusesIntent = (answer) => (answer?.code === "BAD_REQUEST" || [400, 422].includes(answer?.status))
+  && NAMES_INTENT.test(String(answer.refused));
 
 /* A comment this run wrote is one it read: credited, or its own record refuses its next write. A
    refusal handed back credits nothing, there being no comment to have read. */
 // cm:why core stores a comment sent without an intent as a note and answers it COMMENT_INTENT_DEFAULTED, so every top-level comment this CLI posts, each `forge record` kind's among them, says note itself; a reply is left as it was sent (ISS-120)
-// cm:guard a core that takes no intent refuses the whole create BAD_REQUEST naming it, so intent goes on a top-level create only until a refusal names it, then stays off for this process, and the refused write is sent again without it, never dropped (ISS-141)
+// cm:guard a core that takes no intent refuses the whole create naming it, so intent goes on a top-level create only until a refusal names it, then stays off for that tracker, and the refused write is sent again without it, never dropped (ISS-141, ISS-150)
 export const postComment = async (documentId, body, ev = null, soft = false, parentId = null) => {
   const send = (intent) => write(
     "forge_comments",
@@ -97,17 +101,18 @@ export const postComment = async (documentId, body, ev = null, soft = false, par
     undefined,
     true,
   );
-  let answer = await send(parentId || intentRefused ? null : "note");
-  const refusedIntent = !parentId && !intentRefused && refusesIntent(answer);
+  const withIntent = !parentId && intentTaken();
+  let answer = await send(withIntent ? "note" : null);
+  const refusedIntent = withIntent && refusesIntent(answer);
   if (refusedIntent) {
-    intentRefused = true;
+    teach(INTENT_TAUGHT, "refused");
     answer = await send(null);
   }
   if (answer?.refused && !soft) fail(answer.refused);
   if (answer?.refused) return answer;
   if (refusedIntent) {
     console.error("The tracker refused the intent field on this comment, so it was posted without one. "
-      + "The tracker stores a comment with no intent as a note, and later comments in this run go without the field.");
+      + "The tracker stores a comment with no intent as a note, and comments to this tracker go without the field from now on.");
   }
   noteShown(sessionKey(ev), documentId, [answer, answer?.comment].filter(Boolean));
   return answer;
