@@ -91,3 +91,38 @@ test("an embedded refusal frees the room before the call returns, with no exit t
   assert.match(answered.said, /vi-natural could not write the Vietnamese/u, "the embedded run is refused, not exited");
   assert.deepEqual(answered.left, [], "and the room is gone while that process is still running");
 });
+
+/* A gateway that answers 503 is an outage, not a text it refused (ISS-148): the caller that can keep the English source is handed the payload and the outage, and one that cannot still refuses. */
+const outageRoom = async () => {
+  const { createServer } = await import("node:http");
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const server = createServer((_, res) => {
+    res.writeHead(503, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { message: "All codex accounts are unavailable", code: "all_unavailable" } }));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const home = tempRoom("vi-outage-home-");
+  mkdirSync(join(home, "vi-natural"), { recursive: true });
+  writeFileSync(join(home, "vi-natural", "config.json"),
+    JSON.stringify({ base_url: `http://127.0.0.1:${server.address().port}/v1`, api_key: "k-test-0000000000", model: "m" }));
+  const room = projectRoom(tempRoom("vi-outage-"), home, { slug: "any", translate: "vi" });
+  const run = (call) => ranAsync(process.execPath, ["-e", call], { ...process.env, HOME: home, XDG_CONFIG_HOME: home }, room);
+  return { run, close: () => server.close() };
+};
+
+test("a gateway outage hands the payload to a caller that keeps the English, and refuses one that cannot", async () => {
+  const { run, close } = await outageRoom();
+  try {
+    const kept = await run(`import("${SOURCE.href}").then((m) => console.log(JSON.stringify(m.translated(`
+      + `{ title: "A title", description: "The body in English." }, { onDown: (p, e) => ({ ...p, down: e.message.includes("503") }) }))))`);
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.deepEqual(JSON.parse(kept.stdout), { title: "A title", description: "The body in English.", down: true });
+
+    const refused = await run(`import("${SOURCE.href}").then((m) => m.translated({ description: "The body in English." }))`);
+    assert.equal(refused.status, 1, "with no caller to keep it, an outage still posts nothing");
+    assert.match(refused.stderr, /This is the command that writes it/u);
+  } finally {
+    close();
+  }
+});

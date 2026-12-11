@@ -565,7 +565,7 @@ const wroteFor = (name, args) => {
 
 const announced = new Set();
 
-export const write = async (name, args, onSent, soft = false, { stored = null, ref = null, credential = true } = {}) => {
+export const write = async (name, args, onSent, soft = false, { stored = null, ref = null, credential = true, whenDown = null } = {}) => {
   if (credential) await refuseCredential(args.data, `The payload ${name} was about to send`, { stored, ref, id: args.documentId ?? null });
   const { target, own } = wroteFor(name, args);
   const language = own ? translateTarget() : {};
@@ -577,7 +577,7 @@ export const write = async (name, args, onSent, soft = false, { stored = null, r
     console.error(`${name} -> ${said}`);
     announced.add(said);
   }
-  const data = own && args.data ? translated(args.data) : args.data ?? null;
+  const data = own && args.data ? translated(args.data, { onDown: whenDown }) : args.data ?? null;
   onSent?.(data);
   return scoped(name, data ? { ...args, data } : args, soft);
 };

@@ -1,5 +1,8 @@
 /* The one route from a body to an issue: every verb that files calls it, and what stays a route's
    is its flags and the lines it prints. Nothing here prints and nothing here exits: docs/cli/filing.md. */
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { foldFiling, neighboursOf } from "./neighbours.mjs";
 import { settledOf } from "./settled.mjs";
 import { filingRefusal, liveTitles, rankOf, shapeAgainst, shapeOf, shapeRefusal, trackerFields }
@@ -36,6 +39,16 @@ export const bodyOf = ({ title, body, kind = null, sections = [], complexity = u
 };
 
 const RELATIONS_MAX = 20;
+
+const UNTRANSLATED = "> Untranslated: the Vietnamese gateway was down when this was filed, so the English source stands as a draft until it is written.";
+
+const draftedInEnglish = (kept) => (data, outage) => {
+  const room = mkdtempSync(join(tmpdir(), "forge-untranslated-"));
+  const file = join(room, "description.en.md");
+  writeFileSync(file, data.description ?? "");
+  kept.value = { file, said: outage.message };
+  return { ...data, status: "draft", description: `${UNTRANSLATED}\n\n${data.description ?? ""}` };
+};
 
 /** An edge asked for and not carried, absent in silence, reads as one nobody wanted; so say it. */
 export const edgesLeft = ({ unknown = [], dropped = 0 } = {}) => [
@@ -143,7 +156,10 @@ export const fileIssue = async ({
     ...(edges.length ? { relations: edges } : {}),
     ...(module ? { labels: [{ labelId: module.id, isPrimary: true }] } : {}),
   };
-  const answer = await write("forge_issues", { action: "create", data }, undefined, soft);
+  const untranslated = { value: null };
+  let sent = data;
+  const answer = await write("forge_issues", { action: "create", data }, (went) => { sent = went; }, soft,
+    { whenDown: draftedInEnglish(untranslated) });
   /* `sent` is the payload as it went, which is what a read-back compares the stored row against. */
-  return { refusal: null, description, shape, joined: null, answer, ranked, related, sent: data };
+  return { refusal: null, description, shape, joined: null, answer, ranked, related, sent, untranslated: untranslated.value };
 };

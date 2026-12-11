@@ -44,6 +44,12 @@ export const fileAndSay = async (asked, { withKeys = [], intro = null, lost = re
   }
   if (intro) console.log(intro);
   echo(filed.answer);
+  if (filed.untranslated) {
+    const key = filed.answer?.issueId ?? filed.answer?.documentId;
+    console.log(`${key} was filed as a draft in English: vi-natural had no model to write the Vietnamese, and a draft is not read as final.\n`
+      + `Once the gateway answers, this writes it and opens the issue:\n`
+      + `  forge issue ${key} --set description="$(cat -- ${filed.untranslated.file})" --set status=open --why "translated"`);
+  }
   /* Read before `after`, whose proposal writes the rank and size onto the row: read after it, a
      proposal would be compared with the create as if the tracker had stored something else. */
   const landed = await issueLanded(filed.answer, { module: asked.module ?? null, sent: filed.sent });

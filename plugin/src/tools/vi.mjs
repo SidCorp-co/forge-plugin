@@ -25,14 +25,22 @@ export const commandLine = (shown) => [BUNDLED, ...shown, ...REGISTER].map(typed
 const refuseWith = (shown, said) =>
   fail(`${said}\n\nThis is the command that writes it. Run it, then post what it leaves:\n  ${commandLine(shown)}`);
 
+class GatewayDown extends Error {
+  constructor(shown, said) {
+    super(said);
+    this.shown = shown;
+  }
+}
+
+const OUTAGE = /\b50[0-4]\b|all_unavailable|unavailable|ECONN|ENOTFOUND|ETIMEDOUT|timed out/iu;
+
 const viNatural = (argv, shown = argv, done = [0]) => {
   const run = spawnSync(BUNDLED, [...argv, ...REGISTER], { encoding: "utf8" });
   if (run.error || !done.includes(run.status)) {
-    refuseWith(
-      shown,
-      "vi-natural could not write the Vietnamese, so nothing was posted:\n" +
-        (run.error?.message ?? (run.stderr || run.stdout || "").trim().slice(0, 600)),
-    );
+    const said = "vi-natural could not write the Vietnamese, so nothing was posted:\n" +
+      (run.error?.message ?? (run.stderr || run.stdout || "").trim().slice(0, 600));
+    if (OUTAGE.test(said)) throw new GatewayDown(shown, said);
+    refuseWith(shown, said);
   }
   return run;
 };
@@ -82,7 +90,17 @@ const leafAt = (payload, path) => path.reduce((held, key) => held?.[key], payloa
 const withLeaf = (payload, [key, ...rest], value) =>
   ({ ...payload, [key]: rest.length ? withLeaf(payload[key], rest, value) : value });
 
-export const translated = (payload) => {
+export const translated = (payload, { onDown = null } = {}) => {
+  try {
+    return translatedFields(payload);
+  } catch (outage) {
+    if (!(outage instanceof GatewayDown)) throw outage;
+    if (!onDown) return refuseWith(outage.shown, outage.message);
+    return onDown(payload, outage);
+  }
+};
+
+const translatedFields = (payload) => {
   const language = translateTo();
   if (!payload || !language) return payload;
   if (language !== "vi") {
