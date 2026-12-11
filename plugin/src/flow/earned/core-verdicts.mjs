@@ -21,6 +21,8 @@ const read = async (documentId) => {
    against the diff, which core refuses a verdict on (VERDICT_JUDGED_BY_REVIEW). */
 const REVIEW = "review";
 
+const ROUTE_ABSENT = /\bROUTE_ABSENT\b/u;
+
 const numbersOf = (rows, keep) => new Set(rows.filter(keep).map((one) => Number(one.n)));
 
 /* Core's own weighing, keyed so a brief reads the mark off it rather than the thread's superseded row (FB-19). */
@@ -131,6 +133,7 @@ export const unreadCriteriaOwed = (view, ref) => {
   const refused = view.coreVerdicts?.refused;
   if (!refused) return [];
   const numbers = view.criteria.map((one) => one.number);
+  if (numbers.length && ROUTE_ABSENT.test(refused)) return [];
   return [need(`core's criteria read was refused (${refused.split("\n")[0]}), so ${numbers.length
     ? `criteria ${numbers.join(", ")} cannot be confirmed` : "the criteria core holds cannot be confirmed"} before the build`,
   `forge advance ${ref} --owed`)];

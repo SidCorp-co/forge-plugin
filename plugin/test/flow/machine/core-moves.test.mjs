@@ -106,6 +106,19 @@ test("where core's criteria read is refused at approved, advance does not walk t
   assert.match(said, /cannot be confirmed before the build/u, said);
 });
 
+test("where the tracker serves no criteria route and the issue field holds numbered criteria, advance walks past approved (ISS-152)", async () => {
+  const kept = ISSUE.acceptanceCriteria;
+  Object.assign(ISSUE, { status: "approved", workState: null, acceptanceCriteria: "1. first\n2. second" });
+  state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
+  state.core = { refused: "ROUTE_ABSENT: No route answers GET /api/issues/<uuid>/criteria." };
+  state.calls = [];
+  const run = await forge("advance", "ISS-91");
+  state.core = { criteria: [], retired: [] };
+  ISSUE.acceptanceCriteria = kept;
+  assert.equal(sent("transition").length, 1, `${run.stdout}${run.stderr}`);
+  assert.equal(ISSUE.status, "in_progress", "the move landed");
+});
+
 test("an eligible merged issue on a tracker with no work step is not left at the plan, and the walk goes on past approved", async () => {
   Object.assign(ISSUE, { status: "approved", workState: undefined, mergedAt: "2026-12-07T10:00:00.000Z" });
   state.served = ["in_progress", "needs_info", "on_hold", "dropped"];
