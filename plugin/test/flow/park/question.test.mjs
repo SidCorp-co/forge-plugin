@@ -1,6 +1,6 @@
 /* A question record that only went into the thread asked nobody: the issue's own screen read empty
    and the run was told nothing (ISS-2317). The write now asks through the tracker's question route
-   first, and these cases hold the order, the refusals that come before it and the retry after it. */
+   once its record is up, and these cases hold the order, the refusals that come before it and the retry after it. */
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -75,7 +75,7 @@ const fresh = () => {
 const asks = () => state.calls.filter((one) => one.name === "forge_questions" && one.args.action === "ask");
 const posted = () => state.calls.filter((one) => one.name === "forge_comments" && one.args.action === "create");
 
-test("a question record asks on the issue first, its readings the options and the named one recommended", async () => {
+test("a question record asks on the issue once its record is up, its readings the options and the named one recommended", async () => {
   fresh();
   const run = await record("--recommend", "2");
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
@@ -88,19 +88,30 @@ test("a question record asks on the issue first, its readings the options and th
   assert.equal(sent.recommendedOptionId, sent.options[1].id, "the second reading is the recommended one");
   const asked = state.calls.findIndex((one) => one.name === "forge_questions" && one.args.action === "ask");
   const wrote = state.calls.findIndex((one) => one.name === "forge_comments" && one.args.action === "create");
-  assert.ok(asked >= 0 && wrote > asked, `the question goes before the record: asked ${asked}, wrote ${wrote}`);
+  assert.ok(wrote >= 0 && asked > wrote, `the question goes after the record: asked ${asked}, wrote ${wrote}`);
   assert.match(run.stdout, /asked: question question-1\b/u, "and the id it was given is printed");
   assert.match(state.comments["asking-uuid"].at(-1).body, /^recommend: 2$/mu, "the record carries the recommendation");
 });
 
-test("a question the tracker refuses leaves no record on the issue", async () => {
+test("a question the tracker refuses leaves the record it was to stand beside, and says so", async () => {
   fresh();
   state.refuseAsk = "QUESTION_MESSAGE_REFUSED: the prompt reads as an instruction";
   const run = await record("--recommend", "1");
   delete state.refuseAsk;
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /QUESTION_MESSAGE_REFUSED: the prompt reads as an instruction/u, "in the tracker's own words");
-  assert.equal(posted().length, 0, "no comment claims a question nobody was asked");
+  assert.equal(posted().length, 1, "the record is up");
+  assert.equal(state.questions.length, 0, "and no question was asked");
+});
+
+test("a record the tracker refuses leaves no live question without it", async () => {
+  fresh();
+  state.refuseComment = "INTERNAL_ERROR: the comment was not stored";
+  const run = await record("--recommend", "1");
+  delete state.refuseComment;
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(asks().length, 0, "nothing was asked");
+  assert.equal(state.questions.length, 0, "so no question stands without its record");
 });
 
 test("a question record with no recommendation, or one naming no reading, writes nothing", async () => {
@@ -139,26 +150,23 @@ test("more readings than a question takes options, or a prompt over the route's 
   assert.equal(asks().length + posted().length, 0);
 });
 
-test("a call repeated after its question was asked and its comment was not asks nothing twice", async () => {
+test("a call repeated after its record went up and its ask was refused records again and asks once", async () => {
   fresh();
-  state.refuseComment = "INTERNAL_ERROR: the comment was not stored";
+  state.refuseAsk = "QUESTION_MESSAGE_REFUSED: try later";
   const first = await record("--recommend", "2");
-  delete state.refuseComment;
+  delete state.refuseAsk;
   assert.equal(first.status, 1, first.stdout);
-  assert.equal(state.questions.length, 1, "the first call's question was asked");
-  assert.equal(state.comments["asking-uuid"].length, 0, "and its record did not go up");
+  assert.equal(state.comments["asking-uuid"].length, 1, "the first call's record went up");
+  assert.equal(state.questions.length, 0, "and no question was asked");
   const again = await record("--recommend", "2");
   assert.equal(again.status, 0, `${again.stdout}${again.stderr}`);
-  assert.equal(asks().length, 1, "both calls together ask once");
-  assert.match(again.stdout, /question question-1 already asks these readings/u, "and the retry names that question");
-  assert.equal(state.comments["asking-uuid"].length, 1, "and the record it lacked goes up");
+  assert.equal(state.questions.length, 1, "the retry asks it");
 });
 
 test("a retry recommending another reading than the open question does is refused, and writes nothing", async () => {
   fresh();
-  state.refuseComment = "INTERNAL_ERROR: the comment was not stored";
-  await record("--recommend", "1");
-  delete state.refuseComment;
+  const first = await record("--recommend", "1");
+  assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
   state.calls.length = 0;
   const run = await record("--recommend", "2");
   assert.equal(run.status, 1, run.stdout);
@@ -262,9 +270,8 @@ test("a serious question to a person off a strict project is refused", async () 
 test("a retry that changes an open question's recipient is refused, both directions, writing nothing", async () => {
   fresh();
   state.profile = "strict";
-  state.refuseComment = "INTERNAL_ERROR: the comment was not stored";
   const toPersonFirst = await toPerson("--serious", "--recommend", "1");
-  assert.equal(toPersonFirst.status, 1, toPersonFirst.stdout);
+  assert.equal(toPersonFirst.status, 0, toPersonFirst.stdout);
   assert.equal(state.questions.length, 1, "the person-directed question was asked");
   state.calls.length = 0;
   const toMasterNext = await record("--recommend", "1");
@@ -274,13 +281,11 @@ test("a retry that changes an open question's recipient is refused, both directi
 
   fresh();
   state.profile = "strict";
-  state.refuseComment = "INTERNAL_ERROR: the comment was not stored";
   const toMasterFirst = await record("--recommend", "1");
-  assert.equal(toMasterFirst.status, 1, toMasterFirst.stdout);
+  assert.equal(toMasterFirst.status, 0, toMasterFirst.stdout);
   assert.equal(state.questions.length, 1, "the master-directed question was asked");
   state.calls.length = 0;
   const toPersonNext = await toPerson("--serious", "--recommend", "1");
-  delete state.refuseComment;
   assert.equal(toPersonNext.status, 1, toPersonNext.stdout);
   assert.match(toPersonNext.stderr, /addressed to the master.*asks a person, marked serious/su, toPersonNext.stderr);
   assert.equal(asks().length + posted().length, 0, "nothing was sent on the reverse mismatch");

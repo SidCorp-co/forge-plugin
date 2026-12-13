@@ -69,15 +69,14 @@ export const postRung = async (prepared, { reference, documentId, body, comments
   const finder = prepared.every((one) => SHAPES[one.kind]?.finder);
   const noted = finder || judged ? async () => {} : scopeNoted;
   await noted(documentId, reference, issue, comments);
-  /* A question is asked before its record goes up, so an ask the tracker refuses leaves no comment
-     claiming it; and the lease is renewed before the ask, so a run the record would be refused for
-     asks nobody either (ISS-3101). That renewal stands for the first comment's own. */
+  /* A question is asked after its record goes up, so a record the tracker refuses leaves no live
+     question without it (ISS-153); the lease is renewed before either, so a run the record would be
+     refused for asks nobody (ISS-3101). That renewal stands for the first comment's own. */
   let renewed = false;
   if ((prepared.some((one) => one.ask) || verdicts.length) && !finder && !judged) {
     await renew(documentId, reference, next, patch);
     renewed = true;
   }
-  for (const one of prepared) await one.ask?.();
   /* The verdicts that keep a probe, recorded through the door after the uploads so the clip they cite is
      up: a refusal there leads with the names already up rather than letting core's "nothing written"
      stand alone (ISS-7). No comment is posted for one, so none joins `posted`; core's criteria read is
@@ -106,6 +105,7 @@ export const postRung = async (prepared, { reference, documentId, body, comments
       createdAt: stampedLast([...comments, ...posted], answer) });
     await noted(documentId, reference, issue, [...comments, ...posted]);
   }
+  for (const one of prepared) await one.ask?.();
   for (const one of prepared) await one.write?.();
   /* Loaded here alone: a transcript read belongs to the one write that owes it, not to every record. */
   if (prepared.some((one) => one.kind === "fold")) {

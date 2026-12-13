@@ -9,15 +9,15 @@ there was something to answer (ISS-2317). The other way out was to refuse the ki
 that does ask, and there was none: a run missing a credential writes the question record alone, with
 no park, and a refusal would have left that case with no route at all. So the write asks.
 
-**The ask goes before the comment.** The question route screens what it is sent and refuses on its
-own rules, and a comment already up when that happens is the comment-only state this verb exists to
-end. The other order fails differently: an ask that lands and a comment that does not leave a
-question with no record beside it, and a run sending the call again would ask twice. That half is
-answered by reading the issue's questions first: an open one offering the same readings in the same
-order is the one the earlier call asked, so it is reused and its id printed, and the record it lacked
-goes up. The lease goes before both: the comment's own renewal is where another run's lease refuses
-the call, and an ask sent ahead of it leaves a question on an issue the caller had no right to write
-to (ISS-3101).
+**The ask goes after the comment.** A question with no record beside it is a live question nobody
+can read the reason for, and that is what an ask sent first leaves when the comment is refused (a
+tracker that refuses the comment, a lease another run holds). So the record goes up first and a
+refused record asks nobody (ISS-153). Everything the ask's own route would refuse by its declared caps,
+and every decision core leaves to the agent, is judged while the record is prepared, before the first
+write, so the one refusal left after the comment is the tracker's own, which names itself and leaves a
+record where the question was not asked. A run sending the call again would then record twice and ask
+once: an open question offering the same readings in the same order is reused and its id printed. The
+lease goes before both, so an issue another run holds is refused before anything is written (ISS-3101).
 
 **The recommendation is the run's to state, and is owed.** The route refuses a question with no
 recommended option, on the ground that a person facing a queue owes a click rather than a decision.

@@ -1,7 +1,8 @@
-/* A question record asks a person on the issue's own screen, through the tracker's ask route, before
-   its comment goes up: a comment alone reached nobody (ISS-2317). The ask is built and measured while
-   the record is prepared, so every refusal it can earn here comes before any write of the call; the
-   tracker's own refusal of it comes before the comment. docs/cli/record-question.md. */
+/* A question record asks a person on the issue's own screen, through the tracker's ask route, once its
+   comment is up: a comment alone reached nobody (ISS-2317), and an ask with no record beside it is a
+   live question nobody can read the reason for (ISS-153). The ask is built and measured while the
+   record is prepared, so every refusal it can earn here comes before any write of the call.
+   docs/cli/record-question.md. */
 import { capsOf } from "../../tracker/field-write.mjs";
 import { scoped, write } from "../../tracker/rest.mjs";
 import { refuse } from "../../refusal.mjs";
@@ -91,27 +92,34 @@ const addressed = (one) => `${one.blockerKind === "master_or_peer" ? "the master
 const sameAddress = (held, data) =>
   (held.blockerKind ?? null) === (data.blockerKind ?? null) && Boolean(held.serious) === Boolean(data.serious);
 
-/** Sent, unless an open question on the issue already offers these readings in this order: that is
- *  the one a call before this one asked before its comment failed, and asking again would put two in
- *  front of the person. Either way the id is printed, which is where the person answers. */
-const asked = async (data, reference) => {
+/** The open question on the issue that already offers these readings in this order, read while the
+ *  record is prepared: it is the one a call before this one asked before its record failed, and
+ *  asking again would put two in front of the person. A retry that would contradict it is refused
+ *  here, before the record goes up. */
+const standingOf = async (data, reference) => {
   const listed = await scoped("forge_questions.list", { issueId: data.issueId });
   const standing = (listed?.questions ?? [])
     .find((one) => one.status === "open" && sameReadings(one.options, data.options));
+  if (!standing) return null;
+  if (!sameAddress(standing, data)) {
+    refuse(`record question: question ${standing.id} is open on ${reference} offering these readings `
+      + `addressed to ${addressed(standing)}, and this call asks ${addressed(data)}. Nothing was sent: a `
+      + `retry reuses the open question, so it would record a recipient no question holds. Match the open `
+      + `one, or answer it before you ask it a different way.`);
+  }
+  const held = standing.options.findIndex((one) => one.id === standing.recommendedOptionId) + 1;
+  const wanted = data.options.findIndex((one) => one.id === data.recommendedOptionId) + 1;
+  if (held !== wanted) {
+    refuse(`record question: question ${standing.id} is open on ${reference} offering these readings and `
+      + `recommending reading ${held}, and this call recommends reading ${wanted}. Nothing was sent: the record `
+      + `would contradict what the person is shown. Record what they are asked:\n  --recommend ${held}`);
+  }
+  return standing;
+};
+
+/** The id is printed either way, which is where the person answers. */
+const asked = async (data, reference, standing) => {
   if (standing) {
-    if (!sameAddress(standing, data)) {
-      refuse(`record question: question ${standing.id} is open on ${reference} offering these readings `
-        + `addressed to ${addressed(standing)}, and this call asks ${addressed(data)}. Nothing was sent: a `
-        + `retry reuses the open question, so it would record a recipient no question holds. Match the open `
-        + `one, or answer it before you ask it a different way.`);
-    }
-    const held = standing.options.findIndex((one) => one.id === standing.recommendedOptionId) + 1;
-    const wanted = data.options.findIndex((one) => one.id === data.recommendedOptionId) + 1;
-    if (held !== wanted) {
-      refuse(`record question: question ${standing.id} is open on ${reference} offering these readings and `
-        + `recommending reading ${held}, and this call recommends reading ${wanted}. Nothing was sent: the record `
-        + `would contradict what the person is shown. Record what they are asked:\n  --recommend ${held}`);
-    }
     console.log(`${reference}  question ${standing.id} already asks these readings and is open: not asked again`);
     return standing;
   }
@@ -129,7 +137,9 @@ export const askPrepared = async (kind, blocks, issue) => {
   const needsStrict = blocks.some((got) => got.serious && got.to !== "master");
   const strict = needsStrict ? await strictOf() : { known: false, strict: false };
   const questions = blocks.map((got) => askOf(got, issue, strict));
+  const standing = [];
+  for (const one of questions) standing.push(await standingOf(one, issue.reference));
   return async () => {
-    for (const one of questions) await asked(one, issue.reference);
+    for (const [at, one] of questions.entries()) await asked(one, issue.reference, standing[at]);
   };
 };

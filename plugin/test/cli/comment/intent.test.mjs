@@ -21,6 +21,7 @@ const state = {
   issues: [{ documentId: "uuid-150", issueId: "ISS-150", status: "in_progress", title: "record question", description: "x" }],
   comments: { "uuid-150": [] },
   intentSent: [],
+  asked: [],
   intentValue: false,
   refuseIntent: false,
   answer: {
@@ -46,6 +47,10 @@ const state = {
       const row = { documentId: `c-${state.comments["uuid-150"].length + 1}`, ...args.data };
       state.comments["uuid-150"] = [...state.comments["uuid-150"], row];
       return row;
+    },
+    forge_questions: (args) => {
+      if (args.action === "ask") state.asked.push(args.data);
+      return args.action === "ask" ? { id: `q-${state.asked.length}` } : { questions: [] };
     },
   },
 };
@@ -107,6 +112,23 @@ test("a later process sends no intent to that tracker, and is not refused it fir
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(state.intentSent, [null], "one create, with no field, and no refused send first");
     assert.equal(state.comments["uuid-150"].length, 2, "and the second comment lands");
+  } finally {
+    state.refuseIntent = false;
+  }
+});
+
+test("a question record on that tracker lands its comment without the field and then asks", async () => {
+  state.refuseIntent = true;
+  state.intentSent = [];
+  state.asked = [];
+  try {
+    const before = state.comments["uuid-150"].length;
+    const run = await ranAsync(FORGE, ["record", "question", "ISS-150", "--reading", "keep it -> nothing moves",
+      "--reading", "rename it -> callers change", "--to", "master", "--recommend", "1"], env());
+    assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+    assert.equal(state.comments["uuid-150"].length, before + 1, "the record is up");
+    assert.deepEqual(state.intentSent, [null], "sent without the field");
+    assert.equal(state.asked.length, 1, "and the question is asked once the record stands");
   } finally {
     state.refuseIntent = false;
   }
