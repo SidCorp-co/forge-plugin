@@ -77,7 +77,7 @@ test("a skill guide answers its body with the references listed, one reference, 
   assert.match(answer({ tracker: true }).refusal, /--tracker does not apply to alpha/u);
   assert.match(skillListingRow("alpha", root), /`forge guide alpha` prints it.*2 reference\(s\)/su);
   const inline = skillGuideAnswer("beta", root);
-  assert.match(inline().lines.join("\n"), /^The beta skill's method is its SKILL.md.*\nReferences, each `forge guide beta <reference>`:\n {2}one {2}/su);
+  assert.match(inline().lines.join("\n"), /^The beta skill's method is the tracker's guide.*\nReferences, each `forge guide beta <reference>`:\n {2}one {2}/su);
   assert.equal(inline({ part: "one" }).lines.join("\n").startsWith("# Beta one"), true);
   assert.match(skillListingRow("beta", root), /`forge guide beta <reference>` prints one of its 1 reference\(s\)/u);
 });
