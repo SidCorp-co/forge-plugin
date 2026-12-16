@@ -2,7 +2,7 @@
 import { isAbsolute, join } from "node:path";
 
 import { checkoutAt } from "../git/checkout-at.mjs";
-import { appendJsonl, jsonlAt, jsonlBytes } from "../hooks/log/hook-log-file.mjs";
+import { appendJsonl, jsonlAt, jsonlBytes, jsonlEach, jsonlMark, jsonlRows, jsonlWhere } from "../hooks/log/hook-log-file.mjs";
 import { configDir, NO_SESSION, sessionSourced } from "../resolve/config.mjs";
 import { masked } from "../hooks/log/scrub.mjs";
 
@@ -49,6 +49,21 @@ export const logConsult = (record) => {
 
 export const logEntries = () => jsonlAt(logPath());
 
+/* The two kinds that always carry the checkout they were taken in, and are nearly all of the log's bytes. */
+const PLACED = [Buffer.from(jsonlMark("kind", "consult")), Buffer.from(jsonlMark("kind", "started"))];
+
+const placeless = (one) => (one.root ?? null) === null && (one.repo ?? null) === null;
+
+/** The rows a question about one checkout can reach: its own and its sibling worktrees' (`inRepo`), and the rows that name no checkout — verdicts, complexity, priority, band — which point at a consult rather than a place. A consult or started line that names none of this repository's marks is never parsed; every other line is, and every row still passes the test below, so the result is the whole log filtered by it. `bytes`, where given, is the snapshot the caller also reads another way. */
+export const logEntriesHere = (here, bytes = null) => {
+  const marks = [["root", here.root], ["repo", here.repo], ["root", here.repo]]
+    .filter(([, value]) => value)
+    .map(([key, value]) => Buffer.from(jsonlMark(key, value)));
+  const keep = (line) => marks.some((mark) => line.includes(mark)) || !PLACED.some((mark) => line.includes(mark));
+  const rows = bytes ? jsonlRows(bytes, keep) : jsonlWhere(logPath(), keep);
+  return rows.filter((one) => placeless(one) || inRepo(one, here));
+};
+
 export const logBytes = () => jsonlBytes(logPath());
 
 /** The kind a reading that is not a review writes under. It is named here, beside the readers that
@@ -80,9 +95,10 @@ export const MARK = 100;
 
 export const markedAt = (ordinal) => (ordinal > 0 && ordinal % MARK === 0 ? ordinal : null);
 
+const rowKey = (one) => `${one.id ?? ""}|${one.at}|${one.root ?? ""}`;
+
 export const markOf = (entries, record) => {
-  const of = (one) => `${one.id ?? ""}|${one.at}|${one.root ?? ""}`;
-  const same = (one) => of(one) === of(record);
+  const same = (one) => rowKey(one) === rowKey(record);
   const mark = markedAt(answered(entries).findLastIndex(same) + 1);
   /* `entries` rides along because the caller's next act is to slice them: the log as it stood when this record landed is the mark's window, and reading the file again would cost the parse twice and pick up whatever landed in between. */
   return mark
@@ -90,7 +106,25 @@ export const markOf = (entries, record) => {
     : null;
 };
 
-export const loggedWithMark = (record) => (logConsult(record) ? markOf(logEntries(), record) : null);
+const CONSULT = Buffer.from(jsonlMark("kind", "consult"));
+
+/* The record's place among the answered consults, counted a row at a time with nothing kept: only the hundredth reads the log whole, for the window `markOf` hands on. */
+const answeredPlace = (record) => {
+  const key = rowKey(record);
+  let count = 0;
+  let place = 0;
+  jsonlEach(logPath(), (line) => line.includes(CONSULT), (one) => {
+    if (!isAnswered(one)) return;
+    count += 1;
+    if (rowKey(one) === key) place = count;
+  });
+  return place;
+};
+
+export const loggedWithMark = (record) => {
+  if (!logConsult(record)) return null;
+  return markedAt(answeredPlace(record)) ? markOf(logEntries(), record) : null;
+};
 
 /** Text kept only where git never can — an absolute `rel` is `locate`'s word for outside the root, and a file inside it is the review payload the log is not a copy of. A cap drops the text whole and names itself, since a row that just left it out would read as one from before this (ISS-531). A row carries the text sent and not the file: a clipped part went clipped, and its `sha` is of the whole. */
 export const KEPT_CHARS = 20_000;

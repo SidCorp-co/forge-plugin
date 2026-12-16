@@ -1,6 +1,6 @@
 /* The log file itself, apart from the verb that reads it back: a gate writes one line per decision and the release step reads the notes, and neither should load the CLI to do it (docs/cli/the-refusal-log.md).
    The append-only JSONL store every one of this tool's logs keeps — the append, the parse and the read — is here because `resolve/` is at the folder-width limit. */
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { configDir } from "../../resolve/config.mjs";
@@ -86,6 +86,78 @@ export const jsonlMark = (key, value) => `"${key}":${JSON.stringify(value)}`;
 
 const NEWLINE = 0x0a;
 
+const parsedLine = (line) => {
+  try {
+    return JSON.parse(line.toString("utf8"));
+  } catch {
+    return null;
+  }
+};
+
+const SLICE = 1 << 22;
+
+/* The lines `bytes` completes, each handed to `take`, and the bytes after the last newline. */
+const linesOf = (bytes, take) => {
+  let start = 0;
+  for (let stop = bytes.indexOf(NEWLINE); stop >= 0; stop = bytes.indexOf(NEWLINE, start)) {
+    take(bytes.subarray(start, stop));
+    start = stop + 1;
+  }
+  return bytes.subarray(start);
+};
+
+const rowTaker = (keep, visit) => (line) => {
+  const row = line.length && keep(line) ? parsedLine(line) : null;
+  if (row) visit(row);
+};
+
+/** `jsonlEach`'s selection, kept, off bytes the caller already holds: one snapshot read two ways cannot disagree with itself. */
+export const jsonlRows = (bytes, keep) => {
+  const rows = [];
+  const take = rowTaker(keep, (row) => rows.push(row));
+  take(linesOf(bytes, take));
+  return rows;
+};
+
+/* A line that runs across slices is held as its pieces and joined once, at its newline or the end: a slice is reused, so each piece is copied out of it. */
+const sliced = (fd, slice, take) => {
+  const held = Buffer.alloc(slice);
+  let pieces = [];
+  for (let read = readSync(fd, held, 0, slice, null); read > 0; read = readSync(fd, held, 0, slice, null)) {
+    const bytes = held.subarray(0, read);
+    const stop = bytes.indexOf(NEWLINE);
+    if (stop < 0) {
+      pieces.push(Buffer.from(bytes));
+      continue;
+    }
+    take(pieces.length ? Buffer.concat([...pieces, bytes.subarray(0, stop)]) : bytes.subarray(0, stop));
+    const rest = linesOf(bytes.subarray(stop + 1), take);
+    pieces = rest.length ? [Buffer.from(rest)] : [];
+  }
+  if (pieces.length) take(Buffer.concat(pieces));
+};
+
+/** Each row of the store whose line `keep` accepts, oldest first, handed to `visit` and not held: the store is read a slice at a time, so a caller holds one slice and what it keeps of the rows, never the whole store decoded, which for a 368 MB consult log cost a consult 2.6 GB. A line `keep` turns down is never parsed; one that will not parse is no row, as in `jsonLines`. */
+export const jsonlEach = (path, keep, visit, slice = SLICE) => {
+  let fd = null;
+  try {
+    fd = openSync(path, "r");
+  } catch {
+    return;
+  }
+  try {
+    sliced(fd, slice, rowTaker(keep, visit));
+  } finally {
+    closeSync(fd);
+  }
+};
+
+export const jsonlWhere = (path, keep, slice = SLICE) => {
+  const rows = [];
+  jsonlEach(path, keep, (row) => rows.push(row), slice);
+  return rows;
+};
+
 /** The store's rows carrying any of these marks and all of those, newest first, each parsed as it is reached: a caller that stops at its answer pays the distance back to it rather than the whole store. A row an append left half-written is what it is to `jsonLines` — a line that will not parse, and no row. */
 export function* jsonlBack(bytes, any, all = []) {
   const marks = any.map((one) => ({ mark: Buffer.from(one), at: bytes.length }));
@@ -102,12 +174,7 @@ export function* jsonlBack(bytes, any, all = []) {
     const stop = bytes.indexOf(NEWLINE, found);
     const line = bytes.subarray(start, stop < 0 ? bytes.length : stop);
     if (every.every((mark) => line.includes(mark))) {
-      let row = null;
-      try {
-        row = JSON.parse(line.toString("utf8"));
-      } catch {
-        row = null;
-      }
+      const row = parsedLine(line);
       if (row) yield row;
     }
     end = start;

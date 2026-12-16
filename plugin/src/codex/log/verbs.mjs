@@ -7,7 +7,7 @@ import { jsonLines } from "../../hooks/log/hook-log-file.mjs";
 import { NO_SESSION } from "../../resolve/config.mjs";
 import { fail } from "../../resolve/settings.mjs";
 import { flags, pullRepeated } from "../../resolve/flags.mjs";
-import { DIAGNOSTIC, PROPOSALS, answered, byRun, hereOf, inRepo, isAnswered, logBytes, logConsult, logEntries, logPath, maskedDeep,
+import { DIAGNOSTIC, PROPOSALS, answered, byRun, hereOf, inRepo, isAnswered, logBytes, logConsult, logEntries, logEntriesHere, logPath, maskedDeep,
   pairedLog, runOf, verdictsBy } from "../codex-log.mjs";
 import { budgetMs } from "../../resolve/settings.mjs";
 import { countedIn, misreasonedSaid, recheckSaid, unverdicted, verdictRecord } from "./replies.mjs";
@@ -160,7 +160,8 @@ const whereSaid = (one) => {
 };
 
 /* An id `--of` did not find in this repository, said by where it is instead: a refusal reading as though the id were unknown sent a run to the raw log for one it could see a line away (ISS-898). */
-const missing = (of, entries, here) => {
+const missing = (of, here) => {
+  const entries = logEntries();
   const elsewhere = answered(entries).filter((one) => one.id === of);
   if (elsewhere.length) {
     return `codex: consult ${of} is out of this repository's reach${here.repo ? ` (${here.repo})` : ""}; it answered in `
@@ -175,7 +176,7 @@ const missing = (of, entries, here) => {
 /** The answered consult `--of` names, found as `verdict --of` finds one — in any worktree of this repository — or refused saying where that id is instead. */
 export const consultOf = (entries, root, of) => {
   const here = hereOf(root);
-  return answered(entries).findLast((one) => inRepo(one, here) && one.id === of) ?? fail(missing(of, entries, here));
+  return answered(entries).findLast((one) => inRepo(one, here) && one.id === of) ?? fail(missing(of, here));
 };
 
 /* The flagless form lands on this run's consult or on none: a verdict is a record, and one on another run's consult is corrected rather than removed, so refusing costs a retyped command where guessing cost a finding (ISS-898). */
@@ -201,8 +202,8 @@ export const verdict = (rest, root) => {
      last answer: after a converged recheck the last answer found nothing, and a verdict landed on it
      twice. Every worktree of the repository is one place here, and `--of` reaches any run's. */
   const bytes = logBytes();
-  const entries = jsonLines(bytes.toString("utf8"));
   const here = hereOf(root);
+  const entries = root ? logEntriesHere(here, bytes) : jsonLines(bytes.toString("utf8"));
   const local = answered(entries).filter((one) => !root || inRepo(one, here));
   const run = runOf();
   const own = local.filter((one) => byRun(one, run));
@@ -210,7 +211,7 @@ export const verdict = (rest, root) => {
   const last = of
     ? local.findLast((one) => one.id === of)
     : open && own.find((one) => (one.id ?? one.at) === open.id) || own.at(-1);
-  if (!last) fail(of ? missing(of, entries, here) : notOurs(bytes, root, here, run));
+  if (!last) fail(of ? missing(of, here) : notOurs(bytes, root, here, run));
   const held = verdictRecord(last, {
     accepted: accepted.length ? accepted.join(",") : undefined,
     rejected: rejected.length ? rejected.join(",") : undefined,
