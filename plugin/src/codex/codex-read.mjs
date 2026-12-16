@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 
 import { digest, locate } from "./codex-api.mjs";
-import { answered, bodied, logEntries } from "./codex-log.mjs";
+import { answered, bodied, logEntriesWhere } from "./codex-log.mjs";
 import { ADVISORY_ROUTE, FAILED, NO_GATEWAY, STOOD_DOWN_REASON, consultState, gatewayFailed, passesUnread } from "./log/unavailable.mjs";
 import { repoRoot } from "../git/repo-root.mjs";
 import { typed } from "../hooks/shell-spans.mjs";
@@ -109,7 +109,7 @@ export const readOrRefuse = (path, cwd = process.cwd()) => {
       + `write the text to a file and name that. ${OFF}`);
   }
   const text = readFileSync(held.real, "utf8");
-  const entries = logEntries();
+  const entries = logEntriesWhere((one) => one.kind === "consult" && (one.files ?? []).some((file) => landsAt(one, file) === held.real));
   const mine = readersOf(entries, held.real);
   const sha = digest(text);
   if (readWhole(mine, sha)) return { refusal: null, text };

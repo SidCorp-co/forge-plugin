@@ -54,7 +54,7 @@ const isCredit = (one) => Boolean(one?.surface) && Array.isArray(one.items);
 const isTold = (one) => Boolean(one?.told) && Array.isArray(one.facts);
 
 const creditsIn = (paths) => paths
-  .flatMap(jsonlAt)
+  .flatMap((path) => jsonlAt(path))
   .filter((one) => one?.session && (isCredit(one) || isTold(one)))
   .sort((one, two) => {
     const [at, next] = [String(one.at), String(two.at)];

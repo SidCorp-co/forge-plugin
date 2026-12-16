@@ -3,12 +3,11 @@
    both the rows and the grammar, and the only import of it is the verb table's. docs/cli/codex-the-log.md. */
 import { existsSync } from "node:fs";
 
-import { jsonLines } from "../../hooks/log/hook-log-file.mjs";
 import { NO_SESSION } from "../../resolve/config.mjs";
 import { fail } from "../../resolve/settings.mjs";
 import { flags, pullRepeated } from "../../resolve/flags.mjs";
-import { DIAGNOSTIC, PROPOSALS, answered, byRun, hereOf, inRepo, isAnswered, logBytes, logConsult, logEntries, logPath, maskedDeep,
-  pairedLog, runOf, verdictsBy } from "../codex-log.mjs";
+import { DIAGNOSTIC, PROPOSALS, answered, byRun, hereOf, inRepo, isAnswered, logConsult, logEntries, logEntriesIn, logEntriesNamed,
+  logEntriesWhere, logPath, maskedDeep, pairedLog, runOf, verdictsBy } from "../codex-log.mjs";
 import { budgetMs } from "../../resolve/settings.mjs";
 import { countedIn, misreasonedSaid, recheckSaid, unverdicted, verdictRecord } from "./replies.mjs";
 
@@ -175,15 +174,15 @@ const missing = (of, entries, here) => {
 /** The answered consult `--of` names, found as `verdict --of` finds one — in any worktree of this repository — or refused saying where that id is instead. */
 export const consultOf = (entries, root, of) => {
   const here = hereOf(root);
-  return answered(entries).findLast((one) => inRepo(one, here) && one.id === of) ?? fail(missing(of, entries, here));
+  return answered(entries).findLast((one) => inRepo(one, here) && one.id === of) ?? fail(missing(of, logEntriesNamed(of), here));
 };
 
 /* The flagless form lands on this run's consult or on none: a verdict is a record, and one on another run's consult is corrected rather than removed, so refusing costs a retyped command where guessing cost a finding (ISS-898). */
-const notOurs = (bytes, root, here, run) => {
-  const open = unverdicted(bytes, root, { repo: here.repo });
+const notOurs = (root, here, run) => {
+  const open = unverdicted(logPath(), root, { repo: here.repo });
   const who = run ?? "no run id";
   if (!open) return `codex: no consult by this run (${who}) has answered${root ? " in this repository" : ""} yet.`;
-  const writer = jsonLines(bytes.toString("utf8")).findLast((one) => isAnswered(one) && (one.id ?? one.at) === open.id);
+  const writer = logEntriesWhere((one) => (one.id ?? one.at) === open.id).findLast(isAnswered);
   return `codex: no consult by this run (${who}) has answered${root ? " in this repository" : ""}, and the open one, `
     + `${open.id} on ${open.files.join(", ")}, was written ${whose(writer ?? {})}. Where it is yours under another id: `
     + `\`forge codex verdict --of ${open.id} --accepted <ids> --rejected <id>=<why>\`.`;
@@ -200,17 +199,16 @@ export const verdict = (rest, root) => {
   /* This run's last consult in this repository that made findings and heard nothing back, not the
      last answer: after a converged recheck the last answer found nothing, and a verdict landed on it
      twice. Every worktree of the repository is one place here, and `--of` reaches any run's. */
-  const bytes = logBytes();
-  const entries = jsonLines(bytes.toString("utf8"));
   const here = hereOf(root);
-  const local = answered(entries).filter((one) => !root || inRepo(one, here));
   const run = runOf();
+  const entries = logEntriesIn(here, root ? () => false : (one) => (of ? one.id === of : byRun(one, run)));
+  const local = answered(entries).filter((one) => !root || inRepo(one, here));
   const own = local.filter((one) => byRun(one, run));
-  const open = unverdicted(bytes, root, { repo: here.repo, run });
+  const open = unverdicted(logPath(), root, { repo: here.repo, run });
   const last = of
     ? local.findLast((one) => one.id === of)
     : open && own.find((one) => (one.id ?? one.at) === open.id) || own.at(-1);
-  if (!last) fail(of ? missing(of, entries, here) : notOurs(bytes, root, here, run));
+  if (!last) fail(of ? missing(of, logEntriesNamed(of), here) : notOurs(root, here, run));
   const held = verdictRecord(last, {
     accepted: accepted.length ? accepted.join(",") : undefined,
     rejected: rejected.length ? rejected.join(",") : undefined,

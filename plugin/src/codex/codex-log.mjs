@@ -49,6 +49,22 @@ export const logConsult = (record) => {
 
 export const logEntries = () => jsonlAt(logPath());
 
+export const logEntriesWhere = (keep) => jsonlAt(logPath(), keep);
+
+export const logEntriesNamed = (id) => logEntriesWhere((one) => one.id === id);
+
+const placeless = (one) => !one.root && !one.repo;
+
+export const logEntriesIn = (here, also = () => false) => {
+  const kept = new Set();
+  return logEntriesWhere((one) => {
+    if (one.kind === "verdict") return kept.has(one.of);
+    if (!placeless(one) && !inRepo(one, here) && !also(one)) return false;
+    kept.add(one.id ?? one.at);
+    return true;
+  });
+};
+
 export const logBytes = () => jsonlBytes(logPath());
 
 /** The kind a reading that is not a review writes under. It is named here, beside the readers that

@@ -21,7 +21,7 @@ import { NEEDS_INFO, LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, run
 import { finishes, parkLeft } from "./park/left.mjs";
 import { scopeFrom } from "./record/plan-scope.mjs";
 import { rungOf } from "../ladder.mjs";
-import { hereOf, logEntries, runOf } from "../codex/codex-log.mjs";
+import { hereOf, logEntriesIn, runOf } from "../codex/codex-log.mjs";
 import { readsIn, readsSaid, rowsOf } from "../codex/log/reads.mjs";
 import { repoRoot } from "../git/repo-root.mjs";
 import { laneLines } from "../guides/phases.mjs";
@@ -292,7 +292,8 @@ export const checkTarget = (to, next, view, ref) => {
 const readsAhead = (view, ref) => {
   const root = repoRoot(process.cwd());
   if (!root) return null;
-  const rows = rowsOf(logEntries(), { keys: [view.issue.issueId ?? ref], run: runOf(), here: hereOf(root) });
+  const here = hereOf(root);
+  const rows = rowsOf(logEntriesIn(here), { keys: [view.issue.issueId ?? ref], run: runOf(), here });
   return readsSaid(readsIn(rows), { ref, rung: rungOf(rungFieldsOf(view)) });
 };
 

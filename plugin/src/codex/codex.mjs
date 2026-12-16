@@ -48,6 +48,7 @@ import {
   hereOf,
   logConsult,
   logEntries,
+  logEntriesIn,
   loggedWithMark,
   runOf,
   sentFrom,
@@ -284,7 +285,7 @@ const consult = async (given) => {
   if (problem) fail(`codex: the consult has no gateway to be sent to — ${problem}.`);
   const root = repoRoot(process.cwd());
   if (!root) fail("codex: not in a git repository, so there is nothing to review against.");
-  const entries = logEntries();
+  const entries = logEntriesIn(hereOf(root));
   const pinned = of ? consultOf(entries, root, of) : null;
   const set = consultSet(entries, pinned, { root, named, keys: issues, base, readFromParting, recheck },
     () => ({ pattern: recordPattern().value, held: pendingIn(readState(), root) }));

@@ -2,7 +2,7 @@
 import { isAbsolute } from "node:path";
 import { ANGLES } from "../codex-api.mjs";
 import { HUMAN_REF } from "../../tracker/issues.mjs";
-import { jsonlBack, jsonlMark } from "../../hooks/log/hook-log-file.mjs";
+import { jsonlBack, jsonlBackAt, jsonlMark } from "../../hooks/log/hook-log-file.mjs";
 import { masked } from "../../hooks/log/scrub.mjs";
 import { escaped } from "../../markdown.mjs";
 import { fenceMarked } from "../../prose.mjs";
@@ -604,10 +604,12 @@ const scoped = (root, scope) => {
 };
 
 /* For the commit gate, with the one command that clears it: three gates print that line in sentences of their own and the flags are the same in all three. A later consult that found nothing does not answer for an earlier one's findings. A `scope` of `{ repo, run }` reads every worktree of the repository and, where `run` is given, that run's consults alone — the verdict verb's and the review capture's question; the gates ask without one and read this checkout (ISS-898). */
-export const unverdicted = (bytes, root, scope = null) => {
+export const unverdicted = (source, root, scope = null) => {
   const scored = new Map();
   const { marks, keeps } = scoped(root, scope);
-  for (const one of jsonlBack(bytes, [...marks, jsonlMark("kind", "verdict")])) {
+  const any = [...marks, jsonlMark("kind", "verdict")];
+  const rows = typeof source === "string" ? jsonlBackAt(source, any) : jsonlBack(source, any);
+  for (const one of rows) {
     if (one.kind === "verdict") {
       if (one.of && !scored.has(one.of)) scored.set(one.of, one);
       continue;
