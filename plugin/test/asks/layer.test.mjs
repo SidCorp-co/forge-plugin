@@ -255,10 +255,14 @@ test("a row is this project's only where its session stood in this repository, w
    named imports follow its object once the exports are synced. */
 const touches = (t, path) => {
   const counts = { reads: 0, appends: 0 };
-  const [read, append] = [fs.readFileSync, fs.appendFileSync];
+  const [read, open, append] = [fs.readFileSync, fs.openSync, fs.appendFileSync];
   t.mock.method(fs, "readFileSync", (file, ...rest) => {
     if (file === path) counts.reads += 1;
     return read(file, ...rest);
+  });
+  t.mock.method(fs, "openSync", (file, flags, ...rest) => {
+    if (file === path && flags === "r") counts.reads += 1;
+    return open(file, flags, ...rest);
   });
   t.mock.method(fs, "appendFileSync", (file, ...rest) => {
     if (file === path) counts.appends += 1;
