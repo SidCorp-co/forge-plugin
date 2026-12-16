@@ -204,6 +204,8 @@ const state = {
       if (args.action === "list") return { guides: GUIDES };
       if (args.slug === "qa") return { refused: "the tracker fell over for this case" };
       if (args.slug === "dispatch") return { http: 404 };
+      if (args.slug === "issue-flow" && state.issueFlow === "missing") return { http: 404 };
+      if (args.slug === "issue-flow" && state.issueFlow === "down") return { refused: "the tracker is down" };
       if (!REVIEWED.includes(args.slug)) return { refused: `No guide named ${args.slug}` };
       return { guide: { body: BODY } };
     },
@@ -376,15 +378,33 @@ test("a section of such a skill is this copy's own and costs no call", async () 
   assert.match(tracked.stderr, /`verbs` is a section of issue-flow this plugin holds, and the tracker serves none/u);
 });
 
-test("a tracker that does not answer leaves the bundled sections, said to be a fallback that may be stale", async () => {
+test("a tracker that does not answer leaves the bundled sections, said to ship no copy of the method", async () => {
   const run = await asked("qa");
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout.split("\n")[0],
-    /^Core's guide `qa` did not answer \(.*the tracker fell over for this case\), so what follows is the copy bundled with this plugin: a fallback, and it may be stale\.$/u);
+    /^The qa method is the tracker's guide, and the tracker did not answer \(.*the tracker fell over for this case\); this plugin ships no copy of it, only the sections below\./u);
   assert.match(run.stdout, /References, each `forge guide qa <reference>`:\n {2}judging /u);
   const strict = await asked("qa", "--tracker");
   assert.equal(strict.status, 1, "--tracker asks for core's page and takes no fallback");
   assert.match(strict.stderr, /core's guide `qa` did not answer/u);
+});
+
+test("issue-flow never sends the reader to SKILL.md or promises a bundled method, on a 404 or an unreachable tracker", async () => {
+  try {
+    state.issueFlow = "missing";
+    const missing = await asked("issue-flow");
+    assert.equal(missing.status, 0, missing.stderr);
+    assert.match(missing.stdout, /the tracker's guide.*serves no guide of that name/su);
+    assert.doesNotMatch(missing.stdout, /SKILL\.md|copy bundled/u, missing.stdout);
+    assert.match(missing.stdout, /References, each `forge guide issue-flow <reference>`:/u);
+    state.issueFlow = "down";
+    const down = await asked("issue-flow");
+    assert.equal(down.status, 0, down.stderr);
+    assert.match(down.stdout, /did not answer \(.*the tracker is down\).*ships no copy of it/su);
+    assert.doesNotMatch(down.stdout, /SKILL\.md|copy bundled/u, down.stdout);
+  } finally {
+    state.issueFlow = undefined;
+  }
 });
 
 test("a skill core serves no page of is answered from this copy with no fallback line", async () => {

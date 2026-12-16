@@ -31,6 +31,10 @@ const fallbackSaid = (slug, why) =>
   `Core's guide \`${slug}\` did not answer (${why}), so what follows is the copy bundled with this`
   + " plugin: a fallback, and it may be stale.";
 
+const noMethodSaid = (slug, why) =>
+  `The ${slug} method is the tracker's guide, and ${why}; this plugin ships no copy of it, only the sections below.`
+  + ` Read the method with \`forge guide ${slug}\` against a tracker that serves it.`;
+
 const missingSaid = (slug) =>
   `The tracker serves no guide named \`${slug}\`, and this one is this plugin's own: \`forge guide ${slug}\` prints it.`;
 
@@ -41,8 +45,13 @@ export const coreFirst = async (slug, { strict = false, read = readCore } = {}) 
   }
   if (strict) return { refusal: got.missing ? missingSaid(slug) : `core's guide \`${slug}\` did not answer: ${got.unanswered}` };
   const own = localGuide(slug)({});
-  if (own.refusal || got.missing) return own;
-  const bundled = hasBody(slug) ? ["", ...own.lines] : sectionLines(slug);
+  if (own.refusal) return own;
+  if (!hasBody(slug)) {
+    const why = got.missing ? "this tracker serves no guide of that name" : `the tracker did not answer (${got.unanswered})`;
+    return { lines: [noMethodSaid(slug, why), ...sectionLines(slug)] };
+  }
+  if (got.missing) return own;
+  const bundled = ["", ...own.lines];
   return { lines: [fallbackSaid(slug, got.unanswered), ...bundled] };
 };
 

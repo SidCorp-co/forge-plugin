@@ -68,7 +68,7 @@ export const skillGuideSlugs = (root = PLUGIN_ROOT, flow = flowPinned().value) =
 
 const sizeOf = (path) => (existsSync(path) ? statSync(path).size : 0);
 
-const INLINE = (slug) => `The ${slug} skill's method is its SKILL.md, loaded with the skill; this copy serves its references.`;
+const INLINE = (slug) => `The ${slug} skill's method is the tracker's guide, which this plugin ships no copy of; this copy serves its references.`;
 
 /** The line `forge guide` prints for a skill: what it is, and the command that reads it. */
 export const skillListingRow = (slug, root = PLUGIN_ROOT, holding = null) => {
