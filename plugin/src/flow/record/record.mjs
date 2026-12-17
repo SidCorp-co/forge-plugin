@@ -343,13 +343,39 @@ export const blocksIn = (argv, per, single = [], verb = "record") => {
   return blocks.map((own) => [...sharedFor(shared, own, single, verb), ...own]);
 };
 
+/* A write of several blocks that lacks a flag names each block it is lacking in, and where a shared flag goes: a flag typed after a block's key belongs to that block alone, which a reader who typed it once after the last one has no way to see from "needs --why" (ISS-1858). */
+const gatheredEach = (kind, parts, reference) => {
+  const shape = SHAPES[kind];
+  if (parts.length < 2) return parts.map((one) => gather(kind, one, DEFERRED, reference));
+  const done = [];
+  const lacking = new Map();
+  for (const one of parts) {
+    try {
+      done.push(gather(kind, one, DEFERRED, reference));
+    } catch (error) {
+      if (!(error instanceof Refused) || !/ needs --/u.test(error.message)) throw error;
+      const at = one.indexOf(`--${shape.per}`);
+      const number = at < 0 ? undefined : one[at + 1];
+      lacking.set(error.message, [...(lacking.get(error.message) ?? []), number]);
+    }
+  }
+  if (!lacking.size) return done;
+  lackingRefused(kind, lacking);
+};
+
+const lackingRefused = (kind, lacking) => {
+  const per = SHAPES[kind].per;
+  const [message, numbers] = [...lacking].sort((a, b) => b[1].length - a[1].length)[0];
+  refuse(`${message} It is missing on ${per} ${numbers.join(", ")}: a flag after a --${per} is that ${per}'s alone, `
+    + `and one for every block goes before the first --${per}.`);
+};
+
 /* Refused here and by the number the reader keys by, so `01` and `1` are one: the map every check
    keys keeps the last of two blocks naming one, and says so nowhere. */
 const blocksOf = (kind, argv, reference) => {
   const shape = SHAPES[kind];
   const single = shape.fields.filter((one) => !one.many).map((one) => `--${one.flag}`);
-  const blocks = blocksIn(argv, shape.per, single, `record ${kind}`)
-    .map((one) => gather(kind, one, DEFERRED, reference));
+  const blocks = gatheredEach(kind, blocksIn(argv, shape.per, single, `record ${kind}`), reference);
   const seen = new Set();
   for (const got of blocks) {
     const named = got[shape.per];
@@ -427,18 +453,28 @@ const shapedPrepared = async (argv, { kind, reference, issue, page, planned }) =
   declinedChecked(kind, reference, blocks, { comments, cut });
   const owes = kind === "verdict" && blocks.some((got) => got.runtime !== undefined)
     && owesRuntime(await releasePolicy(), body, landingOf(body?.[SESSION]));
+  const lacking = new Map();
   for (const got of blocks) {
     /* `held` and never `names`: a refusal reports what the issue already carries, and this call's
        own pending upload is not that until the whole call clears — which the refusal is the proof
        it did not (ISS-1935). `evidenceProblem` below is the one reader that legitimately wants the
        fuller set, since it validates this call's own citations against what will exist once it lands. */
     if (asks) fromRecord(kind, got, { comments, names: held, cut, issue: body, runtimeAlone: !owes }, say);
-    checked(kind, got);
+    if (blocks.length > 1 && shape.per) {
+      try {
+        checked(kind, got);
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        lacking.set(error.message, [...(lacking.get(error.message) ?? []), got[shape.per]]);
+        continue;
+      }
+    } else checked(kind, got);
     landedChecked(kind, got, body);
     judgedTreeChecked(kind, got);
     const bad = got.evidence?.length ? evidenceProblem(got.evidence, names) : null;
     if (bad) refuse(bad);
   }
+  if (lacking.size) lackingRefused(kind, lacking);
   if (kind === "verdict") await runtimeChecked(reference, blocks, body, landingOf(body?.[SESSION]));
   /* After every refusal, so git is asked only of a write that goes up. */
   if (shape.fields.some((one) => one.flag === CARRIES)) for (const got of blocks) carriedOnto(got, { issue: body, comments }, say);

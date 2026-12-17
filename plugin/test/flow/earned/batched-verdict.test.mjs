@@ -349,3 +349,22 @@ test("every colliding path of one write is named in one refusal, and nothing is 
   assert.equal(posted(), before, "no record was posted");
   assert.equal(uploads(), sent, "and no file was sent");
 });
+
+/* ISS-1858: the shared form writes three records, and the flag typed only after the last criterion is that
+   criterion's alone, so the refusal names every block lacking it and where the shared flag goes. */
+test("a verdict flag typed after the last criterion is refused by the blocks it leaves bare", async () => {
+  const before = posted();
+  const late = await ask("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT, "--verdict", "skipped",
+    "--criterion", "1", "--criterion", "2", "--criterion", "3", "--why", "no screen here");
+  assert.equal(late.status, 1, late.stdout);
+  assert.match(late.stderr, /needs --why/u, late.stderr);
+  assert.match(late.stderr, /missing on criterion 1, 2:/u, late.stderr);
+  assert.match(late.stderr, /goes before the first --criterion/u, late.stderr);
+  assert.equal(posted(), before, "and nothing was written");
+  const shared = await ask("record", "verdict", "ISS-7", "--commit", COMMIT, "--evidence", COMMIT, "--verdict", "skipped",
+    "--why", "no screen here", "--criterion", "1", "--criterion", "2", "--criterion", "3");
+  assert.equal(shared.status, 0, shared.stderr);
+  const read = parseAll(shared.stdout);
+  assert.deepEqual(read.map((one) => one.fields.verdict), ["skipped", "skipped", "skipped"]);
+  assert.deepEqual(read.map((one) => one.fields.why), Array(3).fill("no screen here"));
+});
