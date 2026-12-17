@@ -132,6 +132,18 @@ test("a sha origin/master does carry is marked merged", async () => {
   assert.match(page().at(-1).body, new RegExp(`merged to master at ${AT}`, "u"));
 });
 
+test("the mark is posted once, after every check, and carries the --at commit (ISS-157)", async () => {
+  git(ROOM, "update-ref", "refs/remotes/origin/master", AT);
+  const refused = await mark(...flagsAt(UNLANDED));
+  assert.equal(refused.status, 1, refused.stdout);
+  assert.deepEqual(state.calls.filter((one) => one.action === "mark_merged"), [], "a refused mark posts no merge");
+  const run = await mark(...flagsAt(AT));
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  const posted = state.calls.filter((one) => one.action === "mark_merged");
+  assert.equal(posted.length, 1, "one merge post");
+  assert.equal(posted[0].data.commit, AT, "the post names the --at commit");
+});
+
 test("a local branch or tag named after the remote-tracking ref does not stand in for it", async () => {
   git(ROOM, "update-ref", "refs/remotes/origin/master", AT);
   git(ROOM, "branch", "origin/master", UNLANDED);
