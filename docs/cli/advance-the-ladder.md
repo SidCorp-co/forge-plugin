@@ -23,6 +23,9 @@ every criterion was met in scope (forge ISS-1062), so a fail or a skip still sta
 before anything is sent unless `--unmet` moves it out, and where each one goes is core's to judge
 (`CLOSE_CRITERION_UNPLACED`). Liveness is not the close's: the release record says it. The word
 `close` typed as a command is a form, `--to closed` included, so typed below the rung it moves nothing.
+Where the release batch closes the issue, a plain advance at the rung is refused, because the verb a run
+types after its last record is the one shape that closes it by accident (ISS-158); `--to closed --why`
+names the close and its reason. A project whose release is a person's, nobody's or unread keeps the plain close.
 
 **A retired name is never sent.** The transport refuses a status core does not hold before the
 request, naming the place that took it over; `--set` and `--to` refuse one the same way. A park record

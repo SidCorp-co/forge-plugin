@@ -3,6 +3,7 @@
 import { refuse } from "../../refusal.mjs";
 import { UNMET_FORM, pastJudgingOwed } from "../earned.mjs";
 import { CLOSES_FROM } from "../machine.mjs";
+import { releaseCloses } from "../../tracker/project-config.mjs";
 
 /* The shape a close can be judged on before a credential is spent; where each criterion may go is core's. */
 export const unmetOf = (raw) => {
@@ -27,3 +28,14 @@ export const closeHeld = (view, ref) => pastJudgingOwed(view, ref).map((one) => 
 export const closeIsPlaced = (view, status, ref) => (status !== "closed" || view.issue.status !== CLOSES_FROM ? ""
   : ` A close names where each unmet or failing criterion goes (CLOSE_CRITERION_UNPLACED otherwise):\n  `
     + `forge advance ${ref} ${UNMET_FORM}`);
+
+/* Judged where the status is the closing rung's and the release batch is what closes there: the plain advance is the one shape a routine reaches by accident, so the close the release owns is asked for by name and with its reason (ISS-158). */
+export const releaseOwnsClose = (view, ref, given, next) => {
+  if (view.issue.status !== CLOSES_FROM || next !== "closed" || given.owed || !releaseCloses(view.release)) return;
+  const form = `forge advance ${ref} --to closed --why "<why the release does not close it>"${given.unmet ? ` --unmet '${JSON.stringify(given.unmet)}'` : ""}`;
+  if (given.to !== "closed") {
+    refuse(`${ref} is ${CLOSES_FROM}, and this project's release closes it: the close belongs to the release, and a plain advance after the last record is not it. `
+      + `Nothing was sent. Where the issue must close without waiting for the release, name that close:\n  ${form}`);
+  }
+  if (!given.why) refuse(`--to closed needs --why where the release closes: the reason is what the record carries about a close the release did not make. Nothing was sent:\n  ${form}`);
+};

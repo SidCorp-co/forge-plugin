@@ -14,7 +14,7 @@ import { CLOSES_FROM, PARKS } from "./machine.mjs";
 import { citedClauses } from "../spec/checked.mjs";
 import { escapesOrphaned } from "../checks/docs/owing-escapes.mjs";
 import { Refused, refuse } from "../refusal.mjs";
-import { closeIsPlaced, unmetOf } from "./route/close.mjs";
+import { closeIsPlaced, releaseOwnsClose, unmetOf } from "./route/close.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
 import { ASKS_A_QUESTION, needsProblem, parkChecked, parkPayload, rehearsePark, waitsFor } from "./park/compose.mjs";
 import { NEEDS_INFO, LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, rungFieldsOf, sameLanding, setForm, viewFrom } from "./earned.mjs";
@@ -48,7 +48,7 @@ export const USAGE = [
   "  --owed [--project P]    what the next status is owed, moving nothing, on project P if named;",
   "                          beside --park or --drop, what that park sends and posts or what refuses it",
   "  --next <line>           the step the status it enters starts on, for whoever comes next",
-  "  --to <status>           refused unless that status is the next one; a jump is not advancing",
+  "  --to <status>           only the next one; `closed --why W` is the close a release batch owns",
   "  --park <kind> --why W [--needs N] [--evidence E]...  a park record, then its side status",
   "  --drop --why W          park as dropped; refused once the merged mark is set",
   `  --reopen --why W        the tracker's \`${REOPEN}\`, where a finding blocks the change; the finding`,
@@ -561,7 +561,9 @@ const readFlags = (rest, ref) => {
   if (writes && given.to) refuse("--to names the status to advance to; --set and a park each say where they go.");
   if (writes && !given.why) refuse(`--${wrote} needs --why: `
     + "the reason is what the record carries about it.");
-  if (given.why && !writes) refuse("--why belongs to --park, --drop or --set; nothing else here takes a reason.");
+  if (given.why && !writes && given.to !== "closed") {
+    refuse("--why belongs to --park, --drop, --set or --to closed; nothing else here takes a reason.");
+  }
   if (evidence.length && !writes) refuse("--evidence belongs to the park record; a check reads the evidence already on the issue.");
   const asked = given.next !== undefined;
   if (asked && given.owed) refuse("--owed moves nothing and --next is a write. Ask for one.");
@@ -600,6 +602,7 @@ const run = async (typed, readAs, lifts) => {
   }
   const { next, missing, resumed, park: routed, undecided = false } = targetOf(view, ref);
   checkTarget(given.to, next, view, ref);
+  releaseOwnsClose(view, ref, given, next);
   if (given.unmet && next !== "closed") {
     refuse(`--unmet rides the close from ${CLOSES_FROM}, and ${ref} is ${view.issue.status}, so ${next} is next. Nothing was sent.`);
   }
@@ -628,7 +631,7 @@ const run = async (typed, readAs, lifts) => {
   const note = `${resumed ? "  (resumed where its park left it)" : ""}`
     + `${readAs ? `  (read as ${readAs} ${ref})` : ""}`;
   return transitionTo(view, next, ref, { note, next: given.next ?? null, by: resumed ? null : movedBySaid(view, next),
-    said: given.unmet ? { unmet: given.unmet } : null });
+    said: given.unmet || given.why ? { ...(given.unmet ? { unmet: given.unmet } : {}), ...(given.why ? { reason: whyChecked("advance --to closed", given.why) } : {}) } : null });
 };
 
 /** `lifts` is the id of a park comment the caller has already proved is the landing's own conflict

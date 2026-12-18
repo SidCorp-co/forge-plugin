@@ -22,6 +22,7 @@ const comment = (body, extra = {}) =>
 
 const UNPLACED = "CLOSE_CRITERION_UNPLACED: criterion 2 is not met and names nowhere it goes";
 const RELEASES_ITSELF = { baseBranch: "master", releaseModel: "publish", pipelineConfig: { autoProdDeploy: true } };
+const BATCHES = { baseBranch: "master", releaseModel: "promote", liveBranch: "main", releaseStrategy: "merge", pipelineConfig: { autoProdDeploy: true } };
 const OWES_A_PERSON = { ...RELEASES_ITSELF, pipelineConfig: { autoProdDeploy: false } };
 
 test("the status a close is made from is the ladder's own tail, and nothing climbs past it", () => {
@@ -48,9 +49,10 @@ const REFUSED = shippedAs("unplaced-uuid", "ISS-100");
 const MALFORMED = shippedAs("malformed-uuid", "ISS-102");
 const APPROVED = shippedAs("approved-uuid", "ISS-103", { status: "approved" });
 const FORMED = shippedAs("formed-uuid", "ISS-104");
+const FEED = shippedAs("feed-uuid", "ISS-105");
 const verification = render("verification",
   { where: "the installed plugin", commit: "43b811e", evidence: ["https://app.example/build/9"] });
-const ISSUES = [SHIPPED, PARKING, CLOSING, UNMET, REFUSED, MALFORMED, APPROVED, FORMED];
+const ISSUES = [SHIPPED, PARKING, CLOSING, UNMET, REFUSED, MALFORMED, APPROVED, FORMED, FEED];
 const state = {
   calls: [],
   config: RELEASES_ITSELF,
@@ -127,6 +129,26 @@ test("a plain advance at the rung closes it, sending no unmet", async () => {
   assert.deepEqual(sent.map((one) => one.status), ["closed"], "the close was not sent, or sent twice");
   assert.equal(Object.hasOwn(sent[0], "unmet"), false, `a met close sent an unmet list: ${JSON.stringify(sent[0])}`);
   assert.equal(statusOf("ISS-98"), "closed");
+});
+
+test("a plain advance refuses where the release batch closes, and --to closed --why still closes", async () => {
+  state.config = BATCHES;
+  await claimed("ISS-105");
+  const plain = await ranAsync(FORGE, ["advance", "ISS-105"], ENV);
+  assert.equal(plain.status, 1, plain.stdout);
+  assert.match(plain.stderr, /the close belongs to the release/u, plain.stderr);
+  assert.ok(plain.stderr.includes('forge advance ISS-105 --to closed --why "'), plain.stderr);
+  const bare = await ranAsync(FORGE, ["advance", "ISS-105", "--to", "closed"], ENV);
+  assert.equal(bare.status, 1, bare.stdout);
+  assert.match(bare.stderr, /--to closed needs --why/u, bare.stderr);
+  const owed = await ranAsync(FORGE, ["advance", "ISS-105", "--owed"], ENV);
+  assert.equal(owed.status, 0, owed.stderr);
+  assert.deepEqual(moved("feed-uuid"), [], "refused and rehearsed calls send nothing");
+  const run = await ranAsync(FORGE, ["advance", "ISS-105", "--to", "closed", "--why", "the batch will not carry it"], ENV);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(moved("feed-uuid").map((one) => one.args.data),
+    [{ status: "closed", reason: "the batch will not carry it" }]);
+  assert.equal(statusOf("ISS-105"), "closed");
 });
 
 test("--unmet rides the close whole, as core's own unmet field", async () => {

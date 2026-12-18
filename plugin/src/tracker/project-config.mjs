@@ -240,6 +240,9 @@ export const releaseOwedOf = (policy) => {
   };
 };
 
+/** Whether the batch release closes issues, off a policy this CLI read; an unread, personal or absent release is a project that has not said. */
+export const releaseCloses = (policy) => readable(policy) && releaseOwedOf(policy)?.by === BY_BATCH;
+
 /* The declaration behind a policy that owes nobody, which the walk above has no branch for: it stops
    at null, and a reader handed only that cannot tell a policy this CLI read from one it never
    consulted. Built from the very details the doctor's rows print, so a reader holding the two
