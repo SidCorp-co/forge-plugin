@@ -16,7 +16,7 @@ import { escapesOrphaned } from "../checks/docs/owing-escapes.mjs";
 import { Refused, refuse } from "../refusal.mjs";
 import { closeIsPlaced, unmetOf } from "./route/close.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
-import { ASKS_A_QUESTION, needsProblem, parkChecked, parkPayload, rehearsePark, waitsFor } from "./park/compose.mjs";
+import { ASKS_A_QUESTION, needsProblem, parkChecked, parkPayload, rehearsePark, waitsAt, waitsFor } from "./park/compose.mjs";
 import { NEEDS_INFO, LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, rungFieldsOf, sameLanding, setForm, viewFrom } from "./earned.mjs";
 import { finishes, parkLeft } from "./park/left.mjs";
 import { scopeFrom } from "./record/plan-scope.mjs";
@@ -47,9 +47,9 @@ export const USAGE = [
   "",
   "  --owed [--project P]    what the next status is owed, moving nothing, on project P if named;",
   "                          beside --park or --drop, what that park sends and posts or what refuses it",
-  "  --next <line>           the step the status it enters starts on, for whoever comes next",
+  "  --next <line>           the step the entered status starts on, for whoever comes next",
   "  --to <status>           refused unless that status is the next one; a jump is not advancing",
-  "  --park <kind> --why W [--needs N] [--evidence E]...  a park record, then its side status",
+  "  --park <kind> --why W [--needs N] [--waits-on <whom> [--who T]] [--evidence E]...  a park record, then its side status",
   "  --drop --why W          park as dropped; refused once the merged mark is set",
   `  --reopen --why W        the tracker's \`${REOPEN}\`, where a finding blocks the change; the finding`,
   "                          and its triage route where the work goes back to",
@@ -237,9 +237,9 @@ const moveTo = async (view, ref, status, { note = "", said, credit, heard = null
   return null;
 };
 
-export const parkAs = async (view, ref, kind, why, evidence = [], { left = null, asked = null } = {}) => {
+export const parkAs = async (view, ref, kind, why, evidence = [], { left = null, asked = null, waits = null } = {}) => {
   const standing = left ? { left, at: null } : await parkLeft(view, ref);
-  const { status, said, body } = parkPayload(view, ref, kind, why, evidence, { left: standing.left, asked });
+  const { status, said, body } = parkPayload(view, ref, kind, why, evidence, { left: standing.left, asked, waits });
   const move = (soft = false) =>
     moveTo(view, ref, status, { said, credit: "the park's transition" }, soft);
   if (onNeedsInfo(status)) {
@@ -271,9 +271,9 @@ export const parkAs = async (view, ref, kind, why, evidence = [], { left = null,
    claim reads as a run at work and refuses with no flag to clear it (ISS-2679). Queued by each verb
    that parks — this one twice, and a park record through `forge record` — and never by `parkAs`,
    whose other caller is the landing's and ends no turn of its own. */
-const park = async (view, ref, kind, why, evidence, asked = null) => {
+const park = async (view, ref, kind, why, evidence, asked = null, waits = null) => {
   parkChecked(view, ref, kind, evidence);
-  await parkAs(view, ref, kind, why, evidence, { asked });
+  await parkAs(view, ref, kind, why, evidence, { asked, waits });
   oweRelease(view.documentId, ref);
 };
 
@@ -473,7 +473,7 @@ const settledAfter = async (view, ref, status, correction, answer) => {
 };
 
 /* The status set with nothing earning it, its name judged against what `declaredValue` declares and the record against whether it already earns the move (`earnsInstead`), with the reply and the correction saying no entry check read it. A side status is reached with the payload the tracker demands of one, so `--set` writes what a park writes and skips only the entry checks. */
-const setStatus = async (view, ref, status, why, asked) => {
+const setStatus = async (view, ref, status, why, asked, waits = null) => {
   /* Declaring a name is what would otherwise let it through, `declaredValue` being the only check of the name a set passes, so the kind beside the name in that same table is what refuses — and each refusal names where the caller goes instead of what it may not write (ISS-1022, consult 8736c3 F1; ISS-1043). */
   const kind = statusKind(status);
   if (kind?.replacedBy) {
@@ -494,7 +494,7 @@ const setStatus = async (view, ref, status, why, asked) => {
   let answered = null;
   const move = async (soft = false) => {
     const refused = await moveTo(view, ref, status,
-      { note: "  (set, unearned)", said: { reason: said, ...waitsFor(status, Boolean(asked)), ...(asked ? { needs: asked } : {}) }, credit: "the set transition", heard: (answer) => { answered = answer; } }, soft);
+      { note: "  (set, unearned)", said: { reason: said, ...waitsFor(status, Boolean(asked)), ...(asked ? { needs: asked } : {}), ...(waits ?? {}) }, credit: "the set transition", heard: (answer) => { answered = answer; } }, soft);
     if (refused) return refused;
     console.log(UNREAD);
     return null;
@@ -569,7 +569,7 @@ const readFlags = (rest, ref) => {
   if (given.unmet !== undefined && (writes || given.owed)) {
     refuse("--unmet rides the close a plain advance makes from awaiting_release, and nothing else here sends it.");
   }
-  return { ...given, unmet: unmetOf(given.unmet), evidence, cause: causeOf(given, ref), needs: needsChecked(given, ref), next: nextLine(given.next), voids: voidsChecked(given) };
+  return { ...given, unmet: unmetOf(given.unmet), evidence, cause: causeOf(given, ref), needs: needsChecked(given, ref), waits: waitsAt(given, ref), next: nextLine(given.next), voids: voidsChecked(given) };
 };
 
 // cm:why --owed moves nothing and is aimed, a move is not: docs/cli/one-call-elsewhere.md (ISS-119)
@@ -590,13 +590,13 @@ const run = async (typed, readAs, lifts) => {
   if (judging) console.log(judging);
   if (!view.whole) console.log(cutSays(view.cut, ref));
   if (view.counted) console.log(countSays(view.counted));
-  if (given.set) return setStatus(view, ref, given.set, given.why, given.needs);
+  if (given.set) return setStatus(view, ref, given.set, given.why, given.needs, given.waits);
   if (given.reopen) return reopenTo(view, ref, given.why, given.cause);
   if ((given.park || given.drop) && given.owed) {
-    return rehearsePark(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs);
+    return rehearsePark(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs, given.waits);
   }
   if (given.park || given.drop) {
-    return park(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs);
+    return park(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs, given.waits);
   }
   const { next, missing, resumed, park: routed, undecided = false } = targetOf(view, ref);
   checkTarget(given.to, next, view, ref);

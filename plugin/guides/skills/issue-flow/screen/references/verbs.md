@@ -16,9 +16,12 @@ page is that map and nothing more; each verb's own `-h` carries its flags.
 | A verdict on a criterion | `forge record verdict`, one block per criterion, several in one write |
 | Mark the merge | `forge record merged` |
 | Move the status | `forge advance <ref>`; `forge advance <ref> --owed` says what the next one is owed and moves nothing |
-| Set it down where a person owes the next move | `forge advance <ref> --park <kind> --why W` |
+| Set it down where a person owes the next move | `forge advance <ref> --park <kind> --why W --waits-on <owner\|ba\|master\|peer\|person>` |
 | A finding beside the work | `forge comment` on the issue that owns it, or `forge new` for work of its own |
 | What the method did not answer | `forge record gap` |
+
+A park says whom it waits on with `--waits-on` (`--who` names them): `owner` reaches the owner's list, and
+`ba`, `person`, `peer` and `master` do not.
 
 A record kind this table does not name is listed by `forge record -h`. Which of these a project asks
 for is the project's profile, read by `forge advance --owed`: a step this map names is never owed

@@ -20,6 +20,37 @@ const ASKED_AT = ["open", HELD.plan];
 export const waitsFor = (status, asking = false) => (status === NEEDS_INFO
   ? { waitingKind: asking ? "needs_answer" : "needs_decision" } : {});
 
+/** Whom a needs_info park waits on, as core names them (`waitsOn is one of owner, ba, master, peer, person`); only `owner` reaches the owner's list. Judged here before a credential is spent, and sent exactly as typed. */
+const WAITS_ON = ["owner", "ba", "master", "peer", "person"];
+
+/** `--waits-on` and `--who` as the move carries them, or null where neither was given; a `--who` alone and a value core would refuse are turned away by name. */
+const waitsChecked = (given) => {
+  const { "waits-on": waitsOn, who } = given;
+  if (waitsOn === undefined && who === undefined) return null;
+  if (waitsOn === undefined) {
+    refuse(`--who names the person a park waits on for display, and rides --waits-on, which this call did not give. `
+      + `Say whom it waits on: --waits-on <${WAITS_ON.join("|")}> --who "<name>". Nothing was sent.`);
+  }
+  if (!WAITS_ON.includes(waitsOn)) {
+    refuse(`--waits-on is one of ${WAITS_ON.join(", ")}, not \`${waitsOn}\`. Nothing was sent.`);
+  }
+  if (who !== undefined && !who.trim()) refuse("--who is blank after trim; name the one the park waits on or leave it out. Nothing was sent.");
+  return { waitsOn, ...(who === undefined ? {} : { who: who.trim() }) };
+};
+
+/* Whom a park waits on only means something where the move lands in needs_info, the one status core reads it at; asked of any other move it would be sent and dropped, so it is turned away in the parse. A kind that is no park is left to `parkChecked`'s own refusal. */
+export const waitsAt = (given, ref) => {
+  const waits = waitsChecked(given);
+  if (!waits) return null;
+  const lands = given.set ? given.set === NEEDS_INFO : given.park ? PARK_STATUS[given.park] === NEEDS_INFO || !PARK_STATUS[given.park] : false;
+  if (!lands) {
+    refuse(`--waits-on says whom a move to ${NEEDS_INFO} waits on, and this call does not land there. Nothing was sent. `
+      + `The park kinds that do: ${Object.keys(PARK_STATUS).filter((one) => PARK_STATUS[one] === NEEDS_INFO).join(", ")}, `
+      + `as forge advance ${ref} --park <kind> --why "<why>" --waits-on <${WAITS_ON.join("|")}>.`);
+  }
+  return waits;
+};
+
 /* The one field of this payload the tracker mints an answer box from, where `reason` is why the work stopped: neither is ever written from the other, and a text over the endpoint's cap is refused here rather than sent to take the status write down with it — docs/cli/advance-what-it-sends.md. */
 const NEEDS_CAP = 2000;
 /** The stem every question built from a question record opens with, here and on the issue's own screen. */
@@ -52,10 +83,10 @@ const asksFor = (view, asked, ref) => {
 /** The status a park enters, the fields its move sends beside it and the record it posts, composed
  *  before either write: at the status where the record goes first, a refusal after it would leave a
  *  comment claiming a move nothing attempted. */
-export const parkPayload = (view, ref, kind, why, evidence = [], { left = null, asked = null } = {}) => {
+export const parkPayload = (view, ref, kind, why, evidence = [], { left = null, asked = null, waits = null } = {}) => {
   const status = PARK_STATUS[kind];
   const asking = kind === ASKS_A_QUESTION;
-  const said = { reason: why, ...waitsFor(status, asking), ...(asking ? asksFor(view, asked, ref) : {}) };
+  const said = { reason: why, ...waitsFor(status, asking), ...(asking ? asksFor(view, asked, ref) : {}), ...(waits ?? {}) };
   const body = render("park", { kind, why, evidence }, left ?? view.issue.status);
   unpairable(view, ref, body);
   return { status, said, body };
@@ -109,14 +140,14 @@ export const parkChecked = (view, ref, kind, evidence) => {
 /** `--owed` beside a park or a drop: the same checks and the same composition the move makes, printed
  *  and not sent. A refusal is the answer rather than a failure, as a shortfall is to `--owed`; the
  *  record comes last and whole, so what follows its heading is the text the move would post. */
-export const rehearsePark = async (view, ref, kind, why, evidence, asked) => {
+export const rehearsePark = async (view, ref, kind, why, evidence, asked, waits = null) => {
   const move = kind === "dropped" ? "drop" : `${kind} park`;
   let composed;
   let standing;
   try {
     parkChecked(view, ref, kind, evidence);
     standing = await parkLeft(view, ref);
-    composed = parkPayload(view, ref, kind, why, evidence, { left: standing.left, asked });
+    composed = parkPayload(view, ref, kind, why, evidence, { left: standing.left, asked, waits });
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     console.log(`Rehearsed, and nothing was written: the ${move} of ${ref} would be refused.\n${error.message}`);
