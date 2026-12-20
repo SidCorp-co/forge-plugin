@@ -1,7 +1,7 @@
 /* The tracker is Vietnamese and `vi-natural` writes all of it; a source given here is English.
    `review` cannot be the gate — it has no fixed point. docs/cli/vietnamese.md. */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -15,6 +15,8 @@ export const BUNDLED = join(PLUGIN_ROOT, "bin", "vi-natural");
 /* Every prose field an agent can write, and a release note is an object whose other two halves are
    an enum and the payload, so what is named is the half rather than the field. docs/cli/vietnamese.md. */
 const PROSE_FIELDS = ["title", "description", "body", "plan", "acceptanceCriteria", "releaseNotes.userFacing"];
+/* `doc` exits with this after writing the file, each block it could not carry whole kept in English (ISS-143). */
+const BLOCKS_LEFT = 2;
 const REGISTER = ["--register", "san-pham", "--no-glossary"];
 
 /* Every refusal here ends with the command that writes the text: a run needs the verb producing the
@@ -34,14 +36,16 @@ class GatewayDown extends Error {
 
 const OUTAGE = /\b50[0-4]\b|all_unavailable|unavailable|ECONN|ENOTFOUND|ETIMEDOUT|timed out/iu;
 
+const failed = (run, shown) => {
+  const said = "vi-natural could not write the Vietnamese, so nothing was posted:\n" +
+    (run.error?.message ?? (run.stderr || run.stdout || "").trim().slice(0, 600));
+  if (OUTAGE.test(said)) throw new GatewayDown(shown, said);
+  refuseWith(shown, said);
+};
+
 const viNatural = (argv, shown = argv, done = [0]) => {
   const run = spawnSync(BUNDLED, [...argv, ...REGISTER], { encoding: "utf8" });
-  if (run.error || !done.includes(run.status)) {
-    const said = "vi-natural could not write the Vietnamese, so nothing was posted:\n" +
-      (run.error?.message ?? (run.stderr || run.stdout || "").trim().slice(0, 600));
-    if (OUTAGE.test(said)) throw new GatewayDown(shown, said);
-    refuseWith(shown, said);
-  }
+  if (run.error || !done.includes(run.status)) failed(run, shown);
   return run;
 };
 
@@ -56,7 +60,7 @@ const roomFor = (prefix) => {
   } };
 };
 
-/* `doc` keeps fences, spans and link targets, so a body may carry shas and paths safely. */
+/* `doc` keeps fences, spans and link targets, so a body may carry shas and paths safely. A block it left in English is posted in English and named on stderr: the refusal it replaced sent the run to a hand-run `doc` that translated the typed headings (ISS-143). */
 const translatedBody = (text) => {
   const room = roomFor("forge-vi-");
   try {
@@ -64,10 +68,10 @@ const translatedBody = (text) => {
     const target = join(room.at, "body.vi.md");
     writeFileSync(source, text);
     const shown = ["doc", "-o", "<vietnamese>.md", "<english>.md"];
-    const run = viNatural(["doc", "-o", target, source], shown);
-    const left = /(\d+) left in English/u.exec(run.stdout ?? "");
-    if (left && left[1] !== "0") {
-      refuseWith(shown, `vi-natural left ${left[1]} block(s) in English and refused them. Nothing was posted.`);
+    const run = viNatural(["doc", "-o", target, source], shown, [0, BLOCKS_LEFT]);
+    if (run.status === BLOCKS_LEFT) {
+      if (!existsSync(target) || /: 0 block\(s\) translated/u.test(run.stdout ?? "")) failed(run, shown);
+      console.error(`${(run.stdout ?? "").trim()}\n${(run.stderr ?? "").trim()}\n`);
     }
     return readFileSync(target, "utf8");
   } finally {
