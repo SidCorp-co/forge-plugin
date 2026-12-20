@@ -3,7 +3,7 @@ import { isAbsolute, join } from "node:path";
 
 import { checkoutAt } from "../git/checkout-at.mjs";
 import { appendJsonl, jsonlAt, jsonlBytes } from "../hooks/log/hook-log-file.mjs";
-import { configDir, NO_SESSION, sessionSourced } from "../resolve/config.mjs";
+import { ASKED, WORKTREE, configDir, NO_SESSION, sessionSourced } from "../resolve/config.mjs";
 import { masked } from "../hooks/log/scrub.mjs";
 
 export const logPath = () => join(configDir("forge"), "codex-log.jsonl");
@@ -25,6 +25,15 @@ const writingRun = () => {
 
 /** The run a row written now would name, or null where none resolves: what a reader compares a row's `run` with to ask whether this caller wrote it. */
 export const runOf = () => writingRun().run ?? null;
+
+/* The sources that name a run the caller declared: the id it was handed, a tree minted for it, an id a command grants. An inherited, saved or minted one names a session or a machine, which no tracker holds as a run. */
+const DECLARING = new Set(["granted", ASKED, WORKTREE]);
+
+/** The run a verdict may name: `runOf`, where the caller declared one, and null where the id is only the session's (ISS-1735). */
+export const declaredRunOf = () => {
+  const { run, runFrom } = writingRun();
+  return run && DECLARING.has(runFrom) ? run : null;
+};
 
 /** Whether this caller wrote a row: its run and the row's are the same id, or both are none. */
 export const byRun = (one, run) => (one.run ?? null) === run;

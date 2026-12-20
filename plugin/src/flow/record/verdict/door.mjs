@@ -8,7 +8,7 @@ import { refuse } from "../../../refusal.mjs";
 import { PROBE_TAKES, SHORT, VISUAL, criterionNumber } from "../../machine.mjs";
 import { draftRuntimeOf } from "../../machine/identity.mjs";
 import { render } from "../page.mjs";
-import { runOf } from "../../../codex/codex-log.mjs";
+import { declaredRunOf } from "../../../codex/codex-log.mjs";
 
 /* A pass or short rests on a kept probe (core's `verdictEarns`); a pass, short or fail owes a screen
    clip (core's `CITING_VERDICTS`). Spelt here off core's words so a value added to one set is added to
@@ -41,10 +41,17 @@ const visualOf = (got) => {
 
 const JUDGE_NOT_ROLE = "VERDICT_JUDGE_NOT_RUN_ROLE";
 /** The refusal core gave a verdict write, with the flag that answers it where core refused its judge. */
-export const judgeHinted = (refused) => (String(refused).includes(JUDGE_NOT_ROLE)
-  ? `${refused}\nA run declared --role reviewer records its verdict with --judged-by review, and one declared `
-    + "--role qa with --judged-by qa: send the same command with the one this run's role takes."
-  : refused);
+export const judgeHinted = (refused) => {
+  if (String(refused).includes(JUDGE_NOT_ROLE)) {
+    return `${refused}\nA run declared --role reviewer records its verdict with --judged-by review, and one declared `
+      + "--role qa with --judged-by qa: send the same command with the one this run's role takes.";
+  }
+  if (/\bVERDICT_RUN_UNKNOWN\b/u.test(String(refused))) {
+    return `${refused}\nThe tracker holds no run for this credential, a person's holding none. Send the same command `
+      + "with the id left out, which writes the verdict as yourself:\n  env -u FORGE_SESSION_ID forge record verdict ...";
+  }
+  return refused;
+};
 
 const bad = (why) => ({ refusal: `${why} (VERDICT_PROBE_SHAPE). A probe is ${PROBE_TAKES}` });
 
@@ -185,7 +192,7 @@ const refuseProbeWithoutDoor = (blocks, refused, reference) => {
  *  at fault named so the caller fixes them in one retry (ISS-7). `classes` is null where the criteria
  *  read could not be had: the clip and probe-required rules are then core's to apply, and only a
  *  malformed probe and a missing identity are still refused here. */
-export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, run = runOf(), owesRuntime = false }) => {
+export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, run = declaredRunOf(), owesRuntime = false }) => {
   refuseProbeWithoutDoor(blocks, refused, reference);
   const parsed = new Map();
   const faults = faultsOf(blocks, classes, parsed, owesRuntime);
