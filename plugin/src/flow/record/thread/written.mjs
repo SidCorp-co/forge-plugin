@@ -11,7 +11,7 @@ import { repoRoot } from "../../../git/repo-root.mjs";
 import { scopeFrom, scopePath } from "../plan-scope.mjs";
 import { FIELD, expiryOf, leaseOf, renew } from "../../lease.mjs";
 import { post, sayStored } from "./posting.mjs";
-import { forgetNoTitle, rememberNoTitle } from "../../../tracker/note-title.mjs";
+import { forgetNoTitle, rememberNoTitle } from "../../../tracker/declared/note-title.mjs";
 import { judgeHinted } from "../verdict/door.mjs";
 
 /* Stamped by the tracker or no earlier than the newest row it sorts under, so the ladder read at the end of a call counts the record that call made (ISS-285). */

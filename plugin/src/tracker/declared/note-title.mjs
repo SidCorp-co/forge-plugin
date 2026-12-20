@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { configDir, readJson, writeJsonPrivate } from "../resolve/config.mjs";
+import { configDir, readJson, writeJsonPrivate } from "../../resolve/config.mjs";
 
 const markPath = () => join(configDir("forge"), "no-note-title.json");
 

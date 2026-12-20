@@ -41,7 +41,7 @@ import { SILENT, announcedAt, answered, parkRecord, parkThatSet, relayedSince } 
 export { SILENT, announcedAt, answered, parkRecord, parkThatSet, relayedSince };
 import { BY_BATCH, judgementOf, waitsForPerson } from "../tracker/project-config.mjs";
 import { NOTE_TITLE_WORDS } from "../tracker/declared/declares.mjs";
-import { takesNoTitle } from "../tracker/note-title.mjs";
+import { takesNoTitle } from "../tracker/declared/note-title.mjs";
 import { HELD } from "../tracker/declared/issue-machine.mjs";
 
 /* Core's issue machine climbed in its own order, each place a status core holds or `in_progress` at

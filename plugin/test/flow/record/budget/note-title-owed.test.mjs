@@ -7,7 +7,7 @@ import { tempRoom } from "../../../fixtures.mjs";
 
 process.env.XDG_CONFIG_HOME = tempRoom("note-title-owed-");
 const { deployedOwed, viewFrom } = await import("../../../../src/flow/earned.mjs");
-const { forgetNoTitle, rememberNoTitle } = await import("../../../../src/tracker/note-title.mjs");
+const { forgetNoTitle, rememberNoTitle } = await import("../../../../src/tracker/declared/note-title.mjs");
 
 const titleOwed = () => {
   const issue = { status: "awaiting_release", plan: "x", acceptanceCriteria: "1. The first outcome.",
