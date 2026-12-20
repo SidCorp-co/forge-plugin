@@ -1,5 +1,5 @@
-/* A tracker taking no `releaseNotes.title` stores a note without the key, and `record note` printed an
-   owed title that no write could clear (ISS-159). */
+/* `record note` on a tracker taking no `releaseNotes.title` printed an owed title that no write could
+   clear (ISS-159). */
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -7,17 +7,19 @@ import { tempRoom } from "../../../fixtures.mjs";
 
 process.env.XDG_CONFIG_HOME = tempRoom("note-title-owed-");
 const { deployedOwed, viewFrom } = await import("../../../../src/flow/earned.mjs");
+const { forgetNoTitle, rememberNoTitle } = await import("../../../../src/tracker/note-title.mjs");
 
-const titleOwed = (releaseNotes) => {
-  const issue = { status: "awaiting_release", plan: "x", acceptanceCriteria: "1. The first outcome.", releaseNotes };
-  return deployedOwed(viewFrom("the-uuid", issue, []), "ISS-3").map((one) => one.what).filter((what) => /no title/u.test(what));
+const titleOwed = () => {
+  const issue = { status: "awaiting_release", plan: "x", acceptanceCriteria: "1. The first outcome.",
+    releaseNotes: { section: "Fixed", userFacing: "it works", technical: null } };
+  return deployedOwed(viewFrom("the-uuid", issue, []), "ISS-3").filter((one) => /no title/u.test(one.what));
 };
 
-test("a note read back with no title key leaves no title obligation", () => {
-  assert.deepEqual(titleOwed({ section: "Fixed", userFacing: "it works", technical: null }), []);
-});
-
-test("where the tracker models titles, a null one is still owed and a written one is not", () => {
-  assert.equal(titleOwed({ section: "Fixed", title: null, userFacing: "it works", technical: null }).length, 1);
-  assert.deepEqual(titleOwed({ section: "Fixed", title: "It works again", userFacing: "it works", technical: null }), []);
+test("a note stored without its title is owed one until a write learns the tracker takes none", () => {
+  forgetNoTitle();
+  assert.equal(titleOwed().length, 1);
+  rememberNoTitle();
+  assert.deepEqual(titleOwed(), [], "and no remedy naming --title is printed after");
+  forgetNoTitle();
+  assert.equal(titleOwed().length, 1, "a titled write that lands clears what was learned");
 });
