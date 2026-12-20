@@ -552,8 +552,12 @@ export const judgedOwed = (view, ref) => {
 };
 
 /* A note a user reads carries a short title, which core refuses a write without (FB-403) and holds a
-   stored note lacking off every release page, so a note written before titles existed is owed one. */
-const untitledNote = (note) => (note?.section && note.section !== "Skip" && !String(note.title ?? "").trim()
+   stored note lacking off every release page, so a note written before titles existed is owed one.
+   A tracker that models titles reads every stored note back with the `title` key, null where none was
+   written, and one that takes none never does: the key's absence means no write can store the title, so
+   none is owed it, however many processes read the note (ISS-159). */
+const untitledNote = (note) => (note?.section && note.section !== "Skip" && "title" in note
+  && !String(note.title ?? "").trim()
   ? `the release note is a ${note.section} note with no title, and core holds a note a user reads with no `
     + "short title off every release page"
   : null);
