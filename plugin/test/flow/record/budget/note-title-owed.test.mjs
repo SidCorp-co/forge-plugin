@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { tempRoom } from "../../fixtures.mjs";
+import { tempRoom } from "../../../fixtures.mjs";
 
 process.env.XDG_CONFIG_HOME = tempRoom("note-title-owed-");
-const { deployedOwed, viewFrom } = await import("../../../src/flow/earned.mjs");
+const { deployedOwed, viewFrom } = await import("../../../../src/flow/earned.mjs");
 
 const titleOwed = (releaseNotes) => {
   const issue = { status: "awaiting_release", plan: "x", acceptanceCriteria: "1. The first outcome.", releaseNotes };
