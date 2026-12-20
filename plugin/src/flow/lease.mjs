@@ -226,6 +226,12 @@ const without = (record, key) => Object.fromEntries(Object.entries(record ?? {})
 export const leaseShaped = (value) => {
   const held = asRecord(value?.[KEY]);
   if (!held || (typeof held.holder === "string" && held.holder)) return value;
+  /* Only an older release's own remnant is moved: it carries the mark a release writes. A holder-less lease without it is no release but a claim that lost its holder, and sending it as null would free an issue nobody asked to free, so it is refused where the tracker would refuse it, by name (ISS-1730). */
+  if (typeof held[RELEASED] !== "string") {
+    fail("the lease this write would send names no holder, and the tracker refuses it as BAD_REQUEST `holder is not a "
+      + "non-empty string`; nothing was written. A claim carries the holder this session writes under, so read the "
+      + "record and take the issue again:\n  forge claim <ISS-nn>");
+  }
   return { ...value, [KEY]: null, [LEFT]: without(held, "holder") };
 };
 
