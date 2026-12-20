@@ -71,10 +71,12 @@ export const postRung = async (prepared, { reference, documentId, body, comments
   const noted = finder || judged ? async () => {} : scopeNoted;
   await noted(documentId, reference, issue, comments);
   /* A question is asked after its record goes up, so a record the tracker refuses leaves no live
-     question without it (ISS-153); the lease is renewed before either, so a run the record would be
-     refused for asks nobody (ISS-3101). That renewal stands for the first comment's own. */
+     question without it (ISS-153). A question's lease is renewed before the record, so a run the record
+     would be refused for asks nobody (ISS-3101); a verdict's is renewed only once the door has taken it,
+     so a refused verdict renews nothing (ISS-1735). That renewal stands for the first comment's own. */
   let renewed = false;
-  if ((prepared.some((one) => one.ask) || verdicts.length) && !finder && !judged) {
+  const asking = prepared.some((one) => one.ask) && !finder && !judged;
+  if (asking) {
     await renew(documentId, reference, next, patch);
     renewed = true;
   }
@@ -90,6 +92,10 @@ export const postRung = async (prepared, { reference, documentId, body, comments
     }
     console.log(draft.rendered);
     console.error(verdictDoorSaid(reference, draft, answer));
+  }
+  if (verdicts.length && !renewed && !finder && !judged) {
+    await renew(documentId, reference, next, patch);
+    renewed = true;
   }
   /* A payload's record, then its note — a comment of its own, which no record's parse has to read past. */
   for (const body of prepared.flatMap((one) => [one.rendered, one.noted]).filter((said) => said !== undefined)) {
