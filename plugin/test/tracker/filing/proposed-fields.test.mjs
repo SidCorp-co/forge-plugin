@@ -269,3 +269,17 @@ test("a feedback note filed from another project's checkout asks nothing and nam
   assert.deepEqual(updates(), []);
   assert.match(run.stdout, /^priority and complexity left unset: this filing is on forge-plugin, whose record decides a proposal, and this checkout reads another project's\. From a checkout of forge-plugin: forge issue ISS-900 --propose$/mu);
 });
+
+test("--criteria is written onto the issue after the create, which the create door would refuse", async () => {
+  fresh();
+  recorded({});
+  withGateway(gateway.url);
+  const file = join(tempRoom("criteria-"), "criteria.md");
+  writeFileSync(file, "1. A filing carries its criteria.\n2. A second one.\n");
+  const run = await filed("--criteria", file);
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  const create = state.calls.find((one) => one.args.action === "create");
+  assert.equal(Object.hasOwn(create.args.data, "acceptanceCriteria"), false, "the create door was not sent the field");
+  assert.equal(state.issues[0].acceptanceCriteria, "1. A filing carries its criteria.\n2. A second one.");
+  assert.match(run.stdout, /^Criteria written onto ISS-900\.$/mu);
+});

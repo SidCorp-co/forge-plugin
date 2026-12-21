@@ -30,13 +30,13 @@ import { commentLanded, sayLanded } from "./tracker/filing/landed.mjs";
 import { COMPLEXITY_NAMES } from "./ladder.mjs";
 import { helpOf, isGated, refuseIfGated, skillRefusal, usageOf } from "./resolve/visibility.mjs";
 import { didYouMean } from "./suggest.mjs";
-import { exclusive, flags, partition, pullRepeated, unknownFlag, wantsHelp } from "./resolve/flags.mjs";
+import { askedInSource, exclusive, flags, partition, pullRepeated, unknownFlag, wantsHelp } from "./resolve/flags.mjs";
 import { coreFirstFor, dispositionOf, localGuide, localListing, localSlugs, trackerHeader, visibleGuides, withholds } from "./guides/guides.mjs";
 import { briefGoals, servesOwed } from "./tracker/knowledge/brief.mjs";
 import { goalBlock } from "./goals.mjs";
 import { typed } from "./hooks/shell-spans.mjs";
 import { finderSaid, renew } from "./flow/lease.mjs";
-import { capRefusal, lengthOf } from "./tracker/field-write.mjs";
+import { capRefusal, lengthOf, writeFields } from "./tracker/field-write.mjs";
 import { retiredFlagIn } from "./resolve/gone/retiring.mjs";
 
 const show = (value) =>
@@ -201,6 +201,22 @@ const criteriaFiled = async (path) => {
   return text;
 };
 
+/* The tracker's create refuses `acceptanceCriteria`, so the criteria go on as the update the issue's own record write makes, once the create has answered. A refusal there leaves the issue filed and names the command that writes them. */
+const criteriaWrittenAfter = (text) => async (answer) => {
+  const documentId = answer?.documentId ?? null;
+  const ref = answer?.issueId ?? documentId;
+  const again = `forge record criteria ${ref} <file.md>`;
+  if (!documentId) return ["The criteria were not written: the create named no id to write them onto."];
+  try {
+    await writeFields(documentId, [{ field: "acceptanceCriteria", value: text }], {
+      ref, refuse: (said) => { throw new Error(said); }, ask: askedInSource("new --criteria", "acceptanceCriteria"),
+    });
+    return [`Criteria written onto ${ref}.`];
+  } catch (error) {
+    return [`${ref} was filed without its criteria: ${error?.message ?? error}`, `Write them: ${again}`];
+  }
+};
+
 /* One line per flag, then the one table a row cannot hold: what a body is read against depends on the kind it names. What is open beside a filing prints on the filing, and which rank it took is in the reply — the reasoning behind both is docs/cli/beside.md and docs/cli/new.md, whose second copy this help was. */
 const NEW_FLAGS = [
   "  --title T      what is true once this is fixed, one line",
@@ -340,15 +356,19 @@ const own = {
     const unnamed = await servesOwed(body, "This body's `Serves:` line");
     if (unnamed) fail(unnamed);
     const acceptanceCriteria = criteria === undefined ? undefined : await criteriaFiled(criteria);
-    const { title, ...typed } = given;
-    const carried = acceptanceCriteria === undefined ? typed : { ...typed, acceptanceCriteria };
+    const { title, ...carried } = given;
     /* Asked of the flags and never of the tracker: a field the filer typed is theirs, and only an absent one is the model's. */
     const absent = [priority === undefined && "priority", complexity === undefined && "complexity"].filter(Boolean);
     const after = absent.length
       ? (await import("./codex/proposed/fields.mjs")).proposeAtFiling({ title, body, kind: category }, absent)
       : null;
-    const noted = category === "feature"
-      ? async (answer) => [...(after ? await after(answer) : []), FEATURE_NOTE]
+    const criteriaStep = acceptanceCriteria === undefined ? null : criteriaWrittenAfter(acceptanceCriteria);
+    const noted = category === "feature" || criteriaStep
+      ? async (answer) => [
+        ...(after ? await after(answer) : []),
+        ...(criteriaStep ? await criteriaStep(answer) : []),
+        ...(category === "feature" ? [FEATURE_NOTE] : []),
+      ]
       : after;
     return fileAndSay({
       title,
