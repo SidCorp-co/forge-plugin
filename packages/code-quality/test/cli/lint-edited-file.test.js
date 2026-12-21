@@ -546,3 +546,43 @@ test("runs from a simulated versioned Claude plugin cache", () => {
   });
   assert.equal(result.status, 0, result.stderr);
 });
+
+const EXPAND = String.raw`(text) => text.replace("[1, 2, 3, 4]", "[\n  1,\n  2,\n  3,\n  4,\n]")`;
+
+function expandingConsumer(limits) {
+  const root = makeConsumer({ config: false });
+  writeFileSync(
+    path.join(root, "eslint.config.js"),
+    'import codeQuality from "eslint-plugin-code-quality";\n' +
+      `export default [...codeQuality.configs.recommended, { rules: ${limits} }];\n`,
+  );
+  installPrettier(root, {}, EXPAND);
+  return root;
+}
+
+test("a max-lines finding only the formatting created leaves the edit's text standing", () => {
+  const root = expandingConsumer('{ "max-lines": ["error", 6] }');
+  const source = "export const a = 1;\nexport const list = [1, 2, 3, 4];\n";
+  const file = write(root, "src/size.js", source);
+  const result = runHook(root, "src/size.js");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(file, "utf8"), source);
+});
+
+test("a max-lines-per-function finding only the formatting created leaves the edit's text standing", () => {
+  const root = expandingConsumer('{ "max-lines-per-function": ["error", 5] }');
+  const source = "export function f() {\n  return [1, 2, 3, 4];\n}\n";
+  const file = write(root, "src/fn.js", source);
+  const result = runHook(root, "src/fn.js");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(file, "utf8"), source);
+});
+
+test("both line limits created by the formatting are named as the formatting's and the edit is kept", () => {
+  const root = expandingConsumer('{ "max-lines": ["error", 6], "max-lines-per-function": ["error", 5] }');
+  const source = "export function f() {\n  return [1, 2, 3, 4];\n}\n";
+  const file = write(root, "src/both.js", `${source}export const z = 1;\n`);
+  const result = runHook(root, "src/both.js");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(file, "utf8"), `${source}export const z = 1;\n`);
+});
