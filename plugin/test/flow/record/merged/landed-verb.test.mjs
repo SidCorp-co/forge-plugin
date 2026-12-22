@@ -1,8 +1,8 @@
 /* A landing built by hand was recorded in four separate steps — a lease, a mark, a move and a lease
    rewrite — and the Agenfold sessions of 2026-10-30/31 saw them fail apart with NO_HOLDER and NO_OP.
    One verb makes them in the order core's direct mode names (core's `DIRECT_ORDER`): claim
-   or verify the lease, mark merged at a sha the remote base branch carries, move to awaiting_release
-   with the sha as the reason, comment, and hand the lease back last. Each case stands a real remote up,
+   or verify the lease, mark merged at a sha the remote base branch carries, comment, and hand the
+   lease back last. The move to awaiting_release is a release's, never this verb's. Each case stands a real remote up,
    because whether the base carries the sha is the check the verb makes before the mark. */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -102,13 +102,14 @@ const step = (one) => {
   return one.args.action;
 };
 
-test("record landed -h names the five steps in their order, and the dry run", async () => {
+test("record landed -h names the four steps in their order, and the dry run", async () => {
   const run = await forge("record", "landed", "-h");
   assert.equal(run.status, 0, run.stderr);
-  const order = [/1\. the lease/u, /2\. merged/u, /3\. awaiting_release/u, /4\. the comment/u, /5\. the lease handed back/u]
+  const order = [/1\. the lease/u, /2\. merged/u, /3\. the comment/u, /4\. the lease handed back/u]
     .map((step) => run.stdout.search(step));
   assert.ok(order.every((at) => at >= 0), run.stdout);
   assert.deepEqual([...order].sort((a, b) => a - b), order, `the steps are printed in order:\n${run.stdout}`);
+  assert.doesNotMatch(run.stdout, /\d\. awaiting_release/u, "no step moves the issue to awaiting_release");
   assert.match(run.stdout, /--dry-run/u);
   assert.match(run.stdout, /--sha <40-hex>/u);
 });
@@ -125,26 +126,27 @@ test("the dry run prints the planned calls in order and writes nothing", async (
   const run = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--dry-run");
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.deepEqual(writes(), [], "a dry run sends no write");
-  const planned = ["sessionContext", "in_progress", "/merge", "awaiting_release", "/comments", "released"]
+  const planned = ["sessionContext", "in_progress", "/merge", "/comments", "released"]
     .map((word) => run.stdout.indexOf(word));
   assert.ok(planned.every((at) => at >= 0), run.stdout);
   assert.deepEqual([...planned].sort((a, b) => a - b), planned, `the calls are printed in order:\n${run.stdout}`);
   assert.match(run.stdout, new RegExp(LANDED, "u"));
+  assert.doesNotMatch(run.stdout, /awaiting_release/u, "the plan makes no move to awaiting_release");
 });
 
-test("a landing is recorded in core's order: lease, take, mark, move with the sha, comment, lease back last", async () => {
+test("a landing is recorded in core's order: lease, take, mark, comment, lease back last", async () => {
   state.issues = [fresh()];
   state.comments["landed-verb-uuid"] = [];
   const run = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--reason", "built and landed by hand");
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   const steps = writes().map(step);
-  assert.deepEqual(steps.filter((one) => one !== "lease").slice(0, 4),
-    ["move in_progress", `merge ${LANDED}`, "move awaiting_release", "comment"], steps.join("\n"));
+  assert.deepEqual(steps.filter((one) => one !== "lease").slice(0, 3),
+    ["move in_progress", `merge ${LANDED}`, "comment"], steps.join("\n"));
   assert.equal(steps[0], "lease", "the lease is the first write");
   assert.equal(steps.at(-1), "lease", "and handing it back is the last");
-  const moved = writes().find((one) => one.args.action === "transition" && one.args.data.status === "awaiting_release");
-  assert.match(moved.args.data.reason, new RegExp(LANDED, "u"), "the sha is the move's reason");
-  assert.equal(state.issues[0].status, "awaiting_release");
+  assert.equal(writes().filter((one) => one.args.data?.status === "awaiting_release").length, 0, "no move to awaiting_release");
+  assert.equal(state.issues[0].status, "in_progress", "the issue is left where the mark found it");
+  assert.match(state.comments["landed-verb-uuid"][0].body, /built and landed by hand/u, "--reason rides in the comment");
 });
 
 test("a sha the remote base does not carry stops the verb before the mark, naming what already happened", async () => {
@@ -156,7 +158,7 @@ test("a sha the remote base does not carry stops the verb before the mark, namin
   assert.equal(writes().filter((one) => one.args.action === "mark_merged").length, 0, "no mark was sent");
 });
 
-test("a refused move stops the verb by name and says which steps had happened", async () => {
+test("a refused take stops the verb by name and says which steps had happened", async () => {
   state.issues = [fresh()];
   state.refuse = { transition: "NOT_THE_HOLDER: device x holds it" };
   const run = await forge("record", "landed", "ISS-61", "--sha", LANDED);
@@ -177,7 +179,7 @@ test("a draft is taken the whole way: lease first, then open, then in_progress, 
   const dry = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--dry-run");
   assert.equal(dry.status, 0, `${dry.stdout}${dry.stderr}`);
   assert.deepEqual(writes(), [], "a dry run sends no write");
-  const planned = ["taken at draft", '"open"', '"in_progress"', "/merge", '"awaiting_release"', "/comments", "released"]
+  const planned = ["taken at draft", '"open"', '"in_progress"', "/merge", "/comments", "released"]
     .map((word) => dry.stdout.indexOf(word));
   assert.ok(planned.every((at) => at >= 0), dry.stdout);
   assert.deepEqual([...planned].sort((a, b) => a - b), planned, `every step, in order:\n${dry.stdout}`);
@@ -185,9 +187,9 @@ test("a draft is taken the whole way: lease first, then open, then in_progress, 
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   const steps = writes().map(step);
   assert.deepEqual(steps.slice(0, 3), ["lease", "move open", "move in_progress"], `the lease before the open:\n${steps.join("\n")}`);
-  assert.deepEqual(steps.filter((one) => one !== "lease").slice(2), [`merge ${LANDED}`, "move awaiting_release", "comment"]);
+  assert.deepEqual(steps.filter((one) => one !== "lease").slice(2), [`merge ${LANDED}`, "comment"]);
   assert.equal(steps.at(-1), "lease", "and handing it back is the last");
-  assert.equal(state.issues[0].status, "awaiting_release");
+  assert.equal(state.issues[0].status, "in_progress");
 });
 
 /* The dry run may say less than the call does, never more: where the call would stop, so does it. */

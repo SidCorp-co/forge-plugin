@@ -1,7 +1,7 @@
 ## The flow
 
 **The default path is the direct one.** Claim the issue, build it in its batch, land the batch,
-record the merge and move the issue to `awaiting_release`; close it once its criteria are met in
+record the merge; a release moves it to `awaiting_release`, and the holder closes it once its criteria are met in
 scope, and the release's record says when it is live.
 Nobody stands between the build and the base branch: the criteria are judged once per batch, live,
 after the release, and one red there goes into the next batch.

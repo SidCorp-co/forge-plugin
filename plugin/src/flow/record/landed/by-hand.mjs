@@ -1,8 +1,8 @@
 /* A landing built by hand, recorded in one call in the order core's direct mode names (core's
    `DIRECT_ORDER`): the lease, the merge mark at a sha the remote base carries, the
-   move to `awaiting_release` with that sha as its reason, the comment, and the lease back last. Each
-   step's refusal stops the call by name and says which steps already happened, since four separate
-   calls failing apart (NO_HOLDER, NO_OP) is what this replaces. docs/cli/record-landed.md. */
+   comment, and the lease back last. The mark is the one landing verb: the move to `awaiting_release`
+   is a release's and is never made here. Each step's refusal stops the call by name and says which
+   steps already happened, since separate calls failing apart (NO_HOLDER, NO_OP) is what this replaces. docs/cli/record-landed.md. */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -11,7 +11,7 @@ import { Refused } from "../../../refusal.mjs";
 import { flags } from "../../../resolve/flags.mjs";
 import { usageOf } from "../../../resolve/visibility.mjs";
 import { write } from "../../../tracker/rest.mjs";
-import { mustBeShown, postComment } from "../../../tracker/comments.mjs";
+import { postComment } from "../../../tracker/comments.mjs";
 import { isCommit, sameCommit } from "../../../tracker/evidence.mjs";
 import { releasePolicy } from "../../../tracker/project-config.mjs";
 import { commitCarries } from "../../../git/carries.mjs";
@@ -25,14 +25,14 @@ import { DRAFT } from "../../../rank/weights.mjs";
 export const LANDED = "landed";
 const WHOLE_SHA = /^[0-9a-f]{40}$/u;
 const REMOTE = "origin";
-/* Where a claim may start from (`@forge/contracts/issue-machine:TAKEABLE_STATUSES`); from any of
-   them the move to `awaiting_release` is no edge until the issue is taken to `in_progress`. */
+/* Where a claim may start from (`@forge/contracts/issue-machine:TAKEABLE_STATUSES`); the issue is
+   taken to `in_progress`, the status a landing's mark is written at. */
 const TAKEN_FROM = ["open", "approved", "reopen"];
 const HELD_AT = "in_progress";
 const RESTS_AT = "awaiting_release";
 const OPENED = "open";
 
-/* The moves each status this verb lands from owes before the one to `awaiting_release`: a draft is
+/* The moves each status this verb lands from owes before the mark: a draft is
    opened first, under the lease, so the open issue is never one a dispatcher could take. Any other
    status has no road this verb takes, and is refused before anything is sent. */
 const ROAD = Object.freeze({
@@ -85,11 +85,11 @@ export const LANDED_BLOCKS = [
   "     reopen taken to in_progress",
   "  2. merged: the sha is read against the remote base branch, fetched first, and the mark is",
   "     written at it only where that branch carries it",
-  `  3. awaiting_release: the move, with the sha as its reason (and --reason after it)`,
-  "  4. the comment: --comment-file, or one line naming the sha, the base and the commit's subject",
-  "  5. the lease handed back, the last write",
-  "A step already standing is said and not made again: a mark at this sha, an issue already at",
-  "awaiting_release. A step refused stops the call by name, says which steps already happened, and",
+  "  3. the comment: --comment-file, or one line naming the sha, the base and the commit's subject",
+  "     (--reason R follows the sha in that line)",
+  "  4. the lease handed back, the last write",
+  "The issue is left where the mark found it: the move to awaiting_release is a release's, never",
+  "this verb's. A step already standing is said and not made again: a mark at this sha. A step refused stops the call by name, says which steps already happened, and",
   "keeps the lease, so the same call made again resumes where it stopped. --dry-run reads the issue",
   "and the base, prints every call the run would make, in order, and sends none.",
 ];
@@ -143,7 +143,7 @@ const MOVE_SAID = {
   [HELD_AT]: "taken, as a claim would",
 };
 
-const plan = (ref, documentId, issue, { sha, base, reason }) => {
+const plan = (ref, documentId, issue, { sha, base }) => {
   const at = `/api/issues/${documentId}`;
   const road = roadOf(ref, issue.status);
   const lease = leaseStep(ref, issue.status, issue?.[FIELD]);
@@ -157,9 +157,8 @@ const plan = (ref, documentId, issue, { sha, base, reason }) => {
     ...road.map((to) => `     ${to.padEnd(11)} POST ${at}/transition {toStatus: "${to}"} — ${MOVE_SAID[to]}`),
     `  2. merged      git fetch ${REMOTE} ${base}; ${sha} must be on ${REMOTE}/${base}`,
     `                 POST ${at}/merge {commit: "${sha}", target: "base", note: "${noteOf(sha, base)}"}`,
-    `  3. move        POST ${at}/transition {toStatus: "${RESTS_AT}", reason: "${sha}${reason ? `: ${reason}` : ""}"}`,
-    `  4. comment     POST ${at}/comments {body}`,
-    `  5. lease back  PATCH ${at} {sessionContext.lease null, leaseLeft released} — the last write`,
+    `  3. comment     POST ${at}/comments {body}`,
+    `  4. lease back  PATCH ${at} {sessionContext.lease null, leaseLeft released} — the last write`,
   ].join("\n");
 };
 
@@ -202,18 +201,8 @@ const run = async (ref, given) => {
     done.push(`marked merged at ${facts.sha} on ${base}`);
     if (moduleMapSaid(stamp)) done.push(moduleMapSaid(stamp));
   }
-  if (issue.status === RESTS_AT) done.push(`already at ${RESTS_AT}`);
-  else {
-    /* Read again before the move: a comment a person wrote while the mark went up is one the move
-       must not go over unread, the same check the lease made at the start. */
-    await step(`3, the move to ${RESTS_AT}`, () => mustBeShown([{ ref, documentId }]));
-    const moved = await write("forge_issues", { action: "transition", documentId,
-      data: { status: RESTS_AT, reason: `${facts.sha}${facts.reason ? `: ${facts.reason}` : ""}` } }, undefined, true);
-    if (moved?.refused) stopped(ref, `3, the move to ${RESTS_AT}`, moved.refused, done);
-    done.push(`moved to ${RESTS_AT}, the sha its reason`);
-  }
-  const posted = await step("4, the comment", () => postComment(documentId, commentOf(given, facts), null, true));
-  if (posted?.refused) stopped(ref, "4, the comment", posted.refused, done);
+  const posted = await step("3, the comment", () => postComment(documentId, commentOf(given, facts), null, true));
+  if (posted?.refused) stopped(ref, "3, the comment", posted.refused, done);
   done.push("the comment is up");
   for (const one of done) console.log(`${ref}  ${one}`);
   oweRelease(documentId, ref);
