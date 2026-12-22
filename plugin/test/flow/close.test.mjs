@@ -40,6 +40,7 @@ const SHIPPED = {
   plan: "Screen change: no.\nSchema coupling: no.\nUser-facing outcome: yes.",
   acceptanceCriteria: "1. The first outcome.\n2. The second outcome.",
   releaseNotes: { section: "Fixed", title: "It works again", userFacing: "it works" },
+  releaseBatchRunId: "batch-run-1",
 };
 const shippedAs = (documentId, issueId, extra = {}) => ({ ...SHIPPED, documentId, issueId, ...extra });
 const PARKING = shippedAs("parking-uuid", "ISS-97");
@@ -49,10 +50,11 @@ const REFUSED = shippedAs("unplaced-uuid", "ISS-100");
 const MALFORMED = shippedAs("malformed-uuid", "ISS-102");
 const APPROVED = shippedAs("approved-uuid", "ISS-103", { status: "approved" });
 const FORMED = shippedAs("formed-uuid", "ISS-104");
-const FEED = shippedAs("feed-uuid", "ISS-105");
+const UNCARRIED = shippedAs("uncarried-uuid", "ISS-106", { releaseBatchRunId: null });
+const FEED = shippedAs("feed-uuid", "ISS-105", { releaseBatchRunId: null });
 const verification = render("verification",
   { where: "the installed plugin", commit: "43b811e", evidence: ["https://app.example/build/9"] });
-const ISSUES = [SHIPPED, PARKING, CLOSING, UNMET, REFUSED, MALFORMED, APPROVED, FORMED, FEED];
+const ISSUES = [UNCARRIED, SHIPPED, PARKING, CLOSING, UNMET, REFUSED, MALFORMED, APPROVED, FORMED, FEED];
 const state = {
   calls: [],
   config: RELEASES_ITSELF,
@@ -136,7 +138,7 @@ test("a plain advance refuses where the release batch closes, and --to closed --
   await claimed("ISS-105");
   const plain = await ranAsync(FORGE, ["advance", "ISS-105"], ENV);
   assert.equal(plain.status, 1, plain.stdout);
-  assert.match(plain.stderr, /the close belongs to the release/u, plain.stderr);
+  assert.match(plain.stderr, /the close (belongs to|is) the release/u, plain.stderr);
   assert.ok(plain.stderr.includes('forge advance ISS-105 --to closed --why "'), plain.stderr);
   const bare = await ranAsync(FORGE, ["advance", "ISS-105", "--to", "closed"], ENV);
   assert.equal(bare.status, 1, bare.stdout);
@@ -149,6 +151,16 @@ test("a plain advance refuses where the release batch closes, and --to closed --
   assert.deepEqual(moved("feed-uuid").map((one) => one.args.data),
     [{ status: "closed", reason: "the batch will not carry it" }]);
   assert.equal(statusOf("ISS-105"), "closed");
+});
+
+test("a plain advance never closes an issue no release carries, under any release policy (ISS-163)", async () => {
+  state.config = RELEASES_ITSELF;
+  await claimed("ISS-106");
+  const plain = await ranAsync(FORGE, ["advance", "ISS-106"], ENV);
+  assert.equal(plain.status, 1, plain.stdout);
+  assert.match(plain.stderr, /no release carries it yet/u, plain.stderr);
+  assert.ok(plain.stderr.includes('forge advance ISS-106 --to closed --why "'), plain.stderr);
+  assert.equal(statusOf("ISS-106"), CLOSES_FROM);
 });
 
 test("--unmet rides the close whole, as core's own unmet field", async () => {

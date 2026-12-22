@@ -25,7 +25,7 @@ before anything is sent unless `--unmet` moves it out, and where each one goes i
 `close` typed as a command is a form, `--to closed` included, so typed below the rung it moves nothing.
 Where the release batch closes the issue, a plain advance at the rung is refused, because the verb a run
 types after its last record is the one shape that closes it by accident (ISS-158); `--to closed --why`
-names the close and its reason. A project whose release is a person's, nobody's or unread keeps the plain close.
+names the close and its reason. The same holds under any release policy where no release carries the issue: a plain advance never closes it, and `--to closed --why` is the close that rides no release (ISS-163).
 
 **A retired name is never sent.** The transport refuses a status core does not hold before the
 request, naming the place that took it over; `--set` and `--to` refuse one the same way. A park record

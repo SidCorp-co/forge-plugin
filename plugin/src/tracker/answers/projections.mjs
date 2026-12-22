@@ -22,7 +22,7 @@ export const paged = (payload, key, rows) => ({
 /* The full read is the row whole, less these. A keep-list would put the column the tracker grows
    next out of reach of `--fields`, so what is named is what says nothing to a caller (ISS-151). */
 const NOT_THE_ISSUE = new Set(["id", "displayId", "projectId", "issSeq", "identSearch", "externalId",
-  "metadata", "pipelineHealth", "releaseBatchRunId", "source", "reportedBy", "createdById",
+  "metadata", "pipelineHealth", "source", "reportedBy", "createdById",
   "createdVia", "creatorEmail", "creatorIsAgent", "creatorLabel", "agentStatus", "agentSessions",
   "activity", "comments"]);
 

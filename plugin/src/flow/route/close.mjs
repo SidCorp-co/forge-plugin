@@ -29,12 +29,14 @@ export const closeIsPlaced = (view, status, ref) => (status !== "closed" || view
   : ` A close names where each unmet or failing criterion goes (CLOSE_CRITERION_UNPLACED otherwise):\n  `
     + `forge advance ${ref} ${UNMET_FORM}`);
 
-/* Judged where the status is the closing rung's and the release batch is what closes there: the plain advance is the one shape a routine reaches by accident, so the close the release owns is asked for by name and with its reason (ISS-158). */
+/* Judged where the status is the closing rung's and the release batch is what closes there: the plain advance is the one shape a routine reaches by accident, so the close the release owns is asked for by name and with its reason (ISS-158, ISS-163). */
 export const releaseOwnsClose = (view, ref, given, next) => {
-  if (view.issue.status !== CLOSES_FROM || next !== "closed" || given.owed || !releaseCloses(view.release)) return;
+  if (view.issue.status !== CLOSES_FROM || next !== "closed" || given.owed) return;
+  const carried = Boolean(view.issue.releaseBatchRunId);
+  if (!releaseCloses(view.release) && carried) return;
   const form = `forge advance ${ref} --to closed --why "<why the release does not close it>"${given.unmet ? ` --unmet '${JSON.stringify(given.unmet)}'` : ""}`;
   if (given.to !== "closed") {
-    refuse(`${ref} is ${CLOSES_FROM}, and this project's release closes it: the close belongs to the release, and a plain advance after the last record is not it. `
+    refuse(`${ref} is ${CLOSES_FROM}, and ${carried ? "this project's release closes it: the close belongs to the release" : "no release carries it yet: the close is the release's"}, and a plain advance after the last record is not it. `
       + `Nothing was sent. Where the issue must close without waiting for the release, name that close:\n  ${form}`);
   }
   if (!given.why) refuse(`--to closed needs --why where the release closes: the reason is what the record carries about a close the release did not make. Nothing was sent:\n  ${form}`);
