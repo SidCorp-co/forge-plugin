@@ -190,12 +190,12 @@ test("an issue at awaiting_release keeps that status when a fail is written, and
 /* The fail is placed, so the shortfall is not this CLI's to hold: core judges whether --unmet placed it (forge ISS-1062). */
 test("a plain close past the fail is refused before it is sent, and one placing it in --unmet is sent whole", async () => {
   const sent = () => state.calls.filter((one) => one.name === "forge_issues" && one.args?.data?.status === "closed");
-  const plain = await ask("advance", "ISS-7");
+  const plain = await ask("advance", "ISS-7", "--to", "closed", "--why", "no release carries it");
   assert.equal(plain.status, 1, plain.stdout);
   assert.match(`${plain.stdout}${plain.stderr}`, /criterion 2 failed its verdict/u, plain.stderr);
   assert.deepEqual(sent(), [], "the close was sent over a fail nothing placed");
   const unmet = [{ criterion: 2, to: { issue: "ISS-9" } }];
-  const placed = await ask("advance", "ISS-7", "--unmet", JSON.stringify(unmet));
+  const placed = await ask("advance", "ISS-7", "--to", "closed", "--why", "no release carries it", "--unmet", JSON.stringify(unmet));
   assert.equal(placed.status, 0, placed.stderr);
-  assert.deepEqual(sent().map((one) => one.args.data), [{ status: "closed", unmet }]);
+  assert.deepEqual(sent().map((one) => one.args.data), [{ status: "closed", unmet, reason: "no release carries it" }]);
 });

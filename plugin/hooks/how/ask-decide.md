@@ -8,7 +8,7 @@ What it does by default (`asks.mode` unset or `record`): reads the project's gat
 it on the item it shapes with `forge record decision ISS-nn --decision "reading | assumption | undo"`.
 
 Still the owner's: every question on a `strict` project, every question when the profile cannot be
-read, and a question naming a secret, spend, a write the target's resource tier does not let the agent make alone (`GET /api/projects/<id>/tiers` names it), discarding the owner's
+read, and a question naming a secret, spend, a guarded write, discarding the owner's
 work, filing or dropping product work, or a contract others build against. `asks.owner` adds terms,
 never removes these. The screen reads English and Vietnamese; text it cannot read goes to the owner.
 

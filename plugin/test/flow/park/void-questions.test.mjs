@@ -74,7 +74,7 @@ test("a plain advance into dropped carries the sentence, trimmed, and the issue 
 
 test("a plain advance at awaiting_release carries the sentence on the close it makes", async () => {
   state.asked = true;
-  const run = await advance("awaiting_release", "--void-questions", "the work it asked about shipped");
+  const run = await advance("awaiting_release", "--to", "closed", "--why", "no release carries it", "--void-questions", "the work it asked about shipped");
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.deepEqual(voided(), ["the work it asked about shipped"], JSON.stringify(state.sent));
   assert.equal(ISSUE.status, "closed");

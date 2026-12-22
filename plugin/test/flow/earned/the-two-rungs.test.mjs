@@ -216,7 +216,10 @@ test("the verb walks the test to the judging place and on to the deploying one, 
   const second = await walking("advance", "ISS-96");
   assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
   assert.equal(statusNow(), CLOSES_FROM, second.stdout);
-  const close = await walking("advance", "ISS-96");
+  const plainClose = await walking("advance", "ISS-96");
+  assert.equal(plainClose.status, 1, plainClose.stdout);
+  assert.equal(statusNow(), CLOSES_FROM, "a plain advance closes nothing no release carries (ISS-163)");
+  const close = await walking("advance", "ISS-96", "--to", "closed", "--why", "no release carries it");
   assert.equal(close.status, 0, `${close.stdout}${close.stderr}`);
   assert.equal(statusNow(), "closed", "the close is the holder's once met in scope (forge ISS-1062)");
 });

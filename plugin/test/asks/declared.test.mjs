@@ -20,7 +20,7 @@ test("a declared question naming any built-in owner category is the owner's, whe
   const cases = [
     ["a secret or credential", asked("How should I supply the gateway token? [reversible: unset it]")],
     ["spend", asked("Should the plan buy the larger tier? [reversible: downgrade]")],
-    ["a deploy or an outward write the target tier gates", asked("Which order? [reversible: redo]", ["Deploy now", "Wait"])],
+    ["a deploy or an outward write the target's resource guard gates", asked("Which order? [reversible: redo]", ["Deploy now", "Wait"])],
     ["discarding work the owner holds", asked("Which order? [reversible: redo]", ["Keep it", "Discard it"])],
     ["filing or dropping product work", asked("Which order? [reversible: redo]", ["As one", "Split in three"])],
     ["a contract others build against", asked("How should progress reach the browser? [reversible: swap]", ["SSE", "WebSocket"])],
@@ -70,7 +70,7 @@ test("a declared Vietnamese question naming a built-in owner subject is the owne
   const cases = [
     ["a secret or credential", "Nhập mật khẩu của máy chủ ở đâu?"],
     ["spend", "Có nên thanh toán cho bản lớn hơn không?"],
-    ["a deploy or an outward write the target tier gates", "Có triển khai bản này bây giờ không?"],
+    ["a deploy or an outward write the target's resource guard gates", "Có triển khai bản này bây giờ không?"],
     ["discarding work the owner holds", "Xóa các file nháp này?"],
     ["discarding work the owner holds", "Xoá nhánh này?"],
     ["discarding work the owner holds", "Hủy các thay đổi chưa commit?"],
@@ -135,7 +135,7 @@ test("a Vietnamese owner term typed without its diacritics is still the owner's,
     assert.deepEqual(namedCategories(asked(`${text} [reversible: redo]`), OWNER_CATEGORIES), ["discarding work the owner holds"], text);
   }
   for (const text of ["Day len ban nay?", "Đay len ban nay?"]) {
-    assert.deepEqual(namedCategories(asked(`${text} [reversible: redo]`), OWNER_CATEGORIES), ["a deploy or an outward write the target tier gates"],
+    assert.deepEqual(namedCategories(asked(`${text} [reversible: redo]`), OWNER_CATEGORIES), ["a deploy or an outward write the target's resource guard gates"],
       `${text}: đ is kept by a writer who skips the tone marks`);
   }
   assert.equal(ownersBefore(asked("Cải tiến phần nào trước? [reversible: đổi thứ tự]", ["Parser", "Renderer"], { header: "Thứ tự" }),

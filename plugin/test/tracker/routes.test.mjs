@@ -115,7 +115,7 @@ const PAIRS = {
         + "for it is refused by name rather than told it is empty",
       detectorKey: "the route carries the key a detector files under and the tool did not, and the "
         + "full read is the row whole",
-      waitingKind: "the route carries the kind a park lands in and the tool did not",
+      waitingKind: "the route carries the kind a park lands in and the tool did not", releaseBatchRunId: "the route carries the batch run that released the issue, which tells a plain advance a release carries it (ISS-163)",
       "relations.blocks": "the tool answered a relates edge among the blockers, and this projection "
         + "keeps that key for the edges that order a dispatch",
       "relations.relates": "a key the tool never answered at all: an edge ordering nothing was read "
@@ -270,7 +270,7 @@ describe("a write answers what the caller could not already know", () => {
   const answer = ROUTES["forge_issues.create"].answers({ page: row }, { data: sent });
 
   it("the tracker's search index and its identity columns never reach the caller", () => {
-    for (const name of ["identSearch", "createdById", "metadata", "source", "releaseBatchRunId"]) {
+    for (const name of ["identSearch", "createdById", "metadata", "source"]) {
       assert.equal(Object.hasOwn(answer, name), false, `${name} reached the caller`);
     }
   });
