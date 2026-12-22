@@ -73,7 +73,7 @@ export const OWNER_CATEGORIES = [
       + String.raw`subscription|price|pricing|credit card|dollars?|usd|vnd)\b|\$\s?\d`,
     ["tiền", "thanh toán", "trả phí", "chi phí", "chi tiêu", "phí", "mua", "hóa đơn", "gói cước", "thẻ tín dụng", "ngân sách", "vnđ"],
     [String.raw`\d[\d.,]*\s*(?:(?:nghìn|ngàn|triệu|tỷ|tỉ|k)\s*)?đồng`]),
-  category("a production or outward-facing write",
+  category("a deploy or an outward write the target tier gates",
     words(["production", "prod", "outward(?:ly)?(?:[- ]facing)?", "live (?:site|domain|domains|server|servers|users?|traffic|zones?)",
       "deploy(?:s|ed|ing|ment)?", "releases?", "publish(?:es|ed|ing)?", "go live", "customers?", "e-?mails?",
       "announce(?:ment)?", "public", "dns", "domains?", "force[- ]push", "push(?:es|ed)? to (?:origin|main|master|remote)"]),
