@@ -82,6 +82,11 @@ export const policyUnread = (policy) => policy?.unread ?? null;
 
 const firstLine = (said) => String(said).split("\n")[0];
 
+export const fenceWay = (why) => /PAT_PROJECT_OUTSIDE_FENCE/u.test(String(why))
+  ? " — this credential is fenced away from the project; read it with the project's own checkout credential: "
+    + "FORGE_PROJECT_SLUG=<project slug> FORGE_BORROW_FROM=<that checkout's config.json> and the same command"
+  : "";
+
 /* Each says what the branch is and where the name came from, in one clause, because a caller prints
    it inside a sentence about that branch and a reader of a refusal has to know from it whether to
    declare a branch or to fetch a ref. */
@@ -299,7 +304,7 @@ const readPolicy = async (at) => {
   if (answer?.config) return releaseFrom(answer.config, releaseScope(at), qaDeclared(policy));
   const why = answer?.refused ?? "the tracker answered for this project with no config on it";
   console.error(`release policy: ${UNREAD_CONFIG}, so every reading of it this command makes is of a `
-    + `project that has declared nothing — which this one may not be: ${firstLine(why)}`);
+    + `project that has declared nothing — which this one may not be: ${firstLine(why)}${fenceWay(why)}`);
   return unreadFrom(why);
 };
 

@@ -23,6 +23,7 @@ import {
   stagingOf,
   unreadFrom,
   waitsForPerson,
+  fenceWay,
 } from "../../src/tracker/project-config.mjs";
 
 /* No key of the project's, which is what every derivation case reads: the override is passed in. */
@@ -596,4 +597,9 @@ test("the answer says whether the closing rung waits for a person or for the rel
   assert.equal(releaseOwedOf(null).by, BY_PERSON, "a checkout naming no project waits for a person");
   assert.equal(releaseOwedOf(unreadFrom("Forge answered 503")).by, BY_PERSON,
     "and so does a configuration that did not read");
+});
+
+test("an unread config behind the project fence names the credential way through (ISS-169)", () => {
+  assert.match(fenceWay("PAT_PROJECT_OUTSIDE_FENCE: no"), /FORGE_PROJECT_SLUG=<project slug> FORGE_BORROW_FROM=/u);
+  assert.equal(fenceWay("Forge answered 503"), "", "any other refusal gets no borrowed advice");
 });
