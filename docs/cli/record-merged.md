@@ -116,11 +116,9 @@ clauses above: [the outside-git mark](record-merged-outside-git.md).
 
 ## `--undo` is the one route back
 
-It calls the tracker's `DELETE` on the same route with the reason it was given, prints the note it
-removed, and takes no clause beside it. The reason is `--reason '<why>'`, one sentence, and the tracker
-refuses an unmark without one (`UNMARK_REASON_MISSING`, ISS-2122), so `--undo` alone is refused here by
-name before anything is sent, with the form to retype; `--reason` beside a mark is refused too, a mark
-taking none. `forge advance` takes a false close stamp down with its own sentence as the reason.
+It calls the tracker's `DELETE` with `--reason '<why>'`, which the tracker refuses an unmark without
+(ISS-2122); `--undo` alone is refused here before anything is sent. It prints the note it removed and
+takes no clause beside it. `forge advance` sends its own sentence as the reason.
 
 It is what `forge advance --drop`
 prints when a marked issue is asked to drop, because dropped means no code landed: revert the commit,
