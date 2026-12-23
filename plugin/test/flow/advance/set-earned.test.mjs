@@ -146,6 +146,8 @@ test("a close that comes back stamped with no mark on the page has the stamp tak
   assert.match(run.stdout, /no merged mark on its page names a landing under this key/u, run.stdout);
   assert.deepEqual(sent("unmark").map((one) => one.args.data.issueId), ["fixed-uuid"],
     "the stamp claiming a landing nothing made was left standing");
+  assert.match(sent("unmark")[0].args.data.reason, /the stamp claims a change nothing here shipped/u,
+    "the unmark carries the sentence the repair prints, which the tracker refuses it without");
   assert.equal(FIXED.mergedAt, undefined);
 });
 

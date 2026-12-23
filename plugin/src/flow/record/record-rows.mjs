@@ -77,7 +77,7 @@ const kindRows = (caps) => [
   "  fold         --summary S                                      the wave's end, once its fold is posted",
   "  finding      --expected E --seen S [--evidence E]... [--quoted Q] [--criterion N | --uc UC-nn-m]",
   "  triage       --outcome O --would-have-caught W [--detail D]  O: " + TRIAGES.join("|"),
-  "  merged       " + CLAUSES.map((one) => (one.read ? `[--${one.flag} V]` : `--${one.flag} V`)).join(" ") + " [--to B] | --undo | --landing L",
+  "  merged       " + CLAUSES.map((one) => (one.read ? `[--${one.flag} V]` : `--${one.flag} V`)).join(" ") + " [--to B] | --undo --reason W | --landing L",
   "  note         --section S --title " + withCap("T", caps.releaseNotes?.halves?.title)
     + " --user " + withCap("T", caps.releaseNotes?.halves?.userFacing)
     + " [--technical " + withCap("T", caps.releaseNotes?.halves?.technical)
@@ -210,8 +210,9 @@ const MERGED_BLOCKS = [
   "differs is refused naming that reading.",
   `A path clause takes paths separated by commas, or the word \`${NOTHING}\`, which reads back as`,
   "none rather than as silence. --to is the branch the change landed on, read from this project's",
-  "base branch where it is not given. --undo removes the mark whole, prints the note it removed and",
-  "takes no clause beside it: a clause is written by the mark and not by its removal.",
+  "base branch where it is not given. --undo --reason W removes the mark whole, prints the note it removed and",
+  "takes no clause beside it: a clause is written by the mark and not by its removal. W is one",
+  "sentence saying why the mark comes down, which the tracker records and refuses an unmark without.",
   "Where the tracker says the issue lands outside git (its `landingShape` is `outside_git`), the mark",
   "is --landing alone: where the change now is — a URL, a CMS entry, a store resource — sent as the",
   "tracker's own landing, one line of at most 2000 code points and never a value shaped like a sha.",

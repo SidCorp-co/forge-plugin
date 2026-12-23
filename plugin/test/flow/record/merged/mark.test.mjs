@@ -108,6 +108,7 @@ const { tracker, env: ENV } = await trackerFor(state, [ROOM]);
 test.after(() => tracker.close());
 await ranAsync(FORGE, ["claim", "ISS-99", "--unheld"], ENV, ROOM);
 
+const WHY = "the mark names a commit that is not the landing";
 const marked = (...argv) => ranAsync(FORGE, ["record", "merged", "ISS-99", ...argv], ENV, ROOM);
 const page = () => state.comments[ISSUE.documentId] ?? [];
 const whole = (over = []) => [
@@ -301,12 +302,14 @@ test("--undo takes the mark down and reads back the note it removed", async () =
   state.comments[ISSUE.documentId] = [];
   assert.equal((await marked(...whole())).status, 0);
   state.calls = [];
-  const run = await marked("--undo");
+  const run = await marked("--undo", "--reason", WHY);
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.match(run.stdout, /the merged mark is removed\. What it said:/u);
   assert.match(run.stdout, new RegExp(`merged to master at ${MOVED}`, "u"),
     "the note goes back to whoever removed it, that being the only copy of what it claimed");
-  assert.ok(state.calls.some((one) => one.args.action === "unmark"), "the route back is its own action");
+  const unmark = state.calls.find((one) => one.args.action === "unmark");
+  assert.ok(unmark, "the route back is its own action");
+  assert.equal(unmark.args.data.reason, WHY, "and it carries the reason it was typed with");
   assert.equal(markedCommit({ comments: page() }), null, "and the mark is gone from the page");
 });
 
@@ -314,7 +317,7 @@ test("--undo on an issue carrying neither mark nor stamp refuses with the form a
   state.comments[ISSUE.documentId] = [];
   delete ISSUE.mergedAt;
   state.calls = [];
-  const run = await marked("--undo");
+  const run = await marked("--undo", "--reason", WHY);
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /carries no merged mark and its row carries no merged stamp/u);
   assert.match(run.stderr, /forge record merged ISS-99 --at /u, "and the route on is the verb's own line");
@@ -328,12 +331,33 @@ test("--undo takes down a stamp the row carries where no mark sits on the page",
   state.comments[ISSUE.documentId] = [];
   ISSUE.mergedAt = "2026-09-22T04:29:26.918Z";
   state.calls = [];
-  const run = await marked("--undo");
+  const run = await marked("--undo", "--reason", WHY);
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.match(run.stdout, /ISS-99 {2}the merged stamp is removed\. No mark on the page — the row carried a merged stamp from 2026-09-22T04:29:26\.918Z, which no mark of this issue's wrote\./u, `named for what it took down, as a close's repair names it, and not quoted as a note:\n${run.stdout}`);
   assert.doesNotMatch(run.stdout, /merged mark is removed/u, "a stamp is not called a mark");
   assert.ok(state.calls.some((one) => one.args.action === "unmark"), "the route back is its own action");
   delete ISSUE.mergedAt;
+});
+
+test("--undo without --reason is refused by name before anything is sent, with the form to retype", async () => {
+  state.comments[ISSUE.documentId] = [];
+  assert.equal((await marked(...whole())).status, 0);
+  state.calls = [];
+  const run = await marked("--undo");
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /--undo needs --reason/u);
+  assert.match(run.stderr, /forge record merged ISS-99 --undo --reason '<why the stamp comes down>'/u);
+  assert.equal(state.calls.some((one) => one.args.action === "unmark"), false, "nothing was sent");
+  const blank = await marked("--undo", "--reason", "   ");
+  assert.equal(blank.status, 1, blank.stdout);
+  assert.match(blank.stderr, /--undo needs --reason/u, "a blank reason is none");
+  assert.equal(state.calls.some((one) => one.args.action === "unmark"), false);
+});
+
+test("--reason beside a mark is refused, a mark taking none", async () => {
+  const run = await marked(...whole(), "--reason", WHY);
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /--reason belongs to --undo/u);
 });
 
 test("--undo beside a clause is refused, a removal writing none of them", async () => {

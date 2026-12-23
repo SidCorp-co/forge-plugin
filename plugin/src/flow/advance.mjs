@@ -432,7 +432,8 @@ const stampTaken = async (view, ref, answer) => {
     + `landing under this key, so the stamp claims a change nothing here shipped. Taking it down.`);
   /* Asked softly: the status has moved, so a refusal printed bare by the transport would end the call
      with nothing saying what still stands on the row. */
-  const answered = await unmarkMerged(view.documentId, ref, { soft: true });
+  const answered = await unmarkMerged(view.documentId, ref, { soft: true,
+    reason: "the stamp claims a change nothing here shipped: no merged mark on its page names a landing under this key" });
   if (!answered?.refused) {
     console.log(stampRemoved(ref));
     return null;

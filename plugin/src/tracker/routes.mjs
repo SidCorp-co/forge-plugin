@@ -217,7 +217,7 @@ export const ROUTES = {
   "forge_issues.verdicts": { writes: true, requests: (args) => one(`/issues/${args.documentId}/verdicts`, "POST", args.data), sends: ["documentId", "data"] },
   "forge_issues.unmark": {
     writes: true,
-    requests: (args) => one(`/issues/${args.data?.issueId}/merge`, "DELETE", filled({ note: args.data?.note })),
+    requests: (args) => one(`/issues/${args.data?.issueId}/merge`, "DELETE", filled({ reason: args.data?.reason, note: args.data?.note })),
     sends: ["data"],
   },
   /* The edge store, on the issue's own route: `documentId` is the issue that DEPENDS and

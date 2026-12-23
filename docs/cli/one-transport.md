@@ -47,7 +47,7 @@ answered `Malformed JSON in request body` — the same refusal a `POST` to that 
 `mark_merged` escapes only because its body is always an object. The line is the tracker's, not this
 CLI's guess at it: the same bodyless `DELETE` without the header reaches the handler, a `GET`
 carrying it is served, and the knowledge store's own `DELETE` answers `deleted` either way. A route
-wanting a field in that body says so by declaring one, which is what carries `unmark`'s note.
+wanting a field in that body says so by declaring one, which is what carries `unmark`'s reason and note.
 
 **What compares the names the table asks for with the names the wire answers**, in both directions,
 is one topic of its own: [the name join](the-name-join.md).

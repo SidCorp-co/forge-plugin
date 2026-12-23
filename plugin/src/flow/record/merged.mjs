@@ -234,7 +234,8 @@ export const markNote = ({ branch, at, reviewed, judged, moved = [], wrote = [],
 
 const TARGET = "base";
 
-export const undoForm = (ref) => `forge record merged ${ref} --undo`;
+/* The form that takes a stamp down: the tracker refuses an unmark that gives no reason (ISS-2122), so the form every refusal retypes carries the flag and says what goes in it. */
+export const undoForm = (ref) => `forge record merged ${ref} --undo --reason '<why the stamp comes down>'`;
 
 const rowOf = (documentId) => scoped("forge_issues", { action: "get", documentId, fields: [] });
 
@@ -282,9 +283,13 @@ export const markMerged = async (documentId, ref, note, { leased = false, landin
    a reader told only what the tracker said is left holding a stamp with no word of what still stands or
    what removes it (ISS-2125). It answers with the refusal rather than raising it, and credits nothing,
    there being no audit comment behind a write that did not land. */
-export const unmarkMerged = async (documentId, ref, { soft = false } = {}) => {
+export const unmarkMerged = async (documentId, ref, { soft = false, reason } = {}) => {
+  if (typeof reason !== "string" || !reason.trim()) {
+    refuse(`${ref}: taking a merged stamp down needs the reason it comes down, one sentence the tracker \
+records, and none was given. Nothing was sent. Retype it with the reason:\n  ${undoForm(ref)}`);
+  }
   await notAnothers(documentId, ref);
-  const answer = await write("forge_issues", { action: "unmark", data: { issueId: documentId } },
+  const answer = await write("forge_issues", { action: "unmark", data: { issueId: documentId, reason: reason.trim() } },
     undefined, soft);
   if (answer?.refused) return answer;
   await creditAfter("the unmark", [{ ref, documentId }]);
@@ -457,9 +462,9 @@ const stampSaid = (ref, at) => `${stampRemoved(ref)} No mark on the page — the
 
 const markSaid = (ref, note) => `${ref}  the merged mark is removed. What it said:\n  ${note}`;
 
-const undone = async (documentId, ref, said, { next, patch }) => {
+const undone = async (documentId, ref, said, { next, patch, reason }) => {
   await renew(documentId, ref, next, patch);
-  await unmarkMerged(documentId, ref);
+  await unmarkMerged(documentId, ref, { reason });
   console.log(said);
 };
 
@@ -524,13 +529,20 @@ export const mergedPrepared = async (argv, { reference, issue, page, next, patch
   const given = flags(argv, "record merged", ["--undo"], { usage });
   const place = given.landing === undefined ? null : landingProblem(given.landing);
   if (place && !given.undo) refuse(`--landing ${place}.`);
+  if (given.reason !== undefined && !given.undo) {
+    refuse("--reason belongs to --undo, the removal of a mark; a mark takes no reason. Nothing was sent.");
+  }
   const { documentId, body } = await issue();
   if (given.undo) {
     const { comments } = await page();
-    const also = Object.keys(given).filter((one) => one !== "undo");
+    const also = Object.keys(given).filter((one) => one !== "undo" && one !== "reason");
     if (also.length) {
       refuse(`--undo removes the mark whole, so ${also.map((one) => `--${one}`).join(" and ")} `
         + "has no place beside it: a clause is written by the mark and not by its removal.");
+    }
+    if (!given.reason?.trim()) {
+      refuse(`--undo needs --reason, the sentence the tracker records for taking ${reference}'s merged `
+        + `mark down. Nothing was sent. Retype it with the reason:\n  ${undoForm(reference)}`);
     }
     const mark = lastMark(comments);
     if (!mark && !body?.mergedAt) {
@@ -538,7 +550,7 @@ export const mergedPrepared = async (argv, { reference, issue, page, next, patch
         + `nothing to remove. What a mark is written with:\n  ${mergedForm(reference, body)}`);
     }
     const said = mark ? markSaid(reference, mark) : stampSaid(reference, body.mergedAt);
-    return { write: () => undone(documentId, reference, said, { next, patch }) };
+    return { write: () => undone(documentId, reference, said, { next, patch, reason: given.reason }) };
   }
   if (landsOutsideGit(body)) return outsidePrepared(given, { documentId, reference, next, patch });
   if (given.landing !== undefined) gitRefused(reference);

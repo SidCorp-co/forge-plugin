@@ -84,7 +84,7 @@ await ranAsync(FORGE, ["claim", "ISS-99", "--unheld"], ENV, ROOM);
 
 const mark = (at) => ranAsync(FORGE, ["record", "merged", "ISS-99", "--at", at, "--reviewed", at,
   "--judged", at, "--wrote", "a.txt"], ENV, ROOM);
-const undo = () => ranAsync(FORGE, ["record", "merged", "ISS-99", "--undo"], ENV, ROOM);
+const undo = () => ranAsync(FORGE, ["record", "merged", "ISS-99", "--undo", "--reason", "the stamp names the wrong commit"], ENV, ROOM);
 const sent = () => state.calls.filter((one) => one.action === "mark_merged").map((one) => one.data);
 
 test.beforeEach(() => {
@@ -106,7 +106,7 @@ test("a mark over a stamp that names no commit is refused before anything is wri
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /ISS-99 already carries a merged stamp from 2026-09-24T08:00:00\.000Z, naming no commit/u, run.stderr);
   assert.match(run.stderr, /the tracker keeps the first stamp/u, "and why a second mark would not move it");
-  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo$/mu, "the one command that clears it");
+  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo --reason '<why the stamp comes down>'$/mu, "the one command that clears it");
   assert.deepEqual(sent(), [], "no mark went up");
   assert.deepEqual(state.comments[ISSUE.documentId], [], "nor a note the row would contradict");
 });
@@ -141,7 +141,7 @@ test("a tracker answering already_merged is refused after the write, naming the 
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /the tracker answered `already_merged` for ISS-99: it kept the stamp it held/u, run.stderr);
   assert.ok(run.stderr.includes(`the mark just posted names ${FIRST}`), run.stderr);
-  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo$/mu);
+  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo --reason '<why the stamp comes down>'$/mu);
 });
 
 test("a row whose commit field names another commit after the write is refused, naming both", async () => {
@@ -149,7 +149,7 @@ test("a row whose commit field names another commit after the write is refused, 
   const run = await mark(FIRST);
   assert.equal(run.status, 1, run.stdout);
   assert.ok(run.stderr.includes(`ISS-99's mark names ${FIRST} and the row's commit field holds ${SECOND}`), run.stderr);
-  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo$/mu);
+  assert.match(run.stderr, /^ {2}forge record merged ISS-99 --undo --reason '<why the stamp comes down>'$/mu);
 });
 
 test("a row whose commit field holds --at says so", async () => {

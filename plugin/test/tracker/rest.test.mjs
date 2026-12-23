@@ -276,6 +276,11 @@ test("the JSON content type is declared on the request that carries a JSON body,
   assert.deepEqual(JSON.parse(noted[0].body), { note: "the mark carried an abbreviated sha" },
     "the note a caller passes, on the wire rather than dropped where the request is built");
 
+  const reasoned = await wired(() => callTool("forge_issues",
+    { action: "unmark", data: { issueId: "u-1", reason: "the stamp names no landing" } }));
+  assert.deepEqual(JSON.parse(reasoned[0].body), { reason: "the stamp names no landing" },
+    "the reason core now refuses an unmark without, on the wire");
+
   const bare = await wired(() => callTool("forge_issues", { action: "unmark", data: { issueId: "u-1" } }));
   assert.deepEqual(JSON.parse(bare[0].body), {}, "and an object where none was given, the parse insisting on one");
 
