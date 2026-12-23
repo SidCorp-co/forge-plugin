@@ -11,6 +11,7 @@ import { FIELD as SESSION } from "../../lease.mjs";
 import { worklogLines, worklogOf, workNow } from "../../worklog.mjs";
 import { batchLine, batchLive } from "../../lease/batch.mjs";
 import { closeForm } from "../../earned.mjs";
+import { coreJudged, withCoreVerdicts } from "../../earned/core-verdicts.mjs";
 import { assemble, printRecord } from "../page.mjs";
 import { criteriaLines } from "../fields.mjs";
 import { issueOf } from "./posting.mjs";
@@ -28,7 +29,8 @@ export const recordReport = async (reference) => {
   const { comments } = page;
   if (cutIn(page)) console.error(`${cutLine(page)} This report was assembled from those rows and `
     + "from no others.");
-  const { latest, verdicts, owed, repeated, unreadable } = assemble(comments, criteria);
+  const { latest, verdicts, repeated, unreadable, ...thread } = assemble(comments, criteria);
+  const { owed, reviewOwed } = withCoreVerdicts({ owed: thread.owed }, await coreJudged(documentId));
   const plan = unwrap(body.plan);
   const listed = unwrap(body.acceptanceCriteria);
   const note = body.releaseNotes?.section ? body.releaseNotes : null;
@@ -89,6 +91,7 @@ export const recordReport = async (reference) => {
   if (lines.length) console.log(["", "The run, from its own captures:", ...lines.map((one) => `  ${one}`)].join("\n"));
   console.log(pluginFilingLine((repeated.routed ?? []).map((one) => one.record.fields.to)));
   console.log(owed.length ? `\nOwed: a verdict on criterion ${owed.join(", ")}.` : `\nEvery criterion has a verdict.`);
+  if (reviewOwed.length) console.log(`Owed by the review, not a verdict: criterion ${reviewOwed.join(", ")}.`);
   /* Wherever the issue stands, because this report is where the method sends a run for the policy's answer, and one that first reads it at the rung it is already standing on has read it a phase late. Printed in the answer that owes nobody too: a run told only that the close is owed cannot tell a policy this CLI read from one it never consulted, and a run holding this line beside `forge doctor`'s own rows can settle which of them moved (ISS-1656). */
   const policy = await releasePolicy();
   console.log(`\nRelease policy  ${releaseAnswer(policy)}`);
