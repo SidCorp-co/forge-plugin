@@ -240,7 +240,7 @@ export const undoForm = (ref) => `forge record merged ${ref} --undo --reason '<w
 const rowOf = (documentId) => scoped("forge_issues", { action: "get", documentId, fields: [] });
 
 /* The tracker keeps the first stamp a row carries and answers a second mark `already_merged`, while the audit comment it writes still carries the new note — which every reader here takes as the mark that stands. So a mark over a stamp naming no commit or another one would leave the note naming one commit and the row another (ISS-1808), and is refused before it is sent. */
-const stampStands = (row, ref, commit) => {
+export const stampStands = (row, ref, commit) => {
   if (!row?.mergedAt || sameCommit(row.mergedCommitSha, commit)) return;
   refuse(`${ref} already carries a merged stamp from ${row.mergedAt}, `
     + `${row.mergedCommitSha ? `at ${row.mergedCommitSha}` : "naming no commit"}, and the tracker keeps the `

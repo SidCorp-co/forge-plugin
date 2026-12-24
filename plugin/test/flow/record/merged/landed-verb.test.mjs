@@ -210,3 +210,19 @@ test("where the call would be refused, the dry run is refused the same way and p
     }
   }
 });
+
+/* ISS-1944: a refused landed left the issue at in_progress, a status the verb does not land from. */
+for (const status of ["open", "approved"]) {
+  test(`an issue at ${status} already marked merged at another commit is refused before any move, and its status stands`, async () => {
+    state.issues = [{ ...fresh(), status, mergedAt: "2026-10-30T00:00:00.000Z", mergedCommitSha: LOCAL }];
+    const run = await forge("record", "landed", "ISS-61", "--sha", LANDED);
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, /already carries a merged stamp/u, "names the stamp");
+    assert.match(run.stderr, /record merged ISS-61 --undo/u, "and the way out");
+    assert.equal(writes().length, 0, `nothing was written: ${JSON.stringify(writes())}`);
+    assert.equal(state.issues[0].status, status, "the status is the one it had");
+    const dry = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--dry-run");
+    assert.equal(dry.status, 1, "the dry run refuses the same way");
+    state.issues = [fresh()];
+  });
+}

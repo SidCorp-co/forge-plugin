@@ -203,3 +203,17 @@ test("no case in this file ever reaches the tracker's MCP endpoint", async () =>
     assert.ok(!call.includes("/mcp"), `${call} reached /mcp`);
   }
 });
+
+test("status of an aborted run prints the abort reason and who aborted; a cancelled run with none recorded says so by name", async () => {
+  state.runState = { runId: RUN_ID, projectId: "p", runStatus: "cancelled",
+    abort: { recorded: true, reason: "the deploy never came up", by: { id: "u1", name: "release-job", kind: "agent" },
+      at: null, blocker: null, pushed: null, roster: "held", carried: null } };
+  const aborted = await ran("status", RUN_ID);
+  assert.equal(aborted.status, 0, aborted.stderr);
+  assert.match(aborted.stdout, /abort\s+the deploy never came up/u);
+  assert.match(aborted.stdout, /abortedBy\s+release-job \(agent\)/u);
+  state.runState = { runId: RUN_ID, projectId: "p", runStatus: "cancelled",
+    abort: { recorded: false, says: "This run was cancelled and no abort was recorded on it." } };
+  const none = await ran("status", RUN_ID);
+  assert.match(none.stdout, /abort\s+none recorded: This run was cancelled and no abort was recorded/u);
+});

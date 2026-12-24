@@ -82,9 +82,20 @@ const boundsBlock = (bounds) => {
 const rosterLine = (issueIds) =>
   `roster     ${issueIds.length} issue(s): ${issueIds.join(", ") || "none"}`;
 
+/* A run's abort as core's state read serves it (`abort`, a `ReleaseAbortView`): the reason and who
+   aborted, or the name of what is missing where a run was cancelled with no abort on record. Null
+   `abort` is a run no abort began, which has nothing to say. */
+export const abortLines = (abort) => {
+  if (!abort) return [];
+  if (abort.recorded === false) return [`abort      none recorded: ${abort.says}`];
+  const by = abort.by ? `${abort.by.name} (${abort.by.kind})` : "nobody Forge knows is named on the abort";
+  return [`abort      ${abort.reason}`, `abortedBy  ${by}`];
+};
+
 /* What both `status` forms print of a run's state, in this order. */
 const stateSaid = (state) => {
   console.log(`status     ${state?.runStatus ?? "unread"}`);
+  for (const line of abortLines(state?.abort)) console.log(line);
   for (const line of finishLines(state?.finish)) console.log(line);
   console.log(boundsBlock(state?.bounds));
 };

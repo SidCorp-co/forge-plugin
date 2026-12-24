@@ -16,7 +16,7 @@ import { isCommit, sameCommit } from "../../../tracker/evidence.mjs";
 import { releasePolicy } from "../../../tracker/project-config.mjs";
 import { commitCarries } from "../../../git/carries.mjs";
 import { issueOf } from "../thread/posting.mjs";
-import { markMerged, moduleMapSaid } from "../merged.mjs";
+import { markMerged, moduleMapSaid, stampStands } from "../merged.mjs";
 import { FIELD, HOLDING, MINUTES, claimed, describe, freeRefusal, leaseOf, oweRelease, readContext, releaseOwed, renew,
   setLease, stateOf, takeableFree } from "../../lease.mjs";
 import { sessionOf } from "../../../resolve/config.mjs";
@@ -168,6 +168,10 @@ const run = async (ref, given) => {
   const base = (await releasePolicy())?.staging ?? null;
   if (!base) fail(`record ${LANDED} reads the remote base branch the sha must be on, and this project names none: its base branch is set on the tracker's project settings. Nothing was sent.`);
   const facts = { sha: given.sha, base, reason: given.reason ?? null };
+  /* The first stamp is read before the lease or any move: a mark over a stamp naming another commit is
+     refused at step 2, and a status already moved by then is one this verb no longer lands from, so
+     the refused call could not be repeated (ISS-1944). The dry run refuses the same way. */
+  stampStands(issue, ref, facts.sha);
   if (given.dryRun) return console.log(plan(ref, documentId, issue, facts));
   const done = [];
   const step = async (name, act) => {
