@@ -223,6 +223,7 @@ const FIELDS_OF = {
   project: "archived, projectRef",
   knowledge: "authoredBy, body, confidence, injection, injectionFilter, kind, kindFilter, metadata,"
     + " query, recheckWhen, scope, slug, source, sourceFilter, title, topK",
+  tree: "across, archived, askId, kind, message, node, person, project, room, state, subject",
   cloudflare: null,
   coolify: "deploymentUuid, integrationId, issueId, key, pipelineRunId, redeploy, resourceUuid, value",
   "release-batch": "runId",

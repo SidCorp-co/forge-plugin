@@ -133,6 +133,7 @@ The keys, each shown at a value some other project might hold rather than at thi
   "shape": "staged",
   "release": "manual",
   "report": "daily",
+  "treeSink": "local",
   "reportOn": ["session", "release"],
   "lease": { "workingRe": "^(\\S*(sh|bash) -c )?\\S*node( -\\S+)* \\S*tools/run\\.mjs (ship|land|land-ready)( |$)" },
   "stats": { "commands": { "gate": "npm run check" } },
@@ -172,6 +173,10 @@ The device's own `report` table in config.json sets that page's score: `score.fo
 `product` or `sum`, the weights `score.days`, `score.calls` and `score.minutes`, and the windows
 `followDays` and `earlyDays`. Each member is set by hand, and an omitted one takes its default:
 `forge stats daily -h` says what the page does with them.
+
+`treeSink` is where `forge tree` keeps a room's argument tree: `forge` on Forge's own tree doors,
+`local` in a store beside this file, which no Forge call reaches. Unset, every door refuses rather
+than choosing one: [the tree](docs/cli/tree.md).
 
 `redBatch` is what this repository's landing does with a set whose combined gate is red:
 `attribute-then-split`, the default, hands back the members the failing cases name and halves what
@@ -338,6 +343,8 @@ plugin/
                      and the doctor lines reporting those credentials
     spec/            the requirements tree, answered by identifier
     stats/           where an issue-flow run's time and rounds go, off the transcripts
+    tree/            `forge tree`: which sink answers, the port over Forge's tree
+                     doors, and forge-core's argument tree vendored as its build
     resolve/         what this run is: settings to { value, from }, ~/.config/forge
                      at 0600, the flag parser, and the verb table deciding what
                      this credential may see

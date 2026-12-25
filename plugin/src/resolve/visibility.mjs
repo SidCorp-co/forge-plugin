@@ -105,6 +105,10 @@ export const VERBS = [
         upsert: "`forge knowledge write`",
         "forge_memory.search": "`forge knowledge search`",
         delete: "`forge knowledge delete`" } }],
+  ["tree", "<door> --room <id> [--ask <id>|--node <id>] [<payload.json|@file|->] | room --shape S --adapter A --scope <uuid,...> [--id <uuid>] [--siblings <id,...>] | person --room <id> --participant P [--user U] [--key K] [--label L] | message <file|@file|-> --room <id> --seq N --role user|assistant [--id <uuid>] [--author-user U] [--author-key K] [--author-label L] | sink",
+    "a room's argument tree through forge-core's own doors, kept on Forge or in a store on this box as this project's treeSink says",
+    null, { group: METHOD, wraps: Object.fromEntries(["place", "ask", "sent", "settle", "decision", "archive", "nodes", "branch",
+      "precedents", "asks", "decisions", "unplaced"].map((door) => [`forge_tree.${door}`, `\`forge tree ${door}\``])) }],
   ["cloudflare", "<zones|zone|dns|purge|search>", "zones and DNS at Cloudflare, on local credentials",
     null, { group: HARNESS }],
   /* Two ways to one platform, and the row names the one that answers: a usage list offering the

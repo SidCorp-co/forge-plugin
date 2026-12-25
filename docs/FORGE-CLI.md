@@ -75,6 +75,7 @@ how many topics there may be.
 | [`next` — the edges](cli/next-the-edges.md) | Why an edge lives in two stores and neither proves the other, and what a landing frees against what it only reaches. |
 | [`knowledge`](cli/knowledge.md) | What the store held after forty-three runs, why a write carries forward what the caller did not name, and who refuses an entry restating a rules file. |
 | [the shown ledger](cli/the-shown-ledger.md) | What a repeat costs a refusal and what it costs advice, the two readings of "already shown", and why the journal is appended. |
+| [`tree`](cli/tree.md) | Why the argument tree's rules are loaded as forge-core's own build rather than written here, how that build is held to its source, and why no sink is a refusal rather than a default. |
 | [cloudflare](cli/cloudflare.md) | Why this is a second API rather than a route through the first, and how the account holding a zone is found. |
 | [coolify](cli/coolify.md) | Why one platform is reached two ways, which of them answers where nothing was chosen, why a name the answering one does not serve is refused rather than sent on, and where the credential for the other lives. |
 | [coolify — the pin](cli/coolify-the-pin.md) | Why the pin came before the first command, where it is recorded, and how a checkout that has none reaches one. |

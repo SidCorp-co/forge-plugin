@@ -6,6 +6,7 @@ import { mimeFor } from "../wire/upload-mimes.mjs";
 import { COLLECTIONS, DECLARES, FILTERS, declaredFor } from "./declared/declares.mjs";
 import { coolifyRoutes } from "./declared/coolify-routes.mjs";
 import { searchRoutes } from "./declared/search-routes.mjs";
+import { treeRoutes } from "./declared/tree-routes.mjs";
 import { ISSUE_STATUSES, LEGACY_STATUSES, statusOfPlace } from "./declared/issue-machine.mjs";
 import { refuse } from "../refusal.mjs";
 import { PROJECT_ROW, attachmentOf, attributedOf, browseOf, citingOf, commentOf, configOf, eventsOf,
@@ -327,6 +328,7 @@ export const ROUTES = {
   },
   ...coolifyRoutes({ one, query }),
   ...searchRoutes({ one }),
+  ...treeRoutes({ one }),
   /* The tracker's own release routes, raw: each answers with the shape its own REST surface already
      declares (ISS-764 in that repository) rather than one this CLI reprojects, which is the same
      reading `forge_coolify.*` takes of the platform's own words. `attempts` stays out, being the

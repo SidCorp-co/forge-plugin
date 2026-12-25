@@ -31,6 +31,8 @@ const BEFORE = {
   /* Added by ISS-2932 with no "before"; ISS-110 added `teach` and made it the fallback, the consult
      being a way of working that no unset project holds a write over. */
   "codex.consult": { values: ["teach", "required", "advisory"], fallback: "teach" },
+  /* Added by ISS-172 with no "before": no sink set is no sink, and every `forge tree` door refuses. */
+  treeSink: { values: ["forge", "local"], fallback: null },
 };
 
 /* A project record holding `value` at the key's own path, `asks.mode` inside its table. */

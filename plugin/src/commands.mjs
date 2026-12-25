@@ -542,6 +542,7 @@ export const commands = {
   brief: loads("./brief/brief.mjs", "brief"),
   alike: loads("./alike/alike.mjs", "alike"),
   knowledge: loads("./tools/knowledge.mjs", "knowledge"),
+  tree: loads("./tree/verb.mjs", "tree"),
   cloudflare: loads("./tools/services/cloudflare.mjs", "cloudflare"),
   coolify: loads("./tools/services/coolify/coolify.mjs", "coolify"),
   "release-batch": loads("./tools/release-batch/verb.mjs", "releaseBatch"),

@@ -86,6 +86,16 @@ export const ENUM_KEYS = {
     },
     fallback: "teach",
   },
+  // cm:why no value is no sink: every door refuses rather than routing to Forge or to a local store unasked (REQ-1 BC-4, docs/cli/tree.md)
+  treeSink: {
+    values: {
+      forge: "the room's tree on Forge, through its tree doors",
+      local: "a store on this box beside this project's file, with no Forge call",
+    },
+    fallback: null,
+    reads: "no sink at all",
+    unset: "unset, so `forge tree` writes to no sink and refuses every door",
+  },
   /* Whether this project's session starts write the harness report: docs/cli/stats.md. */
   report: {
     values: {

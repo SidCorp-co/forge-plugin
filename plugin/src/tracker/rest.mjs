@@ -334,7 +334,8 @@ const fetchedParts = async (key, row, args, soft, held) => {
       const proxy = !body?.message && draining(response.status, text) ? `\n${String(text).trim().slice(0, 200)}` : "";
       return [part, refused(said(body, response.status, args) + proxy,
         { status: response.status, ...(body?.code ? { code: body.code } : {}),
-          ...(body?.details ? { details: body.details } : {}) })];
+          ...(body?.details ? { details: body.details } : {}),
+          ...(Array.isArray(body?.error?.refusals) ? { refusals: body.error.refusals } : {}) })];
     }
     if (row.bytes) return [part, { body: bytes }];
     const body = text ? parsedOr(text) : null;
