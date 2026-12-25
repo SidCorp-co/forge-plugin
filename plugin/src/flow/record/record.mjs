@@ -500,7 +500,7 @@ const shapedPrepared = async (argv, { kind, reference, issue, page, planned }) =
      evidence up: the two calls are one refusal a caller can act on and one nothing may skip. Only where
      a comment is rendered, the capability it needs being the comment's. */
   if (rendered !== undefined) refuseIfGated("forge_comments");
-  return { uploads: plan?.upload ?? [], said: plan?.said ?? null, rendered, verdicts: door.drafts,
+  return { uploads: plan?.upload ?? [], said: plan?.said ?? null, rendered, verdicts: door.drafts, runSaid: door.runSaid ?? null,
     tallied: tallied(kind, reference, blocks), ask: await askPrepared(kind, blocks, { documentId, title: body.title, reference }) };
 };
 
@@ -551,6 +551,7 @@ const writeRung = async (reference, blocks, { next, patch, flags = [] }) => {
   const judged = judgedPast(reference, blocks.map((one) => one.kind), body, { flags });
   if (judged?.refused) refuse(judged.refused);
   await writerChecked(reference, blocks.map((one) => one.kind), { documentId, body }, page);
+  for (const one of prepared) if (one.runSaid) console.error(one.runSaid);
   const read = await page();
   const written = await postRung(prepared, { reference, documentId, body, comments: read.comments, next, patch, judged });
   for (const one of prepared) one.tallied?.();

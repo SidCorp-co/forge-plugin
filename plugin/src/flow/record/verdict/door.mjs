@@ -8,7 +8,8 @@ import { refuse } from "../../../refusal.mjs";
 import { PROBE_TAKES, SHORT, VISUAL, criterionNumber } from "../../machine.mjs";
 import { draftRuntimeOf } from "../../machine/identity.mjs";
 import { render } from "../page.mjs";
-import { declaredRunOf } from "../../../codex/codex-log.mjs";
+import { verdictRunOf } from "../../../codex/codex-log.mjs";
+import { stopped, whose } from "../../lease/judged.mjs";
 
 /* A pass or short rests on a kept probe (core's `verdictEarns`); a pass, short or fail owes a screen
    clip (core's `CITING_VERDICTS`). Spelt here off core's words so a value added to one set is added to
@@ -186,13 +187,24 @@ const refuseProbeWithoutDoor = (blocks, refused, reference) => {
     + `${refused.split("\n")[0]}\nSend the same command without ${given} to record the verdict as a comment.`);
 };
 
+// cm:why the evidence goes up before the door answers, and a file up stays up, so a run the door refuses has to be readable before the first upload rather than in the refusal that follows it (ISS-156)
+/** Which id the door's drafts carry as `run` and the source it was read from, or that they carry none and why. */
+export const runSaid = (reference, run, held) => {
+  const lead = `record verdict on ${reference}`;
+  if (run) return `${lead} sends run ${stopped(whose({ ...held, id: run }))}`;
+  const as = `${lead} sends no run, so the tracker writes each verdict as this credential's own`;
+  return held?.id
+    ? `${as}: this call holds ${stopped(whose(held))} That id names a session or a machine, no run this call declared.`
+    : `${as}: this call holds no id.`;
+};
+
 /** The door drafts a verdict write sends and the blocks that stay a comment, after refusing locally —
  *  all of them in one message — every block core would refuse once its evidence was up. One write is
  *  all-or-nothing, so a single faulty block turns the whole write back with nothing sent, every block
  *  at fault named so the caller fixes them in one retry (ISS-7). `classes` is null where the criteria
  *  read could not be had: the clip and probe-required rules are then core's to apply, and only a
  *  malformed probe and a missing identity are still refused here. */
-export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, run = declaredRunOf(), owesRuntime = false }) => {
+export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, sourced = verdictRunOf(), run = sourced.run, owesRuntime = false }) => {
   refuseProbeWithoutDoor(blocks, refused, reference);
   const parsed = new Map();
   const faults = faultsOf(blocks, classes, parsed, owesRuntime);
@@ -204,8 +216,10 @@ export const verdictDoorPrepared = (blocks, { reference, classes, refused = null
       + faults.map((one) => `  ${one}`).join("\n")
       + "\nFix every block named and send the write again.");
   }
+  const drafts = blocks.filter(doorOnly).map((got) => doorDraft(got, parsed.get(got), run));
   return {
-    drafts: blocks.filter(doorOnly).map((got) => doorDraft(got, parsed.get(got), run)),
+    drafts,
     commentBlocks: blocks.filter((got) => !doorOnly(got)),
+    runSaid: drafts.length ? runSaid(reference, run, sourced.held) : null,
   };
 };

@@ -36,11 +36,11 @@ const past = (body, held) => {
   return unheldPast(body) ? { lease: null, status: String(body?.status ?? "") } : null;
 };
 
-const whose = (held, what = "") => `${held.id ?? "no id"}${what}${held.said ? `, read from ${held.said}` : ""}`;
+export const whose = (held, what = "") => `${held.id ?? "no id"}${what}${held.said ? `, read from ${held.said}` : ""}`;
 
 /* A source's own words may end a sentence of their own (the inherited one names the fix), so the
    sentence they close takes its stop only where they did not already put one. */
-const stopped = (text) => (/[.!?]$/u.test(text) ? text : `${text}.`);
+export const stopped = (text) => (/[.!?]$/u.test(text) ? text : `${text}.`);
 
 const again = () => `${RUN_ID_VAR}=<an id of its own> ${thisCall() ?? "forge record verdict <ref> ..."}`;
 

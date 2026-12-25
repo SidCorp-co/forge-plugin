@@ -2,6 +2,8 @@
    saved one or a minted one names a session and no run, so sending it as `run` is refused VERDICT_RUN_UNKNOWN
    on every credential that holds none, a person's among them (ISS-1735). */
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import test, { after } from "node:test";
 
 import { projectRoom, ranAsync, tempHome, tempRoom } from "../../../fixtures.mjs";
@@ -19,10 +21,11 @@ const issue = { documentId: "run-uuid", issueId: "ISS-78", status: "developed", 
   description: "no mark here", acceptanceCriteria: "1. The first outcome.", mergedAt: "2026-09-20T09:00:00.000Z", attachments: [] };
 const second = { ...issue, documentId: "run-uuid-2", issueId: "ISS-79" };
 const third = { ...issue, documentId: "run-uuid-3", issueId: "ISS-80" };
+const fourth = { ...issue, documentId: "run-uuid-4", issueId: "ISS-81" };
 const state = { calls: [], answer: {}, verdictAnswer: { verdictId: "v-1", duplicate: false, criterion: 1, notCounted: null } };
 state.answer.forge_issues = (args) => {
-  const row = [issue, second, third].find((one) => one.documentId === args.documentId) ?? issue;
-  if (args.action === "list") return { issues: [issue, second, third], returned: 3, hasMore: false };
+  const row = [issue, second, third, fourth].find((one) => one.documentId === args.documentId) ?? issue;
+  if (args.action === "list") return { issues: [issue, second, third, fourth], returned: 4, hasMore: false };
   if (args.action === "get") return row;
   if (args.action === "update") return Object.assign(row, args.data);
   return { documentId: args.documentId, ...(args.data ?? {}) };
@@ -59,6 +62,7 @@ test("an id inherited from the Claude session is no run: the verdict is sent onc
   const sent = posts(from);
   assert.equal(sent.length, 1, "no refused first attempt");
   assert.equal(sent[0].args.data.run, undefined, "and no run in it");
+  assert.match(run.stderr, /sends no run[^\n]*the-parent-claude-session, read from CLAUDE_CODE_SESSION_ID/u, run.stderr);
 });
 
 test("a run the caller declared is still sent, and a refusal that stands names the step to take", async () => {
@@ -69,6 +73,7 @@ test("a run the caller declared is still sent, and a refusal that stands names t
   const run = await verdict(declared, "ISS-79");
   assert.equal(run.status, 1, run.stdout);
   assert.equal(posts(from)[0].args.data.run, "the-qa-session");
+  assert.match(run.stderr, /sends run the-qa-session, read from FORGE_SESSION_ID/u, run.stderr);
   assert.match(run.stderr, /env -u FORGE_SESSION_ID forge record verdict/u, run.stderr);
 });
 
@@ -82,4 +87,32 @@ test("a verdict the tracker refuses renews no lease: no write reaches the issue'
   const leaseWrites = state.calls.slice(from).filter((one) => one.name === "forge_issues" && one.args.action === "update");
   assert.deepEqual(leaseWrites, [], "a refused verdict renewed the lease");
   assert.match(run.stderr, /env -u FORGE_SESSION_ID forge record verdict/u, run.stderr);
+});
+
+/* The id the door's drafts would carry is said before any file goes up, so a run the door then refuses
+   is readable while every file is still the caller's own (ISS-156). */
+test("the saved machine id holding the lease records as itself: named with its file before any upload, and sent as no run", async () => {
+  state.answer["forge_issues.verdicts"] = (call) => (call.data?.run
+    ? { refused: "VERDICT_RUN_UNKNOWN: Leave run out to act as yourself", status: 422 } : state.verdictAnswer);
+  state.answer.forge_uploads = () => (state.refuseUpload ? { refused: "the tracker would not take this file" } : undefined);
+  const saved = { CLAUDE_CODE_SESSION_ID: "", FORGE_SESSION_ID: "" };
+  const key = fourth.issueId;
+  await held(saved, key);
+  const evidence = join(AWAY, "seen.txt");
+  writeFileSync(evidence, "what the check printed\n");
+  const judged = (env) => ranAsync(FORGE, ["record", "verdict", key, "--criterion", "1", "--verdict", "skipped", "--why", "x",
+    "--commit", COMMIT, "--probe", PROBE, "--without-clip", "no screen", "--evidence", evidence], { ...ENV, ...env });
+  state.refuseUpload = true;
+  const from = state.calls.length;
+  const refused = await judged(saved);
+  assert.equal(refused.status, 1, refused.stdout);
+  assert.match(refused.stderr, /sends no run[^\n]*: this call holds machine-[^\n]*session\.json/u, refused.stderr);
+  assert.equal(posts(from).length, 0, "the upload was refused, so no verdict went to the door");
+  state.refuseUpload = false;
+  const since = state.calls.length;
+  const written = await judged(saved);
+  assert.equal(written.status, 0, written.stderr);
+  const sent = posts(since);
+  assert.equal(sent.length, 1, "the holder's verdict passed the lease guard, sent once");
+  assert.equal(sent[0].args.data.run, undefined, "and the machine id went as no run");
 });

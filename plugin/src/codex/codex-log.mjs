@@ -29,10 +29,10 @@ export const runOf = () => writingRun().run ?? null;
 /* The sources that name a run the caller declared: the id it was handed, a tree minted for it, an id a command grants. An inherited, saved or minted one names a session or a machine, which no tracker holds as a run. */
 const DECLARING = new Set(["granted", ASKED, WORKTREE]);
 
-/** The run a verdict may name: `runOf`, where the caller declared one, and null where the id is only the session's (ISS-1735). */
-export const declaredRunOf = () => {
-  const { run, runFrom } = writingRun();
-  return run && DECLARING.has(runFrom) ? run : null;
+/** The run a verdict may name, null where the id is only the session's or the machine's (ISS-1735), beside the source row the id was read from, which the verb says before anything goes up (ISS-156). */
+export const verdictRunOf = () => {
+  const held = sessionSourced();
+  return { run: held.id && DECLARING.has(held.source) ? held.id : null, held };
 };
 
 /** Whether this caller wrote a row: its run and the row's are the same id, or both are none. */
