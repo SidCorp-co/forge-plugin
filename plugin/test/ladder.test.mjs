@@ -448,7 +448,9 @@ test("the table from a tracker complexity to a rung lives in one file, and the o
   const found = [];
   const walk = (dir, at) => {
     for (const one of readdirSync(dir, { withFileTypes: true })) {
-      if (one.isDirectory()) walk(join(dir, one.name), `${at}/${one.name}`);
+      if (one.isDirectory()) {
+        if (one.name !== "vendor") walk(join(dir, one.name), `${at}/${one.name}`);
+      }
       else if (one.name.endsWith(".mjs") && copiesTable(readFileSync(join(dir, one.name), "utf8"))) {
         found.push(`${at}/${one.name}`);
       }

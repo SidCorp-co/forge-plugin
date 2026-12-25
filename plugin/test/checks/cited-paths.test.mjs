@@ -43,6 +43,7 @@ const ANOTHER_TREE = {
   "plugin/skills": "method loaded into another checkout, held by check:skill-paths to naming no path",
   "plugin/guides/skills": "the same method, served by forge guide and held by the same check",
   "plugin/agents": "role definitions read from wherever they are installed, held by the same check",
+  "plugin/src/tree/vendor": "forge-core's argument tree, built: a path in it is that repository's",
   "plugin/test": "a fixture path is invented on purpose, and every case below is one",
   "tools/test": "the same, for the tests of this repository's own scripts",
 };

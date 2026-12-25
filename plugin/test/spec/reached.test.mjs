@@ -17,7 +17,9 @@ const CHATGPT = "plugin/src/tools/services/chatgpt.mjs";
 const walk = (dir, ext, out = []) => {
   for (const name of readdirSync(join(ROOT, dir)).sort()) {
     const rel = `${dir}/${name}`;
-    if (statSync(join(ROOT, rel)).isDirectory()) walk(rel, ext, out);
+    if (statSync(join(ROOT, rel)).isDirectory()) {
+      if (name !== "vendor") walk(rel, ext, out);
+    }
     else if (name.endsWith(ext)) out.push(rel);
   }
   return out;

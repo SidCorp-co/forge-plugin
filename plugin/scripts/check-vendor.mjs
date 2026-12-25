@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PLUGIN_ROOT } from "../src/tools/plugin-copy.mjs";
+import { VENDORED_TREE, pinOf } from "../src/tree/pin.mjs";
 
 const VENDOR = join(PLUGIN_ROOT, "hooks", "vendor");
 const upstream = process.argv[2] ?? join(PLUGIN_ROOT, "..", "packages", "code-quality");
@@ -63,5 +64,18 @@ for (const name of names) {
       `  vendored at ${pinned}, upstream now ${now || "unknown"}\n` +
       "  Re-vendor it, keeping the header, rather than editing either copy toward the other.\n",
   );
+}
+// cm:why forge-core is another repository, so the gate holds the built core to the digest its build wrote and no further; the rebuild against core's source and core's contract suite are `node tools/vendor-tree.mjs --check`, which needs a forge-core checkout
+const tree = pinOf(readFileSync(VENDORED_TREE, "utf8"));
+if (!tree) {
+  process.stderr.write(`${VENDORED_TREE}: header does not record its forge-core build — vendor it again\n`);
+  process.exit(2);
+}
+if (tree.edited) {
+  drifted += 1;
+  process.stderr.write(`DRIFT: ${VENDORED_TREE} was edited after its build of forge-core ${tree.source}.\n`
+    + "  Vendor it again with `node tools/vendor-tree.mjs --core <forge-core checkout>`, rather than editing it.\n");
+} else {
+  process.stdout.write(`src/tree/vendor/argument-tree.mjs: unedited since its build of forge-core ${tree.source}\n`);
 }
 process.exit(drifted === 0 ? 0 : 1);

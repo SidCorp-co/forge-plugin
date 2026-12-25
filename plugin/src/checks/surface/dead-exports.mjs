@@ -212,7 +212,7 @@ const takenBy = (read, files, loaded) => {
 /** The modules the rule holds: the CLI's source and the hooks, the vendored copy apart, which carries
  *  its own gate as `packages/code-quality/` does. */
 export const exporting = (path) =>
-  /^plugin\/(?:src|hooks)\//u.test(path) && !path.startsWith("plugin/hooks/vendor/");
+  /^plugin\/(?:src|hooks)\//u.test(path) && !path.startsWith("plugin/hooks/vendor/") && !path.startsWith("plugin/src/tree/vendor/");
 
 /** Each export of a module `exporter` accepts that no file takes. `files` maps every path read to its
  *  text; `loaded` is what a loader reads off modules it reaches by a path it computes. */

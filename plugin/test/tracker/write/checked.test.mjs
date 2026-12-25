@@ -102,7 +102,7 @@ test("an aliased or namespaced import of the transport is refused", () => {
 
 const sources = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    (entry.isDirectory() ? sources(join(dir, entry.name)) : [join(dir, entry.name)].filter((one) => one.endsWith(".mjs"))));
+    (entry.isDirectory() ? (entry.name === "vendor" ? [] : sources(join(dir, entry.name))) : [join(dir, entry.name)].filter((one) => one.endsWith(".mjs"))));
 
 const SRC = new URL("../../../src", import.meta.url).pathname;
 
