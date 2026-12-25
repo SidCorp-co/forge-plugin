@@ -198,9 +198,11 @@ const listed = (...paths) =>
     .filter(Boolean);
 
 const read = (rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") });
-/* Every module, since a copy lands wherever a run writes: this read `checks` and `spec` and both quoter copies sat outside them. `vendor/` is another package's, and its `.js` is not this filter's.
+/* Every module, since a copy lands wherever a run writes: this read `checks` and `spec` and both quoter copies sat outside them. `vendor/` is another package's, and its `.js` is not this filter's; `tree/vendor/` is forge-core's build, whose primitives are core's.
    `plugin/vi-natural/` is in because a copy there has a route to a shared home: an import may run from that tree into `plugin/src/`, which is README's Layout section and not this file's to argue. */
-const modules = () => listed("plugin/src", "plugin/hooks", "plugin/vi-natural").filter((one) => one.endsWith(".mjs")).map(read);
+const FOREIGN = "plugin/src/tree/vendor/";
+const modules = () => listed("plugin/src", "plugin/hooks", "plugin/vi-natural")
+  .filter((one) => one.endsWith(".mjs") && !one.startsWith(FOREIGN)).map(read);
 const markdown = () => listed("*.md", "docs", "plugin").filter((one) => one.endsWith(".md")).map(read);
 
 test("no module of the plugin declares a primitive another module is the home of", () => {
