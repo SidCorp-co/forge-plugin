@@ -189,7 +189,7 @@ const refuseProbeWithoutDoor = (blocks, refused, reference) => {
 
 // cm:why the evidence goes up before the door answers, and a file up stays up, so a run the door refuses has to be readable before the first upload rather than in the refusal that follows it (ISS-156)
 /** Which id the door's drafts carry as `run` and the source it was read from, or that they carry none and why. */
-export const runSaid = (reference, run, held) => {
+const runSaid = (reference, run, held) => {
   const lead = `record verdict on ${reference}`;
   if (run) return `${lead} sends run ${stopped(whose({ ...held, id: run }))}`;
   const as = `${lead} sends no run, so the tracker writes each verdict as this credential's own`;
