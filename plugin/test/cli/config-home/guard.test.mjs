@@ -74,7 +74,8 @@ test("a shell whose XDG_CONFIG_HOME disagrees with the tree's own is refused bef
   assert.equal(done.status, 1, done.stdout + done.stderr);
   assert.ok(done.stderr.includes(`XDG_CONFIG_HOME=${asked} names a different home`), done.stderr);
   assert.ok(done.stderr.includes(home), done.stderr);
-  assert.ok(done.stderr.includes(`export XDG_CONFIG_HOME=${home} FORGE_BORROW_FROM=${machine}`), done.stderr);
+  assert.ok(done.stderr.trimEnd().endsWith(`export XDG_CONFIG_HOME=${home}`), done.stderr);
+  assert.ok(!done.stderr.includes(machine), "a shell whose home holds no credential is not handed this machine's");
   assert.ok(!existsSync(join(asked, "forge")), "nothing was written under the home the shell named");
   assert.ok(!existsSync(home), "nor under the tree's");
 });

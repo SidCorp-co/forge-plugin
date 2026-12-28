@@ -10,11 +10,12 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { fail } from "../../refusal.mjs";
-import { BORROW_VAR } from "../machine/borrowed.mjs";
+import { configSourceNamed } from "../config.mjs";
+import { BORROW_VAR, borrowable } from "../machine/borrowed.mjs";
 import { runHomeAt } from "./run-home.mjs";
 
-/** This machine's own config: the file a shell exporting no home reads, which is what a run's brief
- *  borrows from and what a run home that borrows nothing is pointed back at. */
+/** This machine's own config: the file a shell exporting no home reads, and so what a run home that
+ *  borrows nothing is pointed back at. */
 export const developerConfigPath = () => join(homedir(), ".config", "forge", "config.json");
 
 /** The tree's own run home off `here`, the shell's `XDG_CONFIG_HOME` if named, and whether the two
@@ -25,7 +26,22 @@ export const configHomeRow = (here = process.cwd()) => {
   return { tree, asked, conflict: Boolean(tree && asked && resolve(asked) !== resolve(tree)) };
 };
 
-const exportLine = (tree) => `  export XDG_CONFIG_HOME=${tree} ${BORROW_VAR}=${developerConfigPath()}`;
+// cm:why the brief `run.mjs start` printed borrowed the token's source under its own shell, which this caller's environment answers the same way; this machine's own file is another tracker's on a runner box, so naming it sent a run to the wrong one (ISS-175)
+const briefBorrow = (tree) => {
+  const from = configSourceNamed("token");
+  return borrowable(from, join(tree, "forge", "config.json")) ? from : null;
+};
+
+const wayOut = (tree) => {
+  const from = briefBorrow(tree);
+  if (!from) {
+    return "Point the shell at the run's own home. No credential file this shell reads could be borrowed "
+      + `there, so the line names none: add the ${BORROW_VAR} the tree's brief printed.\n`
+      + `  export XDG_CONFIG_HOME=${tree}`;
+  }
+  return "Point the shell at the run's own home, borrowing the credentials this shell reads, read-only, "
+    + `as its brief did:\n  export XDG_CONFIG_HOME=${tree} ${BORROW_VAR}=${from}`;
+};
 
 /** Both paths named, and the export line the tree's brief printed, so the reader retypes nothing.
  *  `refused` is a call stopped on it, which read and wrote no configuration. Null where
@@ -36,8 +52,7 @@ export const configHomeConflict = (here = process.cwd(), refused = false) => {
   return `XDG_CONFIG_HOME=${asked} names a different home than this tree's own run keeps its state `
     + `under, ${tree}. A hook firing here reads the tree's home whatever the shell exports, so this `
     + "call would read and write this run's records in a second place the hooks never see."
-    + `${refused ? " No configuration was read or written." : ""} Point the shell at the run's own home, `
-    + `borrowing this machine's credentials read-only as its brief did:\n${exportLine(tree)}`;
+    + `${refused ? " No configuration was read or written." : ""} ${wayOut(tree)}`;
 };
 
 /** `forge doctor`'s report keeps running on a conflicted home; a write through one, to a store or to

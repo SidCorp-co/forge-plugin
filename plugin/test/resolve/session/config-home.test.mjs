@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 
 import { standsInNoTree, tempRoom } from "../../fixtures.mjs";
 
+import { borrowRoute } from "../../../src/resolve/config.mjs";
 import { RUN_ID, SCRATCH, SCRATCH_AT } from "../../../src/resolve/session/run-id.mjs";
 import {
   configHomeConflict, configHomeRow, configHomeRows, developerConfigPath, settleConfigHome,
@@ -128,13 +129,31 @@ test("a shell naming a different home is refused rather than silently overridden
     assert.match(said, /XDG_CONFIG_HOME=\/tmp\/some-other-home names a different home/u);
     assert.ok(said.includes(home), "names the tree's own path");
     assert.ok(said.includes(`export XDG_CONFIG_HOME=${home}`), "pastes back the tree's own export");
-    assert.ok(said.includes(developerConfigPath()), "and the file a borrow reads from");
     assert.equal(process.env.XDG_CONFIG_HOME, "/tmp/some-other-home", "the shell's own value stands");
     const rows = configHomeRows(tree);
     assert.equal(rows.length, 1, "the conflict is the one row the doctor prints");
     assert.equal(rows[0].level, "note");
     assert.ok(!rows[0].detail.includes("No configuration was read"), "a doctor that keeps running does not claim it read nothing");
     assert.ok(said.includes("No configuration was read or written"), "a refused call does");
+  });
+});
+
+test("the refusal's way out borrows what the tree's brief printed for this shell, and names none it cannot resolve", () => {
+  const { tree, home } = worktree("iss-175-dddd4444");
+  const other = tempRoom("config-home-other-");
+  const runner = join(tempRoom("config-home-runner-"), "forge-cli.json");
+  writeFileSync(runner, "{}\n");
+  withEnv({ XDG_CONFIG_HOME: other, FORGE_BORROW_FROM: runner, HOME: user() }, () => {
+    const printed = borrowRoute(tempRoom("config-home-brief-")).split(" ")[1];
+    assert.equal(printed, `FORGE_BORROW_FROM=${runner}`, "the brief borrows the shell's own source");
+    const said = configHomeConflict(tree);
+    assert.ok(said.includes(`export XDG_CONFIG_HOME=${home} ${printed}`), said);
+    assert.ok(!said.includes(developerConfigPath()), "never this machine's file in its place");
+  });
+  withEnv({ XDG_CONFIG_HOME: other, FORGE_BORROW_FROM: join(other, "missing.json"), HOME: user() }, () => {
+    const said = configHomeConflict(tree);
+    assert.ok(said.endsWith(`export XDG_CONFIG_HOME=${home}`), said);
+    assert.ok(!said.includes("FORGE_BORROW_FROM="), "no guessed borrow where the source does not resolve");
   });
 });
 

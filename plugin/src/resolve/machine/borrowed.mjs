@@ -72,25 +72,35 @@ const sameFile = (one, other) => {
 
 /* Refused rather than read as no credential: a borrow that answered nothing sent a run to the
    no-endpoint refusal, which names the run home's file and not the reference that failed. */
-const readBorrowed = (path, own) => {
+const borrowRead = (path, own) => {
   const said = `${BORROW_VAR}=${path}`;
-  if (!isAbsolute(path)) fail(`${said} is not an absolute path, so which file it names turns on where this call stands. Nothing was read: ${UNSET}.`);
+  if (!isAbsolute(path)) return { refused: `${said} is not an absolute path, so which file it names turns on where this call stands. Nothing was read: ${UNSET}.` };
   if (sameFile(path, own)) {
-    fail(`${said} names ${own}, the config this home already reads, so there is nothing to borrow. `
-      + `A run borrows into a home of its own: point XDG_CONFIG_HOME at a directory under the run's scratch, or ${UNSET}.`);
+    return { refused: `${said} names ${own}, the config this home already reads, so there is nothing to borrow. `
+      + `A run borrows into a home of its own: point XDG_CONFIG_HOME at a directory under the run's scratch, or ${UNSET}.` };
   }
   let values;
   try {
     values = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    fail(`${said} names a file that does not read as a config (${error.code ?? error.message}), so no borrowed key `
-      + `resolves. Nothing was read: ${UNSET}.`);
+    return { refused: `${said} names a file that does not read as a config (${error.code ?? error.message}), so no borrowed key `
+      + `resolves. Nothing was read: ${UNSET}.` };
   }
   if (!values || typeof values !== "object" || Array.isArray(values)) {
-    fail(`${said} names a file holding no JSON object, so no borrowed key resolves. Nothing was read: ${UNSET}.`);
+    return { refused: `${said} names a file holding no JSON object, so no borrowed key resolves. Nothing was read: ${UNSET}.` };
   }
-  return values;
+  return { values };
 };
+
+const readBorrowed = (path, own) => {
+  const read = borrowRead(path, own);
+  if (read.refused) fail(read.refused);
+  return read.values;
+};
+
+/** Whether a home whose own config is `own` could borrow `path`, judged without ending the call on the
+ *  refusal a borrow there would raise. */
+export const borrowable = (path, own) => !borrowRead(path, own).refused;
 
 /** The file this home borrows from and what it holds now, read at every call so a value is the one it
  *  holds at the moment of use; null where the home borrows nothing. */

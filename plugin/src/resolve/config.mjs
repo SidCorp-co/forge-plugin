@@ -59,8 +59,15 @@ export const userConfig = () => {
 
 /** The file a key was read from, which is what a report prints after its arrow (BR-08). */
 export const configSource = (key) => {
-  const borrow = borrowing(configPath());
-  return borrow && isBorrowed(key) ? borrow.path : configPath();
+  borrowing(configPath());
+  return configSourceNamed(key);
+};
+
+/** The file `configSource` names, chosen as it chooses and never read, for a caller that may not end
+ *  on the refusal a bad borrow raises and judges the file itself. */
+export const configSourceNamed = (key) => {
+  const borrow = process.env[BORROW_VAR] || null;
+  return borrow && isBorrowed(key) ? borrow : configPath();
 };
 
 /** The line a probe borrows under: a home inside the run's scratch, and this machine's config named
