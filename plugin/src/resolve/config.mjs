@@ -66,7 +66,7 @@ export const configSource = (key) => {
 /** The file `configSource` names, chosen as it chooses and never read, for a caller that may not end
  *  on the refusal a bad borrow raises and judges the file itself. */
 export const configSourceNamed = (key) => {
-  const borrow = process.env[BORROW_VAR] || null;
+  const borrow = process.env.FORGE_BORROW_FROM || null;
   return borrow && isBorrowed(key) ? borrow : configPath();
 };
 
