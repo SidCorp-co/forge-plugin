@@ -471,7 +471,7 @@ const shapedPrepared = async (argv, { kind, reference, issue, page, planned }) =
     } else checked(kind, got);
     landedChecked(kind, got, body);
     judgedTreeChecked(kind, got);
-    const bad = got.evidence?.length ? evidenceProblem(got.evidence, names) : null;
+    const bad = got.evidence?.length ? evidenceProblem(got.evidence, names, onIssue) : null;
     if (bad) refuse(bad);
   }
   if (lacking.size) lackingRefused(kind, lacking);

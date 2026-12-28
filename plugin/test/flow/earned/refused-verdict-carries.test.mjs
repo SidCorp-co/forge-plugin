@@ -68,6 +68,13 @@ test("a block refused for missing evidence is told what the issue carries, never
   assert.doesNotMatch(run.stderr, /routes-before\.txt/u,
     "a name this call only planned to upload is not reported as carried");
 
+  const ghost = await ask("record", "verdict", "ISS-1935", "--commit", COMMIT,
+    "--criterion", "1", "--verdict", "pass", "--evidence", path, "--evidence", "ghost.txt",
+    "--criterion", "2", "--verdict", "pass", "--evidence", COMMIT);
+  assert.equal(ghost.status, 1, ghost.stdout);
+  assert.match(ghost.stderr, /Evidence `ghost\.txt` is no attachment/u, ghost.stderr);
+  assert.doesNotMatch(ghost.stderr, /Attached:.*routes-before\.txt/u, "ISS-174: a refused write lists no upload it never made");
+
   /* The refusal's own advice — cite an attachment by name — is one the issue can actually answer,
      so citing the one real name on it (the commit, which a bare citation always satisfies) goes
      through where citing the ghost never could. */

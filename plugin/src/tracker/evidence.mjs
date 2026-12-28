@@ -196,13 +196,14 @@ const missingFile = (ref) => {
 };
 
 /** The first value that is none of the three, or null; the caller is the one that refuses. */
-export const evidenceProblem = (refs, names) => {
+// cm:guard `Attached:` never lists a pending upload: the refusal is the proof it never went up (ISS-174)
+export const evidenceProblem = (refs, names, attached = names) => {
   const bad = refs.find((ref) => !evidenceHeld(ref, names));
   if (bad === undefined) return null;
   if (pathShaped(bad) && !localFile(bad)) return missingFile(bad);
   return `Evidence \`${bad}\` is no attachment on this issue, no URL and no commit. `
     + "Attach it first (forge attach issue <ref> <file>), or cite a URL or a commit."
-    + (names.length ? `\n  Attached: ${names.join(", ")}` : "");
+    + (attached.length ? `\n  Attached: ${attached.join(", ")}` : "");
 };
 
 /** What a command sent before it stopped. There is no delete for an upload, so the way out is to

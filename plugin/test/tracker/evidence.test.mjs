@@ -35,6 +35,13 @@ test("an empty value is a problem like any value that is none of the three, wher
   assert.equal(evidenceProblem(["c8c3550", "a.md"], ["a.md"]), null);
 });
 
+test("a refusal lists what the issue carries, never the upload this call would have made", () => {
+  const said = evidenceProblem(["a.txt", "b.txt"], ["r.md", "a.txt"], ["r.md"]) ?? "";
+  assert.match(said, /^Evidence `b\.txt` is no attachment/u);
+  assert.match(said, /\n {2}Attached: r\.md$/u);
+  assert.doesNotMatch(evidenceProblem(["a.txt", "b.txt"], ["a.txt"], []) ?? "", /Attached:/u);
+});
+
 /* A mistyped path was sent to `forge attach`, which then failed on the same missing file (ISS-2506). */
 test("a path naming no file is refused as a missing file, with the directory to read the name off", () => {
   const asked = join(DIR, "iss65-evidenc.md");
