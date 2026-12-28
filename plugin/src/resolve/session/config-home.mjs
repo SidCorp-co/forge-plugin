@@ -26,7 +26,7 @@ export const configHomeRow = (here = process.cwd()) => {
   return { tree, asked, conflict: Boolean(tree && asked && resolve(asked) !== resolve(tree)) };
 };
 
-// cm:why the brief `run.mjs start` printed borrowed the token's source under its own shell, which this caller's environment answers the same way; this machine's own file is another tracker's on a runner box, so naming it sent a run to the wrong one (ISS-175)
+// cm:why borrow what the start's brief named under this shell; this machine's own file may be another tracker's (ISS-175)
 const briefBorrow = (tree) => {
   const from = configSourceNamed("token");
   return borrowable(from, join(tree, "forge", "config.json")) ? from : null;
