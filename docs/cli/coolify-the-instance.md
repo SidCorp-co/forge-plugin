@@ -87,3 +87,12 @@ the answer to a question about a secret would come back empty rather than wrong.
 That striking happens to the parts and never to the finished line. A value holding a quote or a
 newline is re-escaped on its way into a rendered line, and a replacement made afterwards is looking
 for something that is no longer there — which would leave exactly the secrets that most need it.
+
+**A compose application's `app get` answers each service, and says which halves Coolify does not
+serve** (ISS-176). Coolify answers such an application's status as one `<state>:<health>` and has
+no route for a service's own container, so a service's state and health are printed as not served
+rather than left out or inferred from the whole. What each service declares is read from the
+compose: `docker_compose_raw` where the API serves it, which it does only to a token that may read
+secrets, and otherwise the copy committed on the branch the application builds, in a checkout whose
+remote is that repository, never the working tree. A status reading `:unknown` is answered with the
+services that declare no healthcheck, the one cause the compose can show.

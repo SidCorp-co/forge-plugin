@@ -14,6 +14,7 @@ import { ask, session, struck } from "./client.mjs";
 import { active, applicationIds, check, environmentIds, filterList, label, makeScope } from "./scope.mjs";
 import { hiddenNames, normalize, redact, rendered, secretsIn, striking, summarize } from "./shape.mjs";
 import { readArgs } from "./args.mjs";
+import { composeLines, composeReading } from "./compose/reading.mjs";
 import {
   BOTH_KIND, GROUP_KIND, HELD_BACK_KIND, INSTANCE_NAMES, INSTANCE_ROWS, INSTANCE_SCOPE, ROUTELESS_KIND, SERVED_KIND,
   TAKEN_HERE, TO_TRACKER, consentRefusal, onTracker, summaryLines, trackerName, trackerRouteLines,
@@ -125,18 +126,21 @@ const refuseLooseSelectors = (entry, values) => {
    how that would otherwise reach a transcript — and from a transcript a review or a comment. */
 const say = (token, text, stream = console.log) => stream(struck(text, token));
 
-const emit = (answer, { group, dropped, unplaced, held, token, secrets }) => {
+const emit = (answer, { group, dropped, unplaced, held, token, secrets, compose = null }) => {
   if (answer === null) return;
   /* An answer can quote the request back, so what the caller wrote is struck out of it beside our
      own credential, and by the same walk: a value re-escaped into a rendered line is past striking
      once the line exists. The structural rule still runs first, being what hides what we never sent. */
   const data = striking(held.reveal ? normalize(answer) : redact(normalize(answer)), [token, ...secrets]);
   const asTable = held.table || (process.stdout.isTTY && !held.json);
-  const shown = held.full ? data : summarize(data, group);
-  const hidden = held.full ? [] : hiddenNames(data, shown);
+  const summary = held.full ? data : summarize(data, group);
+  const hidden = held.full ? [] : hiddenNames(data, summary);
+  const reading = compose && striking(compose, [token, ...secrets]);
+  const shown = reading && !asTable ? { ...summary, compose: reading } : summary;
   /* Struck at the leaves just above, which is the strike that holds: a table cell cut at its width
      can carry part of a token that a pass over the finished line no longer matches. */
   console.log(rendered(shown, asTable));
+  if (reading && asTable) say(token, composeLines(reading));
   if (hidden.length) {
     say(token, `${hidden.length} field(s) hidden by the summary — --full for: ${hidden.join(", ")}`, console.error);
   }
@@ -164,7 +168,9 @@ const routed = async (argv) => {
   }
   const answer = await ask(held, found.entry.method, path, { query, body, secrets, cache: found.entry.method === "GET" });
   const cut = await filterList(scope, found.entry.returns, answer, { mustFilter: pinOnly(found.entry) });
-  emit(cut.kept, { group: found.group, dropped: cut.dropped, unplaced: cut.unplaced, held: switches, token: target.token, secrets });
+  const compose = found.name === "app get" ? composeReading(answer) : null;
+  emit(cut.kept, { group: found.group, dropped: cut.dropped, unplaced: cut.unplaced, held: switches, token: target.token,
+    secrets, compose });
 };
 
 const BUILTIN = { login: saveTarget, accounts: showTarget, whoami, pin };
