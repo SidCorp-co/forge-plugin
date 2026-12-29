@@ -10,6 +10,7 @@ import { configDir, configPath, configSource, once, readJson, userConfig } from 
 import { BORROW_VAR, borrowing, valueAt } from "./machine/borrowed.mjs";
 import { MACHINE_RETIRED } from "./machine/retired.mjs";
 import { ENUM_KEYS, pathOf, valuesOf } from "./project/enum-keys.mjs";
+import { boundProject } from "./project/bound.mjs";
 import { fail } from "../refusal.mjs";
 
 export { Refusal, embeddedRun, fail, keepBody, keepOnFailure, leadOnFailure, refusing } from "../refusal.mjs";
@@ -210,7 +211,18 @@ export const settings = () => {
   return { url: url.value, token: bearer };
 };
 
-export const projectScope = once(() => sourced(fromProject(), forgeJson().parsed?.slug));
+const bindingHere = once(() => {
+  const here = standing();
+  return here === null ? null : boundProject([here.repository, here.tree]);
+});
+
+// cm:why a runner pane's home may hold no record of the project its checkout is bound to; the binding forge-runner wrote names it, so no machine-config write is owed to read it (ISS-176). The record still outranks it, and `.forge.json` stays unread (ISS-1403)
+export const projectScope = once(() => {
+  const own = forgeJson().parsed?.slug;
+  if (own) return sourced(fromProject(), own);
+  const bound = bindingHere();
+  return bound?.slug ? sourced(bound.from, bound.slug) : sourced(null, null);
+});
 
 /** The project's configuration a NAMED directory resolves to, whole, for a verb reading one checkout while standing in another: the same derivation, off that path rather than this process's, and null where that path is in no checkout. Whole rather than one key, since a reader of a second key would otherwise derive it again and could disagree with this one about which file is the project's. */
 export const projectFileAt = (directory) => {
@@ -307,6 +319,14 @@ export const slugRouteHere = () => {
   return adoptableHere() ? ADOPT_ROUTE : SET_SLUG_ROUTE;
 };
 
+const unboundSaid = () => {
+  const bound = bindingHere();
+  if (!bound) return "";
+  const repository = standing().repository;
+  return `\nNo forge-runner binding names this checkout either: a \`[bindings.<slug>]\` table in ${bound.from}\n`
+    + `with \`repo_path = "${repository}"\` would carry its project.`;
+};
+
 /** Which command puts a slug where this call would read one. A checkout standing on a `.forge.json`
  *  is given the command that takes the whole of it over rather than the one that writes this key:
  *  every other key of that file answers nothing here too, so one call settles all of them. */
@@ -325,7 +345,7 @@ const noProjectHere = () => {
   if (adoptableHere()) {
     return `This call is project-scoped and no project slug is set. ${held} is this checkout's own\n`
       + `and is read by nothing: a project's configuration is this machine's record of it, at\n${path}.\n`
-      + `Take that file's contents over: \`${ADOPT_ROUTE}\``;
+      + `Take that file's contents over: \`${ADOPT_ROUTE}\`${unboundSaid()}`;
   }
   return "This call is project-scoped and no project slug is set. Run\n"
     + `\`${slugRouteHere()}\`, which writes it to this machine's record of this\n`
@@ -333,7 +353,7 @@ const noProjectHere = () => {
     + `— not the environment, and not a \`.mcp.json\` header.${held
       ? `\n${held} is this checkout's own and is read by nothing; this machine holds a record of this\n`
         + "project already, so it is not adopted over."
-      : ""}`;
+      : ""}${unboundSaid()}`;
 };
 
 // cm:why a refusal advising --project to a call shape that refuses the flag sends the agent that follows it into a second refusal (ISS-119)

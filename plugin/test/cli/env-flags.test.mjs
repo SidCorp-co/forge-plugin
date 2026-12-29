@@ -14,7 +14,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
    where no configuration file exists, the route `forge google` names for it (ISS-2460). A run home's
    borrow names the file its credentials are read from and never a value (ISS-2612). Which copy a
    typed command reaches is the session's own root, the file its start tells it in, and PATH (FB-430). The tmux pane a lease
-   names its session by (ISS-81). */
+   names its session by (ISS-81). Where forge-runner keeps the binding that names a pane's project
+   is where config lives, the runner's own (ISS-176). */
 const ALLOWED = new Set([
   "AI_AGENT",
   "CLAUDE_PID",
@@ -35,6 +36,7 @@ const ALLOWED = new Set([
   "FORGE_GOOGLE_ACCESS_TOKEN",
   "FORGE_JOB",
   "FORGE_RUN",
+  "FORGE_RUNNER_CONFIG_DIR",
   "FORGE_SESSION_ID",
   "FORGE_STOP_DISABLE",
 ]);
