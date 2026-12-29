@@ -174,6 +174,19 @@ outside what the criterion states — a preference about a layout no harm was de
 pre-existing fault the criterion does not speak to: those are real, neither is this issue's, and they
 go on the backlog as their own rows.
 
+## Read your writes back before you report
+
+**Your report names only what the record holds.** Before you write it, read back what your run wrote,
+in one call: `forge-runner api projects/<id>/runs/standing/<your run id>` answers `writes`, every
+verdict your run recorded (`id`, `issue`, `criterion`, `verdict`) and every attachment its verdicts
+cite or that was uploaded on its issues while it ran (`id`, `name`, `url`, `cited`). A verdict is your
+run's when its write named your run, which `FORGE_SESSION_ID` does. Report each verdict and attachment
+by the id that read returned, and only those: a verdict id or file the read did not return was not
+written, so write it now or report it missing. Say a scratch folder is removed only after you listed
+it gone. Your dispatcher closes your run with your report as its reason, and core flags each verdict
+id it names that the record lacks on the run (`reportUnheld`): a report that names one is read as
+wrong before anyone reads further.
+
 ## What you do not do
 
 You do not edit the criteria you are judging, and you do not fix what you find. Judging and building

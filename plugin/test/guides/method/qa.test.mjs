@@ -89,3 +89,20 @@ test("the judge writes each verdict as it is judged, and a restart judges only t
       `criterion 2: ${flow} names no reading a restarted judge sees the coverage in`);
   }
 });
+
+/* gwork ISS-611's judge reported two verdict ids and five evidence files the record never held, and a
+   scratch folder removed that still stood (ISS-2351, FB-1742): the method reads each write back by id
+   before the report names it. */
+test("the judge reads each verdict and attachment back by id before it reports, and reports what the read returned", () => {
+  for (const flow of [DEFAULT, SCREEN]) {
+    const held = judging(flow);
+    assert.match(held, /read back what your run wrote, in one call: `forge-runner api projects\/<id>\/runs\/standing\/<your run id>`/u,
+      `criterion 1: ${flow} names no read of the run's own writes`);
+    assert.match(held, /Report each verdict and attachment by the id that read returned, and only those/u,
+      `criterion 1: ${flow} lets a report name what the read did not return`);
+    assert.match(held, /a verdict id or file the read did not return was not written/u,
+      `criterion 1: ${flow} reads an unwritten verdict as written`);
+    assert.match(held, /flags each verdict id it names that the record lacks/u,
+      `criterion 3: ${flow} does not say the close flags an unheld verdict id`);
+  }
+});
