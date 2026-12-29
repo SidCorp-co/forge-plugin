@@ -9,8 +9,8 @@ import { write } from "../../tracker/rest.mjs";
 import { IN_FLIGHT, finishLines, verifiedLine } from "./reads.mjs";
 import { answeredOr, reasonSaid } from "./refused.mjs";
 
-export const START_USAGE = "Usage: forge release-batch start <ISS-nn>... [--version V] [--name N] [--summary S] "
-  + "[--promotion <request>] [--change-request <n>]...";
+export const START_USAGE = "Usage: forge release-batch start <ISS-nn>... [--version V | --bump patch|minor] [--name N] "
+  + "[--summary S] [--promotion <request>] [--change-request <n>]...";
 export const FINISH_USAGE = 'Usage: forge release-batch finish <runId> [--commit <sha>] [--site <name>=<serves>]... [--note "<the run\'s account>"]';
 export const RECORD_USAGE = 'Usage: forge release-batch record <ISS-nn>... --commit <sha> --account "<text>" '
   + "[--provider-ref <ref>] [--site <name>=<serves>]...";
@@ -60,7 +60,7 @@ const requestNumber = (flag, value) => {
 // cm:why every field the cut body takes is a flag, so an owner-named version or a promotion cut needs no REST detour (ISS-73)
 const cutFields = (given, requests) => {
   const fields = {};
-  for (const flag of ["version", "name", "summary"]) {
+  for (const flag of ["version", "bump", "name", "summary"]) {
     const value = filledOr("start", START_USAGE, given, flag);
     if (value !== undefined) fields[flag] = value;
   }
@@ -101,9 +101,19 @@ export const start = async (argv) => {
     { data: { issueIds: [...byId.keys()], ...fields } }, undefined, true));
   console.log(`runId      ${opened.runId}`);
   console.log(`version    ${opened.version ?? "unread"}`);
+  if (opened.versionChoice) console.log(`chose      ${opened.versionChoice.step}: ${opened.versionChoice.why}`);
   console.log(`roster     ${(opened.issueIds ?? []).map((id) => keyOf(byId, id)).join(", ") || "none"}`);
   if (opened.ownerDeadlineAt) console.log(`owner by   ${opened.ownerDeadlineAt}`);
+  workedLines(opened);
   console.log(`Finish it once the deploy is serving: forge release-batch finish ${opened.runId} --commit <sha>`);
+};
+
+// cm:why a cut from inside the release working its roster queues no second job, and the answer names what works it (forge ISS-2352)
+const workedLines = (opened) => {
+  if (opened.alreadyWorking) console.log("already    this roster's release is already at work, so nothing was cut");
+  const by = opened.workedBy;
+  if (by?.kind === "run") console.log(`worked by  run ${by.runId}: no release job was queued; that run carries the batch`);
+  if (by?.kind === "job") console.log(`worked by  release job ${by.jobId}, on this run`);
 };
 
 export const finish = async ([runId, ...rest]) => {

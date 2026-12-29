@@ -101,6 +101,12 @@ the last release, or misshapen is refused by its code, and the verb keeps no cop
 only check made here is that a request number is a whole number, since a body the tracker cannot parse
 would be refused without naming the flag.
 
+`--bump patch|minor` is sent the same way (forge ISS-2352): the tracker steps by it, or with neither
+flag reads the step off the roster, and the verb prints the step it took and why (`chose`), so a run
+reads a patch it did not mean before anything is tagged. A cut called from the run already releasing
+its roster queues no second job; the verb prints what works the batch (`worked by`), or that the
+release was already at work and nothing was cut.
+
 ## `finish` and `record` name every site
 
 A production of two or more sites (core ISS-1077) is refused a finish or a record that does not

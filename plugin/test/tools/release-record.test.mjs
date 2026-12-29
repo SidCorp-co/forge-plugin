@@ -212,6 +212,23 @@ test("13c. start refuses a request number that is not whole, and a flag the cut 
   }
 });
 
+test("13d. start forwards --bump, prints the step the cut chose and why, and names the run that works a batch queued no job (forge ISS-2352)", async () => {
+  state.release.create = { runId: RUN_ID, jobId: null, issueIds: [ONE], gateStatus: "awaiting_release", version: "0.120.5",
+    versionChoice: { step: "patch", why: "every issue in the roster is a fix: ISS-1 (bug)" },
+    workedBy: { kind: "run", runId: "ffffffff-0000-4000-8000-00000000000f", sessionId: "s" }, ownerDeadlineAt: null };
+  const run = await ran("start", "ISS-1", "--bump", "patch");
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.released[0].args.data, { issueIds: [ONE], bump: "patch" });
+  assert.match(run.stdout, /^version\s+0\.120\.5$/mu);
+  assert.match(run.stdout, /^chose\s+patch: every issue in the roster is a fix: ISS-1 \(bug\)$/mu);
+  assert.match(run.stdout, /^worked by\s+run ffffffff-0000-4000-8000-00000000000f: no release job was queued; that run carries the batch$/mu);
+
+  state.release.create = { ...state.release.create, alreadyWorking: true };
+  const again = await ran("start", "ISS-1");
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /^already\s+this roster's release is already at work, so nothing was cut$/mu);
+});
+
 test("14. finish sends the commit to that run's finish route and prints the state the tracker answered", async () => {
   state.release.finish = { runId: RUN_ID, finish: { state: "verifying", commit: SHA } };
   const run = await ran("finish", RUN_ID, "--commit", SHA);
