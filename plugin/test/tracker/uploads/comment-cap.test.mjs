@@ -11,7 +11,7 @@ import { ranAsync, tempHome, tempRoom, wireAt } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("comment-cap").path;
-const { bodyCap } = await import("../../../src/tracker/comment-cap.mjs");
+const { bodyCap } = await import("../../../src/tracker/caps/comment-cap.mjs");
 const { commentBodyRefusal, lengthOf } = await import("../../../src/tracker/field-write.mjs");
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;

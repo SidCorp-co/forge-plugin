@@ -5,6 +5,7 @@
    core would turn back — core's clip and probe rules mirrored by their own refusal codes.
    docs/cli/record.md. ISS-7. */
 import { refuse } from "../../../refusal.mjs";
+import { reasonClause } from "../../../tracker/caps/reason-cap.mjs";
 import { PROBE_TAKES, SHORT, VISUAL, criterionNumber } from "../../machine.mjs";
 import { draftRuntimeOf } from "../../machine/identity.mjs";
 import { render } from "../page.mjs";
@@ -157,6 +158,8 @@ const faultsOf = (blocks, classes, parsed, owesRuntime) => {
       out.push(`criterion ${number} is observable on the running build and a \`${verdict}\` on it rests on `
         + "a kept probe; none was sent (--probe) and none is kept on it (VERDICT_PROBE_REQUIRED)");
     }
+    const long = reasonClause("forge_issues.verdicts", got.why);
+    if (long) out.push(`criterion ${number}'s ${long}`);
     const marked = visualFlags(got);
     if (marked.length && verdict !== "pass") {
       out.push(`criterion ${number} is a \`${verdict}\` and marks ${marked.map((one) => `--${one}`).join(", ")}, `

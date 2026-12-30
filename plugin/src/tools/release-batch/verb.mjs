@@ -13,6 +13,7 @@ import { flags, helpAskedOf, wantsHelp } from "../../resolve/flags.mjs";
 import { typed } from "../../hooks/shell-spans.mjs";
 import { didYouMean } from "../../suggest.mjs";
 import { scoped, write } from "../../tracker/rest.mjs";
+import { reasonRefusal } from "../../tracker/caps/reason-cap.mjs";
 import { usageOf } from "../../resolve/visibility.mjs";
 import { sharedNow } from "../../wire/shared-clock.mjs";
 import { READINESS_USAGE, RECORDED_USAGE, ROSTER_USAGE, finishLines, readiness, recorded, roster } from "./reads.mjs";
@@ -150,6 +151,8 @@ const clear = async ([runId, ...rest]) => {
     fail("release-batch clear: --reason is owed, and nothing was sent. Say why this batch is being "
       + `cleared:\n  forge release-batch clear ${runId} --reason "<text>"${force ? " --force" : ""}`);
   }
+  const long = reasonRefusal("forge_release_batch.abort", reason, "--reason");
+  if (long) fail(`release-batch clear: ${long}`);
   const { boundsSkipped } = await rereadOrRefuse(runId, rerun, force);
   const skipNote = "the tracker's state read for this run names no bounds reading, so none was checked";
   const result = await write("forge_release_batch.abort", {

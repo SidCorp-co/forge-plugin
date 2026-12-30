@@ -18,6 +18,7 @@ import { DATA_FENCE_PATTERN } from "../markdown.mjs";
 import { nearestOutside } from "../suggest.mjs";
 import { DECLARES, ROUTES, answersOf, declaredFor, keyOf, rowFor } from "./routes.mjs";
 import { RETIRED_STATUS } from "./declared/declares.mjs";
+import { reasonsOver } from "./caps/reason-cap.mjs";
 import { droppedRefusal, noRouteRefusal, undeclaredIn } from "./declared/no-route.mjs";
 import { gitMarkForm } from "../flow/record/judged/merged-clauses.mjs";
 import { PLUGIN_ROOT } from "../tools/plugin-copy.mjs";
@@ -579,6 +580,9 @@ export const write = async (name, args, onSent, soft = false, { stored = null, r
     announced.add(said);
   }
   const data = own && args.data ? translated(args.data, { onDown: whenDown }) : args.data ?? null;
+  /* Every reason a route sends, whichever verb built it, measured as that route counts it. */
+  const long = reasonsOver(keyOf(name, args), data, args.data);
+  if (long) return refusing(soft)(long);
   onSent?.(data);
   return scoped(name, data ? { ...args, data } : args, soft);
 };

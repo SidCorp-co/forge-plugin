@@ -57,7 +57,7 @@ test("what the route's schema refuses is refused before any call, naming the fla
     [["--base", BASE, "--head", HEAD, "--criterion", "2", "--result", "pass", "--reason", "r"], /criterion 2 cites what it was judged from/u],
     [["--base", BASE, "--head", HEAD, "--line", "Not A Slug:1", "--result", "pass", "--note", "n"], /--line takes <pattern>:<n>/u],
     [["--base", BASE, "--head", HEAD, "--result", "pass", ...one], /--result belongs to the --criterion or --line before it/u],
-    [["--base", BASE, "--head", HEAD, ...one.slice(0, 5), "x".repeat(401), ...one.slice(6)], /401 code points and core takes 400/u],
+    [["--base", BASE, "--head", HEAD, ...one.slice(0, 5), "x".repeat(401), ...one.slice(6)], /--reason is 401 characters and core takes 400, .* cut 1\./u],
   ]) {
     const run = await review(...argv);
     assert.equal(run.status, 1, `${argv.join(" ")}: ${run.stdout}`);
