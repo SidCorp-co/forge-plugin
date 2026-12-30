@@ -206,7 +206,7 @@ test("a user-facing outcome owes a person's look, and --owed says so first", () 
   assert.equal(personLooks({ look: null, screen: "yes" }), "a screen change");
   assert.equal(personLooks({ look: "no", screen: "no" }), null, "and a plan declaring neither owes nobody");
   const ahead = lookAhead(view({ ...shipped, status: "in_progress:test" }, []), "ISS-3");
-  assert.match(ahead, /^Ahead: awaiting_release owes a person's look, because the plan declares a user-facing outcome/u);
+  assert.match(ahead, /^Ahead: the release that moves this issue to awaiting_release owes a person's look first, because the plan declares a user-facing outcome/u);
   assert.match(ahead, /--park code-review/u,
     "the kind a change with no screen is asked for, which is the one it can answer (ISS-1694)");
   assert.equal(lookAhead(view({ ...shipped, plan: PLAN }, []), "ISS-3"), null, "a plan declaring neither says nothing ahead");
@@ -236,7 +236,7 @@ test("the project's release policy decides whether a user-facing outcome parks",
   assert.deepEqual(seen(policy("promote", false, { liveBranch: "live" })), [], "and where the promotion is itself the act a person takes");
   assert.deepEqual(seen(policy("none", false)), [], "and where the project declares no release step at all");
   const ahead = (release) => lookAhead(viewFrom("the-uuid", { ...shipped, status: "in_progress:test" }, [], null, release), "ISS-3");
-  assert.match(ahead(policy("publish", false)), /^Ahead: awaiting_release owes a person's look/u);
+  assert.match(ahead(policy("publish", false)), /^Ahead: the release that moves this issue to awaiting_release owes a person's look/u);
   assert.equal(ahead(policy("publish", true)), null, "and the warning three statuses earlier reads the same answer");
 });
 
@@ -515,7 +515,7 @@ test("the project's config is asked once the plan declares a person, and never b
   assert.match(early.stdout, /in_progress:plan is next and the record earns it/u, "a plan declaring neither owes no person");
   assert.equal(asked(), quiet, "and a status with no release ahead of it pays no round to hear what the project would have said");
   const nobody = await owed("ISS-94");
-  assert.match(nobody.stdout, /awaiting_release is next and the record earns it/u,
+  assert.match(nobody.stdout, /awaiting_release is next, and only a release moves it there: the record is whole for it/u,
     "a plan declaring neither parks for nobody, as it did before the answer was read");
   assert.ok(asked() > quiet, "and the answer is read anyway, awaiting_release being the status it would enter");
   const parked = await owed("ISS-93");
@@ -523,15 +523,17 @@ test("the project's config is asked once the plan declares a person, and never b
     "one branch and no automatic production deploy is the park as it always was");
   state.config = { ...state.config, pipelineConfig: { autoProdDeploy: true } };
   const ships = await owed("ISS-93");
-  assert.match(ships.stdout, /awaiting_release is next and the record earns it/u,
-    "and the same record earns it where the project releases production itself");
+  assert.match(ships.stdout, /awaiting_release is next, and only a release moves it there: the record is whole for it/u,
+    "and the same record is whole for it where the project releases production itself");
 });
 
 /* The verb, not the check: what a run typing the advance actually gets back (ISS-393). The config
    is left deploying its own production by the test above, which is the population this is about. */
-test("a project that deploys on its own is refused the rung where the verification is not of what landed", async () => {
+test("a project that deploys on its own reads, at the rung below the release, a verification not of what landed", async () => {
   const run = await ranAsync(FORGE, ["advance", "ISS-96"], ENV);
   assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /only a release moves an issue to `awaiting_release`: core refuses the move by hand AWAITING_RELEASE_BY_RELEASE_ONLY, so nothing was sent/u,
+    "the move itself is the release's, refused before anything is sent");
   assert.match(run.stdout, /eee109e is running and the merged mark says this change landed at 08ca795/u);
   assert.match(run.stdout, /build log and never/u);
   assert.match(run.stdout, /forge record verification ISS-96 .*--contains 08ca795/u);

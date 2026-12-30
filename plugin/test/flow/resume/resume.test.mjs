@@ -338,7 +338,7 @@ test("the brief carries the finding, the triage and the reopen count", () => {
   assert.equal(brief().ahead, null, "and a plan declaring no person's look says nothing ahead");
   const looking = brief({ plan: "Screen change: no.\nSchema coupling: no.\nUser-facing outcome: yes." },
     [], { ...RELEASES_ITSELF, autoProd: false });
-  assert.match(looking.ahead, /^Ahead: awaiting_release owes a person's look/u);
+  assert.match(looking.ahead, /^Ahead: the release that moves this issue to awaiting_release owes a person's look/u);
 });
 
 test("the worklog and the lease's line are read out of the field, and never from the repository", () => {

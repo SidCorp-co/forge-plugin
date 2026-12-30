@@ -502,12 +502,12 @@ test("no flag puts the project's answer on a record", () => {
 
 /* Five of one day's runs left their issues at the release rung and a person closed them by hand, so what
    a run reads at the end of one says the close is owed rather than leaving it to be noticed. */
-test("the report says the close is owed on an issue a run has released", async () => {
+test("the report says the close is owed on an issue a release has moved", async () => {
   project.config = { baseBranch: "master", releaseModel: "publish", pipelineConfig: { autoProdDeploy: true } };
   const run = await ranAsync(FORGE, ["resume", "ISS-4", "--report"], project.env ?? ENV);
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /^Every criterion has a verdict\.$/mu, "the criteria are judged");
-  assert.match(run.stdout, /^Owed: the close\. A run ends at closed, not at awaiting_release, and the close is the holder's once the criteria are met in scope/mu, run.stdout);
+  assert.match(run.stdout, /^Owed: the close\. A release moved this issue to awaiting_release, and the close is that release's or, met in scope, the holder's/mu, run.stdout);
   assert.match(run.stdout, /^ {2}forge advance ISS-4 /mu, "with the advance that makes it");
   assert.doesNotMatch(run.stdout, /release-batch record ISS-4|The release is still/u, "and a release owing nobody is not named");
   assert.match(run.stdout, /^Plan {2}\(typed\)$/mu, "the plan is on the report, as every other payload is");
@@ -543,13 +543,12 @@ test("a record write ends with the line advance --owed would print, and never fa
   const owing = await ranAsync(FORGE, ["record", "gap", "ISS-3", "--none", "the method answered"], ENV);
   assert.equal(owing.status, 0, owing.stderr);
   assert.doesNotMatch(owing.stdout, /is next and the record/u, "on stderr, because stdout is the record itself");
-  /* The write counts itself: the page this one read carries no verification, and the comment it posted is what earns the status — a trailer that re-read the page would report it as owed. That verification completes what `awaiting_release` cites, so the same call moves the status and the trailer reads where it left the issue rather than where it found it (ISS-1103). */
+  /* The write counts itself: the page this one read carries no verification, and the comment it posted is what completes the rung — a trailer that re-read the page would report it as owed. That verification completes what `awaiting_release` cites, and that move is a release's alone, so the call sends none and the trailer says the record is whole for the release (ISS-1103, REQ-137 BC-2). */
+  const before = project.calls.length;
   const earned = await verify();
   assert.equal(earned.status, 0, earned.stderr);
-  assert.match(earned.stderr, /^ISS-3 {2}in_progress:release -> awaiting_release$/mu, "the move is reported, never silent");
-  assert.doesNotMatch(earned.stdout, /in_progress:release -> awaiting_release/u, "on stderr, stdout being the record");
-  assert.match(earned.stderr, /^ISS-3 is awaiting_release; closed is next and the record earns it\. `forge advance ISS-3` moves it\.$/mu,
-    "the line advance --owed would print for the status the call left it at");
+  assert.match(earned.stderr, /^ISS-3 is in_progress:release; awaiting_release is next, and only a release moves it there: the record is whole for it, and no move of this run's is owed\.$/mu, earned.stderr);
+  assert.deepEqual(project.calls.slice(before).filter((one) => /transition/u.test(JSON.stringify(one))), [], "no move is sent");
   /* A record that posted must not fail on the line printed under it: the reading refuses here. */
   await ranAsync(FORGE, ["claim", "ISS-5", "--unheld"], ENV);
   const done = await ranAsync(FORGE, ["record", "gap", "ISS-5", "--none", "the method answered"], ENV);

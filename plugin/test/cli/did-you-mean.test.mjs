@@ -419,6 +419,14 @@ test("the baseline verb is refused as one this CLI does not have, saying the lan
   assert.equal(wholeOf(run).trimEnd().split("\n").length, 1, wholeOf(run));
 });
 
+/* REQ-137 BC-2: the form that once moved an issue to awaiting_release went with that move, which is a release's alone. */
+test("the release form is refused as no verb, saying only a release moves an issue to awaiting_release", async () => {
+  const run = await ran("release", "ISS-45");
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^`forge release` is no verb of this CLI, and only a release moves an issue to awaiting_release, and no verb here sends that move/mu, run.stderr);
+  assert.doesNotMatch(run.stderr, /read release as forge advance/u, "and nothing is performed for it");
+});
+
 test("a name for a call spends one sentence on the call, not thirty-three lines on the catalogue", async () => {
   const run = await ran("search", "foo");
   assert.equal(run.status, 1);

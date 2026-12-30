@@ -135,16 +135,16 @@ test("once the QA session has judged every criterion against the deployment, adv
   assert.equal(wrote.status, 0, wrote.stderr);
   assert.equal(wrote.stdout.match(new RegExp(`^judge: ${QA}$`, "gmu")).length, 2, wrote.stdout);
   assert.match(wrote.stderr, /^ISS-8 {2}in_progress:test -> in_progress:release$/mu, "the verdicts earn the judging rung in their own call");
-  /* One rung, two records: the judging leaves the release rung owed, and this session writes both of the records that rung cites in one call, so that call is what moves it (ISS-1103). */
+  /* One rung, two records: the judging leaves the release rung owed, and this session writes both of the records that rung cites in one call; that move is a release's alone, so the call says the record is whole for it and sends none (ISS-1103, REQ-137 BC-2). */
   const proved = await qa("record", "verification", "ISS-8", "--where", "the deployed app",
     "--commit", MERGED, "--evidence", "https://ci.example.test/9",
     "--also", "note", "--section", "Fixed", "--title", "The change in a few words", "--user", "it works");
   assert.equal(proved.status, 0, proved.stderr);
-  assert.match(proved.stderr, /^ISS-8 {2}in_progress:release -> awaiting_release$/mu, "both records, one call, one move");
+  assert.match(proved.stderr, /^ISS-8 is in_progress:release; awaiting_release is next, and only a release moves it there: the record is whole for it/mu, "both records, one call, and the move left to the release");
   const run = await qa("advance", "ISS-8", "--owed");
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
-  assert.match(`${run.stdout}${run.stderr}`, /closed is next/u, "every place moved on the call that earned it, and the close is all that is left");
-  assert.equal(judging.status, "awaiting_release", "and a rehearsal moved nothing");
+  assert.match(`${run.stdout}${run.stderr}`, /awaiting_release is next, and only a release moves it there/u, "every place a run moves moved on the call that earned it");
+  assert.equal(judging.status, "in_progress", "and neither the record nor the rehearsal moved it past the judging place");
 });
 
 /* The third move of the handoff these criteria name — builder readies, lander takes, QA takes,

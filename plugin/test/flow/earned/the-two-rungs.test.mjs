@@ -199,11 +199,11 @@ const statusNow = () => placeOf(SHIPPED.status, SHIPPED.workState?.step);
    is held to deliver it again. */
 const walking = (...argv) => ranAsync(FORGE, argv, { ...ENV, FORGE_SESSION_ID: "the-walk" });
 
-test("the verb walks the test to the judging place and on to the deploying one, refuses the jump, and closes from the top", async () => {
-  const jump = await walking("advance", "ISS-96", "--to", CLOSES_FROM);
+test("the verb walks the test to the judging place, leaves the deploying one to a release, refuses the jump, and closes from the top", async () => {
+  const jump = await walking("advance", "ISS-96", "--to", "closed");
   assert.equal(jump.status, 1, jump.stdout);
   assert.match(jump.stdout + jump.stderr,
-    new RegExp(`is in_progress:test and ${JUDGED_AT} is next, not ${CLOSES_FROM}`, "u"));
+    new RegExp(`is in_progress:test and ${JUDGED_AT} is next, not closed`, "u"));
   assert.equal(statusNow(), "in_progress:test", "and the refused jump moved nothing");
   /* The page this session has not been shown holds the first write to deliver it; the second takes. */
   const shown = await walking("claim", "ISS-96", "--unheld");
@@ -214,8 +214,11 @@ test("the verb walks the test to the judging place and on to the deploying one, 
   assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
   assert.equal(statusNow(), JUDGED_AT, first.stdout);
   const second = await walking("advance", "ISS-96");
-  assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
-  assert.equal(statusNow(), CLOSES_FROM, second.stdout);
+  assert.equal(second.status, 1, `${second.stdout}${second.stderr}`);
+  assert.match(second.stderr, /only a release moves an issue to `awaiting_release`/u, second.stderr);
+  assert.equal(statusNow(), JUDGED_AT, "the move above the judging place is a release's, and none was sent (REQ-137 BC-2)");
+  /* The release makes the move, as core's release batch does, and the close is read from there. */
+  Object.assign(SHIPPED, { status: CLOSES_FROM, workState: null });
   const plainClose = await walking("advance", "ISS-96");
   assert.equal(plainClose.status, 1, plainClose.stdout);
   assert.equal(statusNow(), CLOSES_FROM, "a plain advance closes nothing no release carries (ISS-163)");

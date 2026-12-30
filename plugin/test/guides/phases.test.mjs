@@ -209,7 +209,7 @@ test("the lane names what earns each status ahead, and what the rung drops on th
     "  in_progress:build   nothing owed at any rung",
     "  in_progress:test    review, merged",
     "  in_progress:release verdict",
-    "  awaiting_release    verification, note",
+    "  awaiting_release    a release's move, never a run's; it reads verification, note",
     "Each name is a record kind: `forge record <kind> -h`.",
   ], "a fix reads its whole route: what it writes, what it does not, and where it ends");
   const feature = laneLines({ status: "open", fields: fieldsOf("m") });
@@ -217,7 +217,7 @@ test("the lane names what earns each status ahead, and what the rung drops on th
     "a feature is waived nothing, so no line of its lane names a payload as dropped");
   assert.deepEqual(feature.filter((one) => /approved|awaiting_release/u.test(one)), [
     "  approved            decision, plan, criteria",
-    "  awaiting_release    verification, note",
+    "  awaiting_release    a release's move, never a run's; it reads verification, note",
   ], "and the one row a lighter rung touches asks for the whole of its payload, the other reading alike at every rung");
   assert.deepEqual(laneLines({ status: "open", fields: fieldsOf("s", ["Size: fix -> feature"]) }), feature,
     "a correction that climbed a rung prints the feature lane, the field having claimed a fix");

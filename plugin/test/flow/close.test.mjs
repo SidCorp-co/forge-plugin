@@ -234,7 +234,7 @@ test("a park from the rung reads the page, because an attachment is named on a c
    the flow spends on it answer: a row naming only the look's park while the close was refused too is
    how two runs under one contract read opposite rungs off it (ISS-1827). */
 test("each row reporting an unread policy names the close beside the look's park, in one clause", () => {
-  const WAITS = "a user-facing change parks for a person's look before awaiting_release, and every "
+  const WAITS = "a user-facing change parks for a person's look before its release, and every "
     + "change's close is a person's";
   const of = (config) => releaseFrom({ baseBranch: "master", ...config });
   const rowOf = (policy, label, level) => projectRows({ policy, deploy: null, landing: { value: null, from: null } })

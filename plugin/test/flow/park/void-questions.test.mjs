@@ -167,8 +167,8 @@ test("a blank sentence, or the flag beside a form that sends no terminal move, i
 
 test("a plain advance whose next status is not closed or dropped is refused, naming it", async () => {
   state.asked = false;
-  const run = await advance("in_progress:release", "--void-questions", "why");
+  const run = await advance("in_progress:test", "--void-questions", "why");
   assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /this advance goes to awaiting_release\. Nothing was sent\./u, run.stderr);
+  assert.match(run.stderr, /this advance goes to in_progress:release\. Nothing was sent\./u, run.stderr);
   assert.deepEqual(state.sent, []);
 });

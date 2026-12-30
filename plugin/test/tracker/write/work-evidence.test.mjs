@@ -71,11 +71,9 @@ test("a refusal carrying another code names no capture", async () => {
   assert.equal(answer.refused, "ENTRY_CRITERIA_UNMET: `awaiting_release` requires a record");
 });
 
-test("the --set row of the verb's help names the tracker's check that still applies and both records that meet it", async () => {
+test("the --set row of the verb's help says awaiting_release is no set's, only a release moving an issue there", async () => {
   const run = await ranAsync(FORGE, ["advance", "-h"], tracker.env, ROOT, null);
   assert.equal(run.status, 0, run.stderr);
   const row = run.stdout.slice(run.stdout.indexOf("  --set "), run.stdout.indexOf("\n\n", run.stdout.indexOf("  --set ")));
-  assert.match(row.replace(/\s+/gu, " "),
-    /work-evidence check still holds a move to awaiting_release to a branch `forge claim <ref> --pushed` captured, or to the commit on the base branch a merged mark carries/u,
-    row);
+  assert.match(row.replace(/\s+/gu, " "), /awaiting_release is no set's: only a release moves an issue there/u, row);
 });

@@ -177,7 +177,7 @@ test("the flag is reported as what it decides, and where it is set the line says
   assert.match(out, /^production deploy: automatic — /mu);
   assert.match(out, /^: and nothing here says the host deploys on push: /mu,
     "on a row of its own with no label, which is how the one report prints a continuation");
-  assert.match(out, /`awaiting_release` asks the verification to name the deployment that built the commit/u);
+  assert.match(out, /the close asks the verification to name the deployment that built the commit/u);
   assert.doesNotMatch(out, /deploys on its own/u, "the sentence the reading came from is gone");
 });
 

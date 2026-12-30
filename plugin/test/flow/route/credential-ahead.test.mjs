@@ -38,8 +38,7 @@ test("a screen change on a project with no test credential is told at the rehear
    ever coming, correcting the criterion away instead of leaving the skip standing forever. */
 test("the line says a skip taken here holds past in_progress:release, and names both ways clear of that", () => {
   const said = ahead({ status: "in_progress:build", plan: SCREEN }, NO_LOGIN);
-  assert.match(said, /holds awaiting_release/u, said);
-  assert.match(said, /and `closed` until it is judged again/u, said);
+  assert.match(said, /holds the close\s+until it is judged again/u, said);
   assert.ok(said.includes(`  ${correctedForm("ISS-3", "<n>")}\n`),
     "the correction route is the exact string the shared correctedForm returns, beside the fresh verdict");
 });

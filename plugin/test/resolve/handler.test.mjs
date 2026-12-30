@@ -8,10 +8,11 @@ import { FORMS, MOVES, argvOf, handledBy, refusedFor, saidFor } from "../../src/
 import { LADDER } from "../../src/flow/earned.mjs";
 import { VERB_NAMES } from "../../src/resolve/visibility.mjs";
 
-test("every status something advances to has a form, and open has none", () => {
-  for (const status of LADDER.slice(1)) {
+test("every status a run advances to has a form, and open and the release's rung have none", () => {
+  for (const status of LADDER.slice(1, -1)) {
     assert.ok(MOVES[status], `${status} is in the order table and no form names it`);
   }
+  assert.equal(Object.hasOwn(MOVES, LADDER.at(-1)), false, `only a release moves an issue to ${LADDER.at(-1)}, so no form may`);
   assert.equal(Object.hasOwn(MOVES, LADDER[0]), false, `nothing advances to ${LADDER[0]}, so no form may`);
   const targets = Object.values(MOVES);
   assert.equal(new Set(targets).size, targets.length, "and two statuses do not share one word");
