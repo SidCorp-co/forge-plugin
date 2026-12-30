@@ -16,7 +16,7 @@ import { isCommit, sameCommit } from "../../../tracker/evidence.mjs";
 import { releasePolicy } from "../../../tracker/project-config.mjs";
 import { commitCarries } from "../../../git/carries.mjs";
 import { issueOf } from "../thread/posting.mjs";
-import { markMerged, moduleMapSaid } from "../merged.mjs";
+import { claimsSaid, criteriaOf, markMerged, moduleMapSaid } from "../merged.mjs";
 import { FIELD, HOLDING, MINUTES, claimed, describe, freeRefusal, leaseOf, oweRelease, readContext, releaseOwed, renew,
   setLease, stateOf, takeableFree } from "../../lease.mjs";
 import { sessionOf } from "../../../resolve/config.mjs";
@@ -76,7 +76,7 @@ const takeAtDraft = async (documentId, ref) => {
   await setLease(documentId, next, ref, () => context);
 };
 
-export const LANDED_ROW = "  landed       --sha <40-hex> [--reason R] [--comment-file F] [--dry-run]";
+export const LANDED_ROW = "  landed       --sha <40-hex> [--criteria N,N] [--reason R] [--comment-file F] [--dry-run]";
 
 export const LANDED_BLOCKS = [
   "A landing built by hand, recorded in one call in the order core's direct mode names. In order:",
@@ -84,7 +84,8 @@ export const LANDED_BLOCKS = [
   "     another run does; a draft is then opened, under the lease, and an issue at open, approved or",
   "     reopen taken to in_progress",
   "  2. merged: the sha is read against the remote base branch, fetched first, and the mark is",
-  "     written at it only where that branch carries it",
+  "     written at it only where that branch carries it, naming in --criteria what the landing built:",
+  "     a release closes the issue only over criteria some mark names, and a mark naming none says so",
   "  3. the comment: --comment-file, or one line naming the sha, the base and the commit's subject",
   "     (--reason R follows the sha in that line)",
   "  4. the lease handed back, the last write",
@@ -135,7 +136,7 @@ const readFlags = (argv, ref) => {
       + `not \`${given.sha}\`. Nothing was sent:\n  git rev-parse ${given.sha}`);
   }
   if (!ref || ref.startsWith("--")) fail(`record ${LANDED} takes the issue first:\n${usage}`);
-  return { ...given, sha, dryRun: Boolean(given["dry-run"]) };
+  return { ...given, sha, criteria: criteriaOf(given.criteria), dryRun: Boolean(given["dry-run"]) };
 };
 
 const MOVE_SAID = {
@@ -143,7 +144,7 @@ const MOVE_SAID = {
   [HELD_AT]: "taken, as a claim would",
 };
 
-const plan = (ref, documentId, issue, { sha, base }) => {
+const plan = (ref, documentId, issue, { sha, base, criteria }) => {
   const at = `/api/issues/${documentId}`;
   const road = roadOf(ref, issue.status);
   const lease = leaseStep(ref, issue.status, issue?.[FIELD]);
@@ -156,7 +157,8 @@ const plan = (ref, documentId, issue, { sha, base }) => {
     `  1. lease       PATCH ${at} {sessionContext.lease} — ${lease.said}`,
     ...road.map((to) => `     ${to.padEnd(11)} POST ${at}/transition {toStatus: "${to}"} — ${MOVE_SAID[to]}`),
     `  2. merged      git fetch ${REMOTE} ${base}; ${sha} must be on ${REMOTE}/${base}`,
-    `                 POST ${at}/merge {commit: "${sha}", target: "base", note: "${noteOf(sha, base)}"}`,
+    `                 POST ${at}/merge {commit: "${sha}", target: "base", note: "${noteOf(sha, base)}"`
+      + `${criteria.length ? `, criteria: [${criteria.join(", ")}]` : ""}}`,
     `  3. comment     POST ${at}/comments {body}`,
     `  4. lease back  PATCH ${at} {sessionContext.lease null, leaseLeft released} — the last write`,
   ].join("\n");
@@ -167,7 +169,7 @@ const run = async (ref, given) => {
   const { documentId, body: issue } = await issueOf(ref);
   const base = (await releasePolicy())?.staging ?? null;
   if (!base) fail(`record ${LANDED} reads the remote base branch the sha must be on, and this project names none: its base branch is set on the tracker's project settings. Nothing was sent.`);
-  const facts = { sha: given.sha, base, reason: given.reason ?? null };
+  const facts = { sha: given.sha, base, reason: given.reason ?? null, criteria: given.criteria };
   if (given.dryRun) return console.log(plan(ref, documentId, issue, facts));
   const done = [];
   const step = async (name, act) => {
@@ -195,19 +197,23 @@ const run = async (ref, given) => {
     stopped(ref, "2, merged", `${facts.sha} is not on ${REMOTE}/${base}: ${carried.why ?? "git reads it as no ancestor"}. `
       + "Land it on the base branch first, or name the sha the base carries.", done);
   }
+  let claims = null;
   if (sameCommit(issue.mergedCommitSha, facts.sha)) done.push(`already marked merged at ${facts.sha}`);
   else {
-    const stamp = await step("2, merged", () => markMerged(documentId, ref, noteOf(facts.sha, base), { leased: true, commit: facts.sha }));
+    const stamp = await step("2, merged", () => markMerged(documentId, ref, noteOf(facts.sha, base),
+      { leased: true, commit: facts.sha, criteria: facts.criteria }));
     done.push(`marked merged at ${facts.sha} on ${base}`);
     if (moduleMapSaid(stamp)) done.push(moduleMapSaid(stamp));
+    claims = claimsSaid(ref, facts.criteria, stamp.answer);
   }
   const posted = await step("3, the comment", () => postComment(documentId, commentOf(given, facts), null, true));
   if (posted?.refused) stopped(ref, "3, the comment", posted.refused, done);
   done.push("the comment is up");
   for (const one of done) console.log(`${ref}  ${one}`);
+  if (claims) console.log(claims);
   oweRelease(documentId, ref);
   await releaseOwed(console.log);
 };
 
-/** `forge record landed <ref> --sha <40-hex> [--reason R] [--comment-file F] [--dry-run]`. */
+/** `forge record landed <ref> --sha <40-hex> [--criteria N,N] [--reason R] [--comment-file F] [--dry-run]`. */
 export const recordLanded = async (ref, argv) => run(ref, readFlags(argv, ref));

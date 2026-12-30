@@ -19,7 +19,7 @@ is sent:
    a draft's empty lease is the verb's own, the call recording a landing being the word that no run
    is on it, which `forge claim --unheld` asks of a person anywhere else;
 2. the merge mark, written only after `git fetch` of the remote base branch shows that branch
-   carries the sha — a commit only this disk holds is no landing;
+   carries the sha — a commit only this disk holds is no landing — with `--criteria 1,2` on it;
 3. the comment: `--comment-file`, or one line naming the sha, the base and the commit's subject,
    `--reason` following the sha;
 4. the lease handed back, the last write.

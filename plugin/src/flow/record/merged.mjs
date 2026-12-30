@@ -483,7 +483,7 @@ const heldSaid = ({ answer, held }) => (held
    none is said to hold it, with the flag that names them. */
 const CRITERIA_TAKES = "the numbers of the criteria this landing built, joined by commas, as 1,2";
 
-const criteriaOf = (raw) => {
+export const criteriaOf = (raw) => {
   if (raw === undefined) return [];
   const parts = String(raw).split(",").map((one) => one.trim()).filter(Boolean);
   const bad = parts.filter((one) => !/^[1-9]\d*$/u.test(one));
@@ -496,7 +496,7 @@ const criteriaOf = (raw) => {
   return parts.map(Number);
 };
 
-const claimsSaid = (ref, criteria, answer) => {
+export const claimsSaid = (ref, criteria, answer) => {
   const core = answer?.claims?.say ? [answer.claims.say] : [];
   if (criteria.length) return [`${ref}  this landing claims ${criteria.map((n) => `c${n}`).join(", ")}.`, ...core].join("\n");
   return [`${ref}  this mark names no criterion it built, so it claims none, and a release holds ${ref} at `

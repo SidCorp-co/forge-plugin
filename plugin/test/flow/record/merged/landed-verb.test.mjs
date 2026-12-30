@@ -210,3 +210,33 @@ test("where the call would be refused, the dry run is refused the same way and p
     }
   }
 });
+
+/* A release closes an issue only over the criteria some mark names (forge ISS-2383): the hand-built
+   landing's mark carries them as the verb's own mark does, and one naming none says the issue is held. */
+test("a landing naming criteria 1 and 2 sends them on its mark, and one naming none says the release holds it", async () => {
+  state.issues = [fresh()];
+  state.comments["landed-verb-uuid"] = [];
+  const named = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--criteria", "1,2");
+  assert.equal(named.status, 0, `${named.stdout}${named.stderr}`);
+  const mark = writes().find((one) => one.args.action === "mark_merged");
+  assert.deepEqual(mark.args.data.criteria, [1, 2], "the criteria the landing built travel on the mark");
+  assert.match(named.stdout, /ISS-61 {2}this landing claims c1, c2\./u);
+
+  state.issues = [fresh()];
+  const none = await forge("record", "landed", "ISS-61", "--sha", LANDED);
+  assert.equal(none.status, 0, `${none.stdout}${none.stderr}`);
+  assert.equal("criteria" in writes().find((one) => one.args.action === "mark_merged").args.data, false);
+  assert.match(none.stdout, /names no criterion it built, so it claims none/u);
+  assert.match(none.stdout, /a release holds ISS-61 at `awaiting_release`[\s\S]*CLOSE_CRITERION_UNBUILT[\s\S]*--criteria/u,
+    "the hold that follows, and the flag that names them");
+});
+
+test("a landing's `--criteria` that is not criteria numbers is refused before any request", async () => {
+  for (const wrong of ["c1", "0", "1,1"]) {
+    state.issues = [fresh()];
+    const run = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--criteria", wrong);
+    assert.equal(run.status, 1, `${wrong}: ${run.stdout}`);
+    assert.match(run.stderr, /--criteria /u);
+    assert.deepEqual(writes(), [], `${wrong}: nothing was written`);
+  }
+});
