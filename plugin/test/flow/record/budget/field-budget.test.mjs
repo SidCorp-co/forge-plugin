@@ -37,7 +37,7 @@ test("every record kind's help prints the budget beside each field a person type
    is measured against, so the number a run drafts to is the number it is refused at. */
 test("comment and issue print the caps their writes are measured against", () => {
   const comment = ask("comment", "-h");
-  assert.match(comment.stdout, /10000 code points/u, `forge comment -h:\n${comment.stdout}`);
+  assert.match(comment.stdout, /64000 characters/u, `forge comment -h:\n${comment.stdout}`);
   const issue = ask("issue", "-h");
   assert.match(issue.stdout, /title\(500\)/u, `forge issue -h:\n${issue.stdout}`);
   assert.match(issue.stdout, /description\(100000\)/u);

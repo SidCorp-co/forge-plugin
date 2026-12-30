@@ -12,14 +12,14 @@ import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("comment-cap").path;
 const { bodyCap } = await import("../../../src/tracker/comment-cap.mjs");
-const { lengthOf } = await import("../../../src/tracker/field-write.mjs");
+const { commentBodyRefusal, lengthOf } = await import("../../../src/tracker/field-write.mjs");
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const CAP = bodyCap();
-const COUNT = 26;
-/* Long enough that the verdicts over every criterion need two or more comments, short enough that one
-   verdict's block fits a comment alone. */
+/* Enough criteria that the verdicts over all of them need two or more comments at the declared cap,
+   each verdict's block short enough to fit a comment alone. */
+const COUNT = Math.ceil(CAP / 400) + 6;
 const TEXT = (number) => `Outcome ${number}: ${"the thing this criterion names holds as written ".repeat(8).trim()}.`;
 
 const judging = {
@@ -95,7 +95,19 @@ before(async () => {
 });
 
 test("the comment cap is declared, so the measurement has a number to measure against", () => {
-  assert.equal(CAP, 10000);
+  assert.equal(CAP, 64000);
+});
+
+/* Core's comments door counts a body in UTF-16 units; a body under the cap in code points but over it
+   in units (emoji) is refused here, naming the cap and the attach route, never sent to be refused there. */
+test("a comment body is measured as core counts it, and an over-cap one names the attach route", () => {
+  assert.equal(commentBodyRefusal(CAP, "a".repeat(CAP)), null, "exactly the cap is sent");
+  const over = commentBodyRefusal(CAP, "a".repeat(CAP + 1));
+  assert.match(over, new RegExp(`capped at ${CAP} characters`, "u"));
+  assert.match(over, /forge attach comment/u);
+  const emoji = "\u{1F600}".repeat(CAP / 2 + 1);
+  assert.ok(lengthOf(emoji) < CAP, "under the cap in code points");
+  assert.ok(commentBodyRefusal(CAP, emoji), "and refused, because core counts it in UTF-16 units");
 });
 
 test("a verdict over the comment cap sends no upload, no field write and no comment, and names each write it splits into", async () => {

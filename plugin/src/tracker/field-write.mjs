@@ -109,6 +109,13 @@ const capClause = (where, cap, sent, given) => {
 
 export const capRefusal = (where, cap, sent, given) => capClause(where, cap, sent, given) + NOTHING_SENT;
 
+/* A comment body as core's comments door counts it: UTF-16 units, String.length, so a body under the
+   cap in code points but over it in units (emoji) is refused here and never by core (ISS-177). */
+export const commentBodyRefusal = (cap, text) => text.length <= cap ? null
+  : `the body is capped at ${cap} characters (UTF-16 units, as core counts them) and this one is ${text.length}. `
+    + "Output too long to read in a comment is uploaded whole as an attachment (`forge attach comment <uuid> <file>` "
+    + "or `forge attach issue <ISS-n> <file>`), and the comment names the file and its total count." + NOTHING_SENT;
+
 /* Synchronous on purpose: `write` does not await this, so a promise would let the send go ahead.
    Every over-cap half at once, too — refusing inside the loop cost a round per half (ISS-325). */
 export const capChecked = (field, caps, sent, given, refuse, row) => {

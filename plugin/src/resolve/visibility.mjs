@@ -223,8 +223,10 @@ const fieldsOwned = (row) => {
 const CAPPED = {
   comment: () => {
     const cap = declaredFor("forge_comments", "caps").body?.self;
-    return cap ? `A body is capped at ${cap} code points, the --title heading included, and a longer one is\n`
-      + "refused before it is sent." : null;
+    return cap ? `A body is capped at ${cap} characters, the --title heading included, and a longer one is\n`
+      + "refused before it is sent. Output too long to read in a comment is uploaded whole as an attachment\n"
+      + "(`forge attach comment <uuid> <file>` or `forge attach issue <ISS-n> <file>`), and the comment names the\n"
+      + "file and its total count." : null;
   },
 };
 

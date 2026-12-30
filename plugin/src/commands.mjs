@@ -36,7 +36,7 @@ import { briefGoals, servesOwed } from "./tracker/knowledge/brief.mjs";
 import { goalBlock } from "./goals.mjs";
 import { typed } from "./hooks/shell-spans.mjs";
 import { finderSaid, renew } from "./flow/lease.mjs";
-import { capRefusal, lengthOf, writeFields } from "./tracker/field-write.mjs";
+import { commentBodyRefusal, writeFields } from "./tracker/field-write.mjs";
 import { retiredFlagIn } from "./resolve/gone/retiring.mjs";
 
 const show = (value) =>
@@ -409,7 +409,8 @@ const own = {
     const body = await bodyFrom(path);
     const text = title === undefined ? body : `## ${title}\n\n${body}`;
     const cap = declaredFor("forge_comments", "caps").body?.self ?? null;
-    if (cap !== null && lengthOf(text) > cap) fail(`comment: ${capRefusal("the body", cap, text, text)}`);
+    const over = cap === null ? null : commentBodyRefusal(cap, text);
+    if (over) fail(`comment: ${over}`);
     const renewed = await renew(issue, reference, undefined, null, { finder: true });
     const posted = await postComment(issue, text, null, false, parent ?? null);
     show(posted);
