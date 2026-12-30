@@ -345,8 +345,7 @@ export const movedByRecord = async (documentId, rawIssue, ref, kinds, held = nul
   const cited = Boolean(next) && (resumes || citedOn(issue.status, next).some((kind) => kinds.includes(kind)));
   /* `holds` is a write that may not move a status, a judge's past another run's lease, told the move it earned instead.
      A record completing the rung a release moves into earns no move of this CLI's: it is said, and nothing is sent. */
-  const released = cited && !missing.length && movedByRelease(next) && !resumes;
-  const earns = cited && !missing.length && !released;
+  const earns = cited && !missing.length && (resumes || !movedByRelease(next));
   if (earns && holds) holds(next);
   const moves = earns && !holds;
   if (moves) {
