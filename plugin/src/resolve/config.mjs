@@ -15,7 +15,7 @@ import { basename, dirname, join } from "node:path";
 
 import { reap } from "../rooms/reap.mjs";
 import { underLock } from "./machine/file-lock.mjs";
-import { BORROW_VAR, borrowing, isBorrowed, namesBorrowed, overlaid, refuseBorrowedWrite } from "./machine/borrowed.mjs";
+import { BORROW_VAR, borrowPath, borrowing, isBorrowed, namesBorrowed, overlaid, refuseBorrowedWrite } from "./machine/borrowed.mjs";
 import { idGrantedBy } from "./session/granted-id.mjs";
 import { RUN_ID, RUN_ID_VAR, besideGit, runHeldWhere } from "./session/run-id.mjs";
 import { homeIn } from "./session/run-home.mjs";
@@ -66,7 +66,7 @@ export const configSource = (key) => {
 /** The file `configSource` names, chosen as it chooses and never read, for a caller that may not end
  *  on the refusal a bad borrow raises and judges the file itself. */
 export const configSourceNamed = (key) => {
-  const borrow = process.env.FORGE_BORROW_FROM || null;
+  const borrow = borrowPath();
   return borrow && isBorrowed(key) ? borrow : configPath();
 };
 

@@ -102,10 +102,12 @@ const readBorrowed = (path, own) => {
  *  refusal a borrow there would raise. */
 export const borrowable = (path, own) => !borrowRead(path, own).refused;
 
+export const borrowPath = () => process.env.FORGE_BORROW_FROM || null;
+
 /** The file this home borrows from and what it holds now, read at every call so a value is the one it
  *  holds at the moment of use; null where the home borrows nothing. */
 export const borrowing = (own) => {
-  const path = process.env.FORGE_BORROW_FROM || null;
+  const path = borrowPath();
   return path ? { path, values: readBorrowed(path, own) } : null;
 };
 

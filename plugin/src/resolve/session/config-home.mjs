@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 
 import { fail } from "../../refusal.mjs";
 import { configSourceNamed } from "../config.mjs";
-import { BORROW_VAR, borrowable } from "../machine/borrowed.mjs";
+import { BORROW_VAR, borrowPath, borrowable } from "../machine/borrowed.mjs";
 import { runHomeAt } from "./run-home.mjs";
 
 /** This machine's own config: the file a shell exporting no home reads, and so what a run home that
@@ -86,7 +86,7 @@ export const settleConfigHome = (here = process.cwd()) => {
 };
 
 const borrowRow = () => {
-  const borrow = process.env.FORGE_BORROW_FROM || null;
+  const borrow = borrowPath();
   const machine = developerConfigPath();
   if (!borrow) {
     return { level: "note", label: "borrow", detail: `none, and ${machine} is not there to borrow from, so this `
