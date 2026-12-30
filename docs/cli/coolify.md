@@ -33,10 +33,9 @@ bound to nothing answers every call with a true sentence about its bindings, and
 route each one reads as a fact about the deployment: an empty listing as an application that is
 gone, which sends a run looking for it rather than at the route.
 
-**One is held back by a judgement rather than by a missing route.** A rollback names an image tag,
-and the listing that tag has to be chosen from does not answer for a healthy binding. Serving the
-write without the read would mean asking a caller for a value nothing here can list, against a route
-that refuses an unlisted tag by name.
+**A rollback is refused by name, because core keeps none.** Every rollback path is deleted and a
+broken deploy is fixed forward (forge ISS-1638, REQ-122 BC-61), so the refusal names the deploy of the
+fix rather than a route that answers 404.
 
 **On the tracker route the scope is the project's own binding, and the pin is neither read nor
 required.** Nothing there refuses for want of a pin, because nothing there reads one. What is in

@@ -30,7 +30,6 @@ const state = {
       if (args.action === "list") return { integrations: [BINDING] };
       if (args.action === "targets") return { integrationId: args.integrationId, targets: [{ ...BINDING.targets[0], found: true }] };
       if (args.action === "status") return { deliveries: state.deliveries ?? [{ integrationId: BINDING.id, status: "ok" }] };
-      if (args.action === "rollback-images") return { current: "v2", images: [{ tag: "v2", isCurrent: true }] };
       if (args.action === "cancel") return { cancelled: true };
       return state.deploy ?? { dispatched: true, pendingHumanConfirm: false, integrationIds: [BINDING.id] };
     },
@@ -105,7 +104,8 @@ test("a name the tracker route does not serve is refused by name and reaches no 
     ["applications", /has no route on this tracker's REST API/u],
     ["logs", /has no route on this tracker's REST API/u],
     ["runtime-logs", /has no route on this tracker's REST API/u],
-    ["rollback", /the tracker serves `rollback` and this CLI does not offer it/u],
+    ["rollback", /core keeps no `rollback`: every rollback path is deleted, and a broken deploy is fixed forward\.\n  land the fix, then deploy it: forge coolify deploy --issue/u],
+    ["rollback-images", /coolify: No command named rollback-images\./u],
     ["whoami", /`whoami` is a command of the saved instance/u],
     ["app", /`app` is a command of the saved instance/u],
     ["deployment", /`deployment` is a command of the saved instance/u],
@@ -274,15 +274,13 @@ test("every served name has a row, and each row names its own method, suffix and
     { method: "GET", path: "/projects/P/integrations/coolify/targets?integrationId=i-1" });
   assert.deepEqual(made(TRACKER_SERVED.status),
     { method: "GET", path: "/projects/P/integrations/coolify/status?integrationId=i-1" });
-  assert.deepEqual(made(TRACKER_SERVED["rollback-images"]), { method: "GET",
-    path: "/projects/P/integrations/coolify/rollback-images?integrationId=i-1&resourceUuid=r-1" });
   assert.deepEqual(made(TRACKER_SERVED.deploy), { path: "/projects/P/integrations/coolify/deploy",
     method: "POST", body: { issueId: "u-1", pipelineRunId: "p-1", integrationId: "i-1" } });
   assert.deepEqual(made(TRACKER_SERVED.cancel), { path: "/projects/P/integrations/coolify/cancel",
     method: "POST", body: { integrationId: "i-1", deploymentUuid: "d-1" } });
 });
 
-test("the two rows that act are declared writes, and the four that read are not", () => {
+test("the two rows that act are declared writes, and the three that read are not", () => {
   assert.deepEqual(Object.entries(TRACKER_SERVED).filter(([, key]) => ROUTES[key].writes).map(([name]) => name),
     ["deploy", "cancel"],
     "a row that acts and does not say so is sent again by the retry ladder on a transient answer");

@@ -16,7 +16,7 @@ import { hiddenNames, normalize, redact, rendered, secretsIn, striking, summariz
 import { readArgs } from "./args.mjs";
 import { composeLines, composeReading } from "./compose/reading.mjs";
 import {
-  BOTH_KIND, GROUP_KIND, HELD_BACK_KIND, INSTANCE_NAMES, INSTANCE_ROWS, INSTANCE_SCOPE, ROUTELESS_KIND, SERVED_KIND,
+  BOTH_KIND, GROUP_KIND, NOT_KEPT_KIND, INSTANCE_NAMES, INSTANCE_ROWS, INSTANCE_SCOPE, ROUTELESS_KIND, SERVED_KIND,
   TAKEN_HERE, TO_TRACKER, consentRefusal, onTracker, summaryLines, trackerName, trackerRouteLines,
 } from "./chosen-route.mjs";
 import { noRouteRefusal } from "../../../tracker/declared/no-route.mjs";
@@ -185,9 +185,8 @@ const onInstance = (name) => Object.hasOwn(BUILTIN, name) || resolveCommand([nam
    see that one sentence is printed and not three. */
 const refuseOffTracker = (found) => {
   if (found.kind === ROUTELESS_KIND) return fail(noRouteRefusal(found.key));
-  if (found.kind === HELD_BACK_KIND) {
-    return fail(`coolify: the tracker serves \`${found.name}\` and this CLI does not offer it, `
-      + `because ${found.why}.\n  ${found.instead}`);
+  if (found.kind === NOT_KEPT_KIND) {
+    return fail(`coolify: core keeps no \`${found.name}\`: ${found.why}.\n  ${found.instead}`);
   }
   if (!onInstance(found.name)) return fail(`coolify: ${didYouMean("command", found.name, TAKEN_HERE)}`);
   return fail(`coolify: \`${found.name}\` is a command of the saved instance, which is not the `

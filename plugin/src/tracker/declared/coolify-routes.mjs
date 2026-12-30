@@ -4,12 +4,11 @@
    rather than copying them, so there is still one `one` and one `query`. docs/cli/one-transport.md. */
 import { filled } from "../answers/projections.mjs";
 
-/* Six rows the MCP surface carries and three it does not. The deploy, cancel and the two reads are
-   `forge_coolify.*` the tracker tool answers as actions; the rollback whose own listing read does
-   not answer for a healthy binding is refused before it reaches here, and three more are on no
-   project-scoped route at all. The env trio core's ISS-827 added is CLI-only: `forge coolify env`
-   sends it over this transport, and MCP delivery being REST (MCP_DELIVERY_IS_REST names the env
-   route), it is not in `TRACKER_SERVED` and so not an MCP action. The rows that act declare
+/* Five rows the MCP surface carries and three it does not. The deploy, cancel and the three reads are
+   `forge_coolify.*` the tracker tool answers as actions, and three more are on no project-scoped route
+   at all; core keeps no rollback (ISS-1638). The env trio core's ISS-827 added is CLI-only: `forge
+   coolify env` sends it over this transport, and MCP delivery being REST (MCP_DELIVERY_IS_REST names
+   the env route), it is not in `TRACKER_SERVED` and so not an MCP action. The rows that act declare
    `writes`, so a transient answer is not sent again under them. */
 export const coolifyRoutes = ({ one, query }) => ({
   "forge_coolify.list": {
@@ -28,12 +27,6 @@ export const coolifyRoutes = ({ one, query }) => ({
     requests: (args, project) =>
       one(`/projects/${project}/integrations/coolify/status${query({ integrationId: args.integrationId })}`),
     sends: ["integrationId"],
-  },
-  "forge_coolify.rollback_images": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/integrations/coolify/rollback-images`
-      + query({ integrationId: args.integrationId, resourceUuid: args.resourceUuid })),
-    sends: ["integrationId", "resourceUuid"],
   },
   /* The body is the route's own strict object: a key it does not declare refuses the whole call at
      its end, so `filled` is what keeps an argument nobody gave out of it. */

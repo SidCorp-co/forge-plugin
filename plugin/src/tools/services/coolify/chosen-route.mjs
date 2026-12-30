@@ -60,17 +60,6 @@ export const TRACKER_ROWS = [
       "",
       "  --integration I  narrow to one binding rather than every one",
     ] },
-  { name: "rollback-images", key: "forge_coolify.rollback_images",
-    takes: { integration: "integrationId", resource: "resourceUuid" },
-    line: "what a target could be rolled back to",
-    usage: [
-      "Usage: forge coolify rollback-images [--integration I] [--resource R]",
-      "What a target could be rolled back to. An empty listing is a refusal and not an empty shelf:",
-      "it also means the platform could not be reached.",
-      "",
-      "  --integration I  which binding, where the project has more than one",
-      "  --resource R     which target, where the binding holds more than one",
-    ] },
   { name: "deploy", key: "forge_coolify.deploy",
     takes: { issue: "issueId", integration: "integrationId", run: "pipelineRunId" },
     line: "dispatch every target of one binding, one build each",
@@ -227,8 +216,8 @@ export const coolifyRoute = () =>
 
 export const onTracker = () => coolifyRoute().value === TRACKER;
 
-/* The name typed and the capability behind it, off the rows. Nine of the tracker tool's ten actions
-   are named here — six served and three the transport refuses off its own no-route table, which is
+/* The name typed and the capability behind it, off the rows. Eight of the tracker tool's actions are
+   named here — five served and three the transport refuses off its own no-route table, which is
    where a capability REST does not serve is answered, so the typed name of each is read off that
    table's key rather than listed a second time. */
 export const TRACKER_SERVED = Object.fromEntries(TRACKER_ROWS.map((row) => [row.name, row.key]));
@@ -238,14 +227,12 @@ const TOOL = "forge_coolify.";
 export const ROUTELESS = Object.fromEntries(NO_ROUTE_KEYS.filter((key) => key.startsWith(TOOL))
   .map((key) => [key.slice(TOOL.length).replaceAll("_", "-"), key]));
 
-/* The tenth action, and the one name here held back by a judgement rather than by a missing route.
-   The tracker serves it, and its answer is chosen from a listing whose own read does not answer for
-   a healthy binding — so serving it would ask a caller for an image tag nothing here can list, and
-   the route refuses a tag the platform does not list by name. */
-const HELD_BACK = {
+/* A capability core keeps none of on purpose, refused by name with the way it is done instead: every
+   rollback path is deleted and a broken deploy is fixed forward (forge ISS-1638, REQ-122 BC-61). */
+const NOT_KEPT = {
   rollback: {
-    why: "it names an image tag, and the listing that tag has to be chosen from does not answer",
-    instead: "forge coolify rollback-images, to read whether that listing has started answering",
+    why: "every rollback path is deleted, and a broken deploy is fixed forward",
+    instead: "land the fix, then deploy it: forge coolify deploy --issue <ISS-nn>",
   },
 };
 
@@ -261,7 +248,7 @@ const GROUPS = Object.fromEntries(TRACKER_GROUPS.map((row) => [row.name, row]));
 export const TAKEN_HERE = [...BOTH_WAYS, ...Object.keys(TRACKER_SERVED), ...Object.keys(GROUPS)];
 
 /** What the tracker's way turns away by name, in the order a usage row lists them. */
-export const REFUSED_HERE = [...Object.keys(ROUTELESS), ...Object.keys(HELD_BACK)];
+export const REFUSED_HERE = [...Object.keys(ROUTELESS), ...Object.keys(NOT_KEPT)];
 
 /** What the saved instance's way answers to, for the same three readers on that route. */
 export const INSTANCE_NAMES = INSTANCE_ROWS.map((row) => row.name);
@@ -287,20 +274,20 @@ export const consentRefusal = (name, scope) =>
 
 export const SERVED_KIND = "served";
 export const ROUTELESS_KIND = "routeless";
-export const HELD_BACK_KIND = "held-back";
+export const NOT_KEPT_KIND = "not-kept";
 export const BOTH_KIND = "both";
 export const GROUP_KIND = "group";
 const ELSEWHERE_KIND = "elsewhere";
 
 /** What one name is on the tracker route. Every name lands in exactly one kind, which is what lets a
  *  refusal be specific: an action the tracker has on no route this CLI declares is a different thing
- *  from one held back on a judgement, and both are different from a command that only ever belonged
+ *  from one core keeps none of on purpose, and both are different from a command that only ever belonged
  *  to the saved instance. */
 export const trackerName = (name) => {
   if (BOTH_WAYS.includes(name)) return { kind: BOTH_KIND, name };
   if (Object.hasOwn(GROUPS, name)) return { kind: GROUP_KIND, name };
   if (Object.hasOwn(TRACKER_SERVED, name)) return { kind: SERVED_KIND, name };
   if (Object.hasOwn(ROUTELESS, name)) return { kind: ROUTELESS_KIND, name, key: ROUTELESS[name] };
-  if (Object.hasOwn(HELD_BACK, name)) return { kind: HELD_BACK_KIND, name, ...HELD_BACK[name] };
+  if (Object.hasOwn(NOT_KEPT, name)) return { kind: NOT_KEPT_KIND, name, ...NOT_KEPT[name] };
   return { kind: ELSEWHERE_KIND, name };
 };

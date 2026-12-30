@@ -55,7 +55,7 @@ const namesTheRoute = (said, what) => {
 
 test("a tracker refusal of a served subcommand ends naming the route answering and the switch", async () => {
   chose(null);
-  for (const argv of [["targets"], ["rollback-images"], ["deploy", "--yes"], ["cancel", "--yes"]]) {
+  for (const argv of [["targets"], ["deploy", "--yes"], ["cancel", "--yes"]]) {
     const run = await ran(...argv);
     assert.equal(run.status, 1, `${argv[0]}: ${run.stdout}`);
     assert.match(run.stderr, new RegExp(`^BAD_REQUEST: ${UNBOUND}$`, "mu"), "the tracker's own words still lead");
