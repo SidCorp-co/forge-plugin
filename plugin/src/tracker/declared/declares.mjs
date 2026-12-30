@@ -32,6 +32,19 @@ export const RETIRED_STATUS = Object.entries(LEGACY_STATUSES).map(([name, replac
 /* Strict: a target outside this map builds no path, and its one caller refuses one before asking. */
 export const COLLECTIONS = { issue: "issues", comment: "comments" };
 
+/* The reason each route sends, bounded as core bounds it on that route and nowhere larger: a reason
+   over it went out and came back as a validation error naming no limit (REQ-2 BC-5, ISS-178). Keyed
+   by the route's own key in `../routes.mjs`; `constant` is the core name the number copies, `trims`
+   false where core measures the reason as sent rather than trimmed, and `each` the list whose every
+   entry carries one. Core counts with zod's `.max`, which is String.length: UTF-16 units. */
+export const REASONS = {
+  "forge_issues.transition": { cap: 2000, constant: "REASON_PARAGRAPH_MAX", door: "a status move" },
+  "forge_issues.unmark": { cap: 2000, constant: "REASON_PARAGRAPH_MAX", door: "a merge mark's removal", trims: false },
+  "forge_issues.verdicts": { cap: 4000, constant: "REASON_TEXT_MAX", door: "the verdict door" },
+  "forge_issues.review": { cap: 400, constant: "REVIEW_LIMITS.note", door: "a review's criterion", each: "criteria" },
+  "forge_release_batch.abort": { cap: 2000, constant: "REASON_PARAGRAPH_MAX", door: "a release batch's abort" },
+};
+
 /* Only what the route serves is declared, as the values the route takes — or, where a value carries
    more than its own name, as rows that answer with one. A name on neither list is refused rather
    than ignored. The reader that spends a row beside its name is `statusKind` in `rest.mjs`. */
@@ -68,7 +81,6 @@ export const DECLARES = {
       note: { self: 2000, halves: {} },
       taskTitle: { self: 500, halves: {} },
       taskDescription: { self: 50000, halves: {} },
-      reason: { self: 10000, halves: {} },
     },
   },
   /* The body's cap, as the tracker's refusal of a longer one prints it: a record measured against it

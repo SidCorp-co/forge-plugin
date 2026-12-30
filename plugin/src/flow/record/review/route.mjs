@@ -6,6 +6,7 @@
    different payload this verb has always written. docs/cli/record-review-route.md. */
 import { fail } from "../../../resolve/settings.mjs";
 import { write } from "../../../tracker/rest.mjs";
+import { REASONS } from "../../../tracker/declared/declares.mjs";
 import { issueOf } from "../thread/posting.mjs";
 
 export const REVIEW_ROUTE_FLAG = "--head";
@@ -13,8 +14,9 @@ export const REVIEW_ROUTE_FLAG = "--head";
 export const REVIEW_ROUTE_ROW = "  review       --base <40-hex> --head <40-hex> [--criterion N --result pass|fail --reason R "
   + "--evidence E...]... [--line <pattern>:<n> --result pass|fail|not_applicable --note N]... [--run R] [--started-at T]";
 
-/* The route's own bounds (`REVIEW_LIMITS`), each refused here rather than by its 400. */
-const LIMITS = { note: 400, lines: 200, criteria: 200, evidence: 10, citation: 400 };
+/* The route's own bounds (`REVIEW_LIMITS`), each refused here rather than by its 400; a note and a
+   criterion's reason share one, declared with every other route's reason. */
+const LIMITS = { note: REASONS["forge_issues.review"].cap, lines: 200, criteria: 200, evidence: 10, citation: 400 };
 const WHOLE_SHA = /^[0-9a-f]{40}$/iu;
 const SLUG = /^[a-z0-9][a-z0-9-]{1,62}$/u;
 const LINE_RESULTS = ["pass", "fail", "not_applicable"];
@@ -66,7 +68,11 @@ const parsed = (ref, argv) => {
 
 const noteChecked = (ref, what, text, label) => {
   if (!text) refused(ref, `${what} owes ${label}: what in the diff or the evidence it was checked against.`);
-  if ([...text].length > LIMITS.note) refused(ref, `${what}'s ${label} is ${[...text].length} code points and core takes ${LIMITS.note}.`);
+  const held = text.trim().length;
+  if (held > LIMITS.note) {
+    refused(ref, `${what}'s ${label} is ${held} characters and core takes ${LIMITS.note}, counted in UTF-16 units `
+      + `after trimming, so an emoji counts as two: cut ${held - LIMITS.note}.`);
+  }
 };
 
 const criterionChecked = (ref, one) => {

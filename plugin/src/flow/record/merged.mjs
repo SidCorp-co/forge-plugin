@@ -11,7 +11,8 @@ import { shipMode } from "../../resolve/settings.mjs";
 import { commentPage, creditAfter } from "../../tracker/comments.mjs";
 import { isCommit, sameCommit, shortSha } from "../../tracker/evidence.mjs";
 import { capsOf, lengthOf } from "../../tracker/field-write.mjs";
-import { recordFieldCap } from "../../tracker/comment-cap.mjs";
+import { recordFieldCap } from "../../tracker/caps/comment-cap.mjs";
+import { reasonRefusal } from "../../tracker/caps/reason-cap.mjs";
 import { commandAt } from "../machine/owed.mjs";
 import { releasePolicy } from "../../tracker/project-config.mjs";
 import { escaped } from "../../markdown.mjs";
@@ -544,6 +545,8 @@ export const mergedPrepared = async (argv, { reference, issue, page, next, patch
       refuse(`--undo needs --reason, the sentence the tracker records for taking ${reference}'s merged `
         + `mark down. Nothing was sent. Retype it with the reason:\n  ${undoForm(reference)}`);
     }
+    const long = reasonRefusal("forge_issues.unmark", given.reason.trim(), "--reason");
+    if (long) refuse(long);
     const mark = lastMark(comments);
     if (!mark && !body?.mergedAt) {
       refuse(`${reference} carries no merged mark and its row carries no merged stamp, so there is `

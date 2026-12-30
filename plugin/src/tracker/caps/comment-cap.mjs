@@ -1,11 +1,11 @@
 /* One record write posts one comment, and the tracker caps what a comment holds. The body is
    measured where it is rendered, ahead of every upload: the tracker refuses a longer one only after
-   the files it cites are up, and there is no delete for those (ISS-489). Beside the writer whose
-   caps it reads, and importing the record's shape upward as `field-write.mjs` imports the lease. */
-import { SHAPES, criterionNumber } from "../flow/machine.mjs";
-import { render } from "../flow/record/page.mjs";
-import { capsOf, lengthOf } from "./field-write.mjs";
-import { refuse } from "../refusal.mjs";
+   the files it cites are up, and there is no delete for those (ISS-489). It reads the caps of the
+   writer in `../field-write.mjs`, importing the record's shape upward as `field-write.mjs` imports the lease. */
+import { SHAPES, criterionNumber } from "../../flow/machine.mjs";
+import { render } from "../../flow/record/page.mjs";
+import { capsOf, lengthOf } from "../field-write.mjs";
+import { refuse } from "../../refusal.mjs";
 
 /** Null where nothing declares one, which measures nothing rather than guessing a number. */
 export const bodyCap = () => capsOf("forge_comments").body?.self ?? null;

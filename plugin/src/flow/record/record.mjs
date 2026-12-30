@@ -12,7 +12,7 @@ export { compoundTaught, criteriaLines, noteFrom } from "./fields.mjs";
 import { CARRIES, CARRIES_DEPLOYMENT, SHAPES, criterionNumber, handleOf, unwrap } from "../machine.mjs";
 import { namesOwnIdentity } from "../machine/identity.mjs";
 import { parseAll } from "./page.mjs";
-import { recordFieldRefusal, renderedWithin } from "../../tracker/comment-cap.mjs";
+import { recordFieldRefusal, renderedWithin } from "../../tracker/caps/comment-cap.mjs";
 import { mergedPrepared } from "./merged.mjs";
 import { designPrepared } from "./design/kind.mjs";
 import { markedCommit } from "./judged/mark-read.mjs";

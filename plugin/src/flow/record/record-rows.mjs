@@ -11,7 +11,7 @@ import { goalBlock } from "../../goals.mjs";
 import { OPEN_KEPT } from "../worklog.mjs";
 import { usageOf } from "../../resolve/visibility.mjs";
 import { proseHelp } from "./prose-route.mjs";
-import { bodyCap } from "../../tracker/comment-cap.mjs";
+import { bodyCap } from "../../tracker/caps/comment-cap.mjs";
 import { NOTE_TITLE_WORDS } from "../../tracker/declared/declares.mjs";
 import { flowPinned, screensHere } from "../../guides/flow.mjs";
 import { LANDED, LANDED_BLOCKS, LANDED_ROW } from "./landed/by-hand.mjs";

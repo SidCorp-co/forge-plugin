@@ -9,6 +9,7 @@ import { commentPage, countedShort, creditAfter, cutIn } from "../tracker/commen
 import { declaredValue, nothingWritten, statusKind, tried, write } from "../tracker/rest.mjs";
 import { LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
 import { UNREAD, afterRefused, correctionFor, whyChecked } from "./override.mjs";
+import { reasonRefusal } from "../tracker/caps/reason-cap.mjs";
 import { partsOf, readContract, stageLine } from "../guides/contract.mjs";
 import { CLOSES_FROM, PARKS } from "./machine.mjs";
 import { citedClauses } from "../spec/checked.mjs";
@@ -565,6 +566,9 @@ const readFlags = (rest, ref) => {
   if (given.why && !writes && given.to !== "closed") {
     refuse("--why belongs to --park, --drop, --set or --to closed; nothing else here takes a reason.");
   }
+  /* Every form here sends --why as the move's reason, and a park posts its record first. */
+  const long = given.why ? reasonRefusal("forge_issues.transition", given.why) : null;
+  if (long) refuse(`advance: ${long}`);
   if (evidence.length && !writes) refuse("--evidence belongs to the park record; a check reads the evidence already on the issue.");
   const asked = given.next !== undefined;
   if (asked && given.owed) refuse("--owed moves nothing and --next is a write. Ask for one.");
