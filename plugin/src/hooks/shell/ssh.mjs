@@ -5,6 +5,7 @@ import { shellWord } from "./word.mjs";
 /* The letters OpenSSH 9.x marks with a colon in `ssh.c`; any other letter is a flag alone. */
 const TAKES = "BbcDEeFIiJLlmOoPpQRSWw";
 const WORD = new RegExp(shellWord(""), "gu");
+const FIRST = new RegExp(shellWord(""), "u");
 const SSH = /^(?:\S*\/)?ssh$/u;
 
 /* One word with its quotes taken off as a shell takes them: a single quote keeps everything, a double quote lets a backslash escape `$`, a backtick, `"`, a backslash and a newline, and a bare backslash makes the next character plain. */
@@ -29,8 +30,8 @@ const unquoted = (word) => {
 
 /** The command an ssh call runs on the remote host, as that host's shell receives it: the words past ssh's options and its destination, quotes off, joined by single spaces, which is what ssh itself sends. Options after the destination are read too, as OpenSSH reads them, until the first word that is none; a `--` ends them, before the destination and again after it. `null` where the words are not an ssh call, or the call names no command, so it reads a script from stdin or opens a session. */
 export const remoteCommand = (said) => {
-  const words = (String(said).match(WORD) ?? []).map(unquoted);
-  if (!SSH.test(words[0] ?? "")) return null;
+  if (!SSH.test(unquoted(FIRST.exec(String(said))?.[0] ?? ""))) return null;
+  const words = String(said).match(WORD).map(unquoted);
   let host = false;
   let ended = false;
   for (let at = 1; at < words.length; at += 1) {
