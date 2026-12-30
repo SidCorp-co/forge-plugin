@@ -41,7 +41,7 @@ import { citedOn } from "./route/aboard.mjs";
 import { DRAFT } from "../rank/weights.mjs";
 import { VOID_FLAG, typedAgain, voidRoute, voidsInto } from "./park/void-questions.mjs";
 import { readFlags } from "./advance/given.mjs";
-import { dryRunMove, moveSent, unservedMove } from "./advance/dry-run.mjs";
+import { dryRunMove, movePlan } from "./advance/dry-run.mjs";
 
 export const USAGE = [
   usageOf("advance"),
@@ -118,13 +118,9 @@ const viewOf = async (reference, given) => {
 export const transitionTo = async (view, status, ref, { note = "", next = null, said = null, soft = false, say = console.log, heard = null, by = null } = {}) => {
   if (!soft) await renew(view.documentId, ref, next);
   /* Asked softly whoever the caller is, so the refusal is worded here rather than printed bare by the transport: a refusal that makes a claim about this issue's status is read as true by a run that has nothing beside it to compare, and both statuses it could be compared against are values this call is already holding (ISS-1422). */
-  const voided = view.voids ? { voidQuestions: view.voids } : {};
-  const sends = moveSent(view, status);
-  /* A park and a set carry their own payload and are core's to judge whole; a move up the ladder is
-     read against what core serves first. */
-  const unserved = sends && !said ? await unservedMove(view, status) : null;
-  const moved = unserved ? { refused: unserved } : sends ? await write("forge_issues", { action: "transition",
-    documentId: view.documentId, data: { status: statusOfPlace(status), ...(said ?? {}), ...voided } }, undefined, true) : null;
+  const plan = await movePlan(view, status, said);
+  const moved = plan.unserved ? { refused: plan.unserved } : plan.sends ? await write("forge_issues", { action: "transition",
+    documentId: view.documentId, data: plan.data }, undefined, true) : null;
   const answer = await stepped(view, ref, status, moved);
   /* Soft is for the caller that has already written something: it words its own refusal around the record it left behind, so nothing is framed for it here. */
   if (answer?.refused && answer.landed) {

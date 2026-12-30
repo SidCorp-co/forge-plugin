@@ -3,12 +3,12 @@ import { WORKTREE, sessionOf, sessionSourced, sessionWriting } from "../resolve/
 import { MINTED_FOR, RUN_ID, RUN_ID_VAR, besideGit, runIdAt, runNames } from "../resolve/session/run-id.mjs";
 import { DRAFT, TAKEABLE } from "../rank/weights.mjs";
 import {
-  UNKNOWN, agentOf, holderGone, holderGoneSaid, pidOf, placeOf, sessionNameOf, treeHere, workUnder, writtenHere,
+  UNKNOWN, agentOf, holderGone, holderGoneSaid, pidOf, placeOf, sessionNameOf, treeHere, writtenHere,
 } from "./lease/holder.mjs";
 import { handedOn } from "./lease/dispatched.mjs";
+import { leaseDecided } from "./lease/decided.mjs";
 import { historyOf } from "./lease/history.mjs";
 import { OWED, WROTE } from "./lease/reclaims/written-under.mjs";
-import { NO_LONGER_OWES } from "./earned/park-status.mjs";
 import { bandWith, sharedNow, sharedStamp, slackNow, stampOf, straddles } from "../wire/shared-clock.mjs";
 import { thisCall } from "../resolve/flags.mjs";
 import { fail } from "../resolve/settings.mjs";
@@ -426,7 +426,7 @@ const reclaimedByWriting = (ref, lease, over, { gone = false, handed = false, se
   + `follows this says so by claiming, which is the lease that is kept:\n  forge claim ${ref}`;
 
 /* The one read a take costs, made here and on no other path: the status separates the take from the refusal and the issue's own key separates a handoff from a reclaim, and reading either for every payload write would be a round trip per write (ISS-1252). The key is the issue's and never the caller's spelling of it, `ref` taking a uuid too (ISS-919). */
-const issueFor = async (documentId) => scoped("forge_issues", { action: "get", documentId, fields: [] });
+export const issueFor = async (documentId) => scoped("forge_issues", { action: "get", documentId, fields: [] });
 
 /* Said rather than refused (ISS-65): the command the old refusal named is one this write can make. */
 export const renewedLapsed = (ref, lease) =>
@@ -490,8 +490,6 @@ const takenByWriting = async (documentId, ref, context, next, patch, over = null
   const status = String(issue?.status ?? "");
   /* The same question `forge claim` asks of the same record, so a run cannot be handed the issue when it types the claim and charged a crash when it writes instead (ISS-919). */
   const handed = Boolean(over) && handedOn(issue?.issueId ?? ref, context, status);
-  /* Asked of the empty field alone: the three readings that guard names are what an empty field at such a status could be, and a field naming a holder and an expiry is none of them — the record says who was on it and that the lapse outlived the duration, which is the whole of what a bare reclaim asks anywhere (ISS-1660). */
-  if (!over && !takeableFree(status, context)) fail(freeRefusal(ref, status, context));
   const left = nextLeft(context);
   const carried = releasedIn(context) ? left : null;
   const derived = next === undefined ? carried ?? NOTHING_WORKED : next ?? (releasedIn(context) ? null : NOTHING_WORKED);
@@ -565,23 +563,14 @@ export const releaseOwed = async (say = console.error) => {
 export const renew = async (documentId, ref, next = undefined, patch = null, { finder = false } = {}) => {
   const holder = sessionOf();
   const context = await readContext(documentId);
-  const lease = leaseOf(context);
-  const state = stateOf(lease, holder);
-  if (state === "free" && !finder) return takenByWriting(documentId, ref, context, next, patch);
-  /* The second rung of the same reading: a lease the record proves dead is as free as no lease at all, and the round the refusal charged bought nothing the caller had not already read off it. A lapse the record cannot vouch for keeps the refusal below, which is `forge claim`'s own answer at that age — one seam, read from `lapseUnproven`, so no write takes a lease that claim would refuse (ISS-1660). */
-  /* And the same reading the typed claim makes, on the one route that takes a lease with no refusal in front of it: a write taking what the claim refuses is the seam this closes, and `gone` needs none, having been reached through it (ISS-1903). */
-  const stale = state === "expired" && !lapseUnproven(lease);
-  if ((state === "gone" || (stale && !(workUnder(lease) ?? []).length)) && !finder) {
-    return takenByWriting(documentId, ref, context, next, patch, lease, { gone: state === "gone" });
+  const decided = await leaseDecided(documentId, context, ref, { finder });
+  if (decided.act === "refused") fail(decided.said);
+  if (decided.act === "none") return false;
+  if (decided.act === "take") {
+    const { over = null, why, settled = null, read = null } = decided;
+    return takenByWriting(documentId, ref, context, next, patch, over, { gone: why === "gone", settled, read });
   }
-  if (!HOLDING.includes(state)) {
-    if (finder) return false;
-    /* The third rung, read only where the write would otherwise be refused, so no write the lease already admits pays the round trip: an issue nothing moves on from has no work in progress for a lease to protect, so the holder's window guards nothing and a correction to a settled record is not made to wait it out (ISS-491). */
-    const read = await issueFor(documentId);
-    const settled = NO_LONGER_OWES.find((one) => one === String(read?.status ?? ""));
-    if (settled) return takenByWriting(documentId, ref, context, next, patch, lease, { settled, read });
-    fail(writeRefusal(state, ref, lease));
-  }
+  const { state, lease } = decided;
   let sent = null;
   const value = (from, held) => (sent = claimed(from, {
     holder,

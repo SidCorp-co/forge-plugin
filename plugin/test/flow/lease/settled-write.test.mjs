@@ -89,9 +89,28 @@ test("a note written to a closed issue under another run's live lease lands, and
   assert.equal(ISSUE.sessionContext.lease, null, "and the lease the write took went back once the write had landed");
 });
 
-test("a dropped issue's live lease, and a closed issue's lease lapsed inside its own duration, both give way to the write", async () => {
+/* In process, because `forge advance` refuses a settled status at its target before the lease is read: what is pinned is that the dry run prints the decision the write acts on (ISS-181). */
+const dryRun = async () => {
+  Object.assign(process.env, ENV, { FORGE_SESSION_ID: OURS });
+  const { dryRunMove } = await import("../../../src/flow/advance/dry-run.mjs");
+  const said = [];
+  const log = console.log;
+  console.log = (line) => said.push(line);
+  try {
+    await dryRunMove({ documentId: UUID, issue: ISSUE }, "ISS-42", "open");
+  } finally {
+    console.log = log;
+  }
+  return said.join("\n");
+};
+
+test("a dropped issue's live lease, and a closed issue's lease lapsed inside its own duration, both give way to the write and to its dry run", async () => {
   for (const [status, since, minutes] of [["dropped", 5, 180], ["closed", 90, 60]]) {
     heldAt(status, since, minutes);
+    const before = state.calls.length;
+    assert.match(await dryRun(), new RegExp(`1\\. take the lease from session ${THEIRS} .*which guards no work at \`${status}\``, "u"),
+      `${status}: the dry run answers as the write does, the lease taken and not refused`);
+    assert.deepEqual(state.calls.slice(before).filter((one) => one.method !== "GET"), [], `${status}: and writes nothing`);
     const wrote = await note();
     assert.equal(wrote.status, 0, `${status}, ${since} of ${minutes} minutes:\n${wrote.stdout}${wrote.stderr}`);
     assert.equal(onTheRecord().history.at(-1).from, THEIRS, `${status}: taken off the run that held it`);
