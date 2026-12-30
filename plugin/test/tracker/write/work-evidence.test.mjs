@@ -75,5 +75,5 @@ test("the --set row of the verb's help says awaiting_release is no set's, only a
   const run = await ranAsync(FORGE, ["advance", "-h"], tracker.env, ROOT, null);
   assert.equal(run.status, 0, run.stderr);
   const row = run.stdout.slice(run.stdout.indexOf("  --set "), run.stdout.indexOf("\n\n", run.stdout.indexOf("  --set ")));
-  assert.match(row.replace(/\s+/gu, " "), /awaiting_release is no set's: only a release moves an issue there/u, row);
+  assert.match(row.replace(/\s+/gu, " "), /never awaiting_release, which only a release enters/u, row);
 });

@@ -16,7 +16,7 @@ export const movedByRelease = (place) => statusOfPlace(place) === CLOSES_FROM;
 
 const releaseRoutes = (ref) => [
   `  forge release-batch start ${ref}   (a batch over it, which moves it and closes it)`,
-  `  forge release-batch record ${ref} --commit <sha> --account "<what shipped>"   (a release already made)`,
+  `  forge release-batch record ${ref}   (a release already made, its commit and account as -h names them)`,
 ];
 
 /** The refusal of a hand move to `awaiting_release`, worded as core's and sent before it; `lead` is

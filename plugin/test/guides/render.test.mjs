@@ -236,8 +236,8 @@ test("the landing sections are served in the mode's own text, one branch of each
   const folds = modes.map((one) => shipping(one, "dispatch"));
   assert.doesNotMatch(folds[0], /ready-to-land/u, "self mode's fold lands nothing extra");
   assert.match(folds[1], /the fold lands the runs' branches/u, "ready mode's fold lands them");
-  assert.match(folds[1], /`awaiting_release`: the close is the holder's once the criteria are met in scope/u,
-    "and says where the landing stops and whose the close is");
+  assert.match(folds[1], /landing ends at the merge mark, the issue landed at `in_progress:release`: only a release moves it to\s+`awaiting_release` and closes it/u,
+    "and says where the landing stops and whose the move after it is");
 });
 
 /* One box, two projects, two answers: the whole of what moving the key to the project's record buys,
