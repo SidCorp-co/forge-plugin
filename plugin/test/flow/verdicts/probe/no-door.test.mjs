@@ -9,13 +9,15 @@ process.env.XDG_CONFIG_HOME = tempHome("verdict-no-door").path;
 const { refusing } = await import("../../../../src/refusal.mjs");
 const { verdictDoorPrepared } = await import("../../../../src/flow/record/verdict/door.mjs");
 
+const NO_RUN = { run: null, held: {} };
+
 const SHA = "c8c35500000000000000000000000000000000ab";
 const PROBE = JSON.stringify({ kind: "request", request: { method: "GET", path: "/health", as: "anonymous" }, expect: { status: 200 } });
 const BETA = "ROUTE_ABSENT: GET /api/issues/:id/criteria is not served";
 const DEV = "NOT_FOUND: Not Found: GET /api/issues/x/criteria. No route serves it.";
 const block = (extra = {}) => ({ criterion: "1", verdict: "pass", commit: SHA, evidence: ["shot.webm"], ...extra });
 const prepared = (blocks, refused) => refusing(async () =>
-  verdictDoorPrepared(blocks, { reference: "ISS-62", classes: null, refused, run: null }));
+  verdictDoorPrepared(blocks, { reference: "ISS-62", classes: null, refused, sourced: NO_RUN }));
 
 test("a --probe verdict where the tracker serves no verdict door is refused before anything goes up, naming the command without --probe", async () => {
   for (const refused of [BETA, DEV]) {

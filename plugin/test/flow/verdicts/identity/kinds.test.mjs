@@ -11,6 +11,8 @@ process.env.XDG_CONFIG_HOME = tempHome("verdict-identity-kinds").path;
 const { verdictIdentityProblem } = await import("../../../../src/flow/machine/identity.mjs");
 const { render } = await import("../../../../src/flow/record/page.mjs");
 const { verdictDoorPrepared } = await import("../../../../src/flow/record/verdict/door.mjs");
+
+const NO_RUN = { run: null, held: {} };
 const { checked } = await import("../../../../src/flow/record/record.mjs");
 
 const SHA = "c8c35500000000000000000000000000000000ab";
@@ -67,7 +69,7 @@ test("the door records a draft-runtime probe verdict as a storefront_draft ident
   const probe = JSON.stringify({ kind: "request", request: { method: "GET", path: "/catalog", as: "anonymous" }, expect: { status: 200 } });
   const { drafts } = verdictDoorPrepared(
     [{ criterion: "1", verdict: "pass", runtime: "catalog-sync@draft:v12", environment: "preview", probe, evidence: ["shot.webm"] }],
-    { reference: "ISS-19", classes: null, run: null },
+    { reference: "ISS-19", classes: null, sourced: NO_RUN },
   );
   assert.equal(drafts.length, 1);
   assert.deepEqual(drafts[0].payload.identity, {
@@ -81,11 +83,11 @@ test("the door records a draft-runtime probe verdict as a storefront_draft ident
    beside the commit (an independent judgement whose checkpoint names the deployment). */
 test("a verdict naming both --commit and --runtime is refused by name, and kept where the write owes both", () => {
   const both = [{ criterion: "2", verdict: "pass", commit: SHA, runtime: "d".repeat(40), evidence: ["seen.txt"] }];
-  assert.throws(() => verdictDoorPrepared(both, { reference: "ISS-1258", classes: null, run: null }),
+  assert.throws(() => verdictDoorPrepared(both, { reference: "ISS-1258", classes: null, sourced: NO_RUN }),
     /criterion 2 names both --commit and --runtime, and a verdict counts at one identity: .*`Verdict kind` line gives, as its `Record with` line prints it, and put the other sha in --why/su);
-  assert.doesNotThrow(() => verdictDoorPrepared(both, { reference: "ISS-1258", classes: null, run: null, owesRuntime: true }));
+  assert.doesNotThrow(() => verdictDoorPrepared(both, { reference: "ISS-1258", classes: null, sourced: NO_RUN, owesRuntime: true }));
   for (const one of [{ commit: SHA }, { runtime: SHA }]) {
     assert.doesNotThrow(() => verdictDoorPrepared([{ criterion: "2", verdict: "pass", evidence: ["seen.txt"], ...one }],
-      { reference: "ISS-1258", classes: null, run: null }));
+      { reference: "ISS-1258", classes: null, sourced: NO_RUN }));
   }
 });

@@ -207,7 +207,7 @@ const runSaid = (reference, run, held) => {
  *  at fault named so the caller fixes them in one retry (ISS-7). `classes` is null where the criteria
  *  read could not be had: the clip and probe-required rules are then core's to apply, and only a
  *  malformed probe and a missing identity are still refused here. */
-export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, sourced = verdictRunOf(), run = sourced.run, owesRuntime = false }) => {
+export const verdictDoorPrepared = (blocks, { reference, classes, refused = null, sourced = verdictRunOf(), owesRuntime = false }) => {
   refuseProbeWithoutDoor(blocks, refused, reference);
   const parsed = new Map();
   const faults = faultsOf(blocks, classes, parsed, owesRuntime);
@@ -219,10 +219,11 @@ export const verdictDoorPrepared = (blocks, { reference, classes, refused = null
       + faults.map((one) => `  ${one}`).join("\n")
       + "\nFix every block named and send the write again.");
   }
+  const { run, held } = sourced;
   const drafts = blocks.filter(doorOnly).map((got) => doorDraft(got, parsed.get(got), run));
   return {
     drafts,
     commentBlocks: blocks.filter((got) => !doorOnly(got)),
-    runSaid: drafts.length ? runSaid(reference, run, sourced.held) : null,
+    runSaid: drafts.length ? runSaid(reference, run, held) : null,
   };
 };
