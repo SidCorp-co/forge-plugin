@@ -371,7 +371,7 @@ test("a flag this verb has no clause for is refused with the ones it has", async
   const run = await marked("--commit", AT);
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /No record merged flag named --commit\./u);
-  assert.match(run.stderr, /--at V --reviewed V --judged V \[--moved V\] --wrote V \[--to B\] \| --undo/u,
+  assert.match(run.stderr, /--at V --reviewed V --judged V \[--moved V\] --wrote V \[--to B\] \[--criteria N,N\] \| --undo/u,
     "the set, so a run reaching for a name this verb does not have is told the ones it does");
 });
 

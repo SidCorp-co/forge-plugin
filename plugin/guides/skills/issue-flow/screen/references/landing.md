@@ -13,7 +13,8 @@ When, and the warning a list left in the description draws, are core's page (`fo
 The change goes onto the default branch from the run, `forge record merged` marks it, and
 `forge advance` moves the status the record earns up to `in_progress:release`; `forge advance ISS-nn
 --owed` names anything the move is still owed, and `--dry-run` tries it with nothing written. The mark
-is the landing: the run's lane ends there.
+is the landing: the run's lane ends there. It names what the landing built, `--criteria 1,2`: a release
+holds the issue over any unjudged criterion no mark names.
 
 Only a release moves the issue to `awaiting_release`, and it closes it: `forge release-batch record
 ISS-nn --commit <sha> --account "<how it was released>"` where nothing more is owed, its release note

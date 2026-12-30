@@ -268,11 +268,12 @@ const answerKept = async (answer, documentId, ref, commit) => {
 };
 
 /** The mark, and the audit comment it causes credited in the same breath: the next write to the issue is refused for a comment nothing has read, and every route that causes one clears it. The lease is checked here rather than only at the call site because the landing task marks a merge too, holding a lease this must not renew — a renewal would rewrite the landing state saved a step before it — so a check no caller can reach the write without is a read and not a renewal. `leased` is the caller that renewed a moment ago, whose renewal was that read. A git mark carries its `commit` as the tracker's own field, and answers with what the row's field then holds. */
-export const markMerged = async (documentId, ref, note, { leased = false, landing, commit } = {}) => {
+export const markMerged = async (documentId, ref, note, { leased = false, landing, commit, criteria = [] } = {}) => {
   if (!leased) await notAnothers(documentId, ref);
   if (commit) stampStands(await rowOf(documentId), ref, commit);
   const answer = await write("forge_issues", { action: "mark_merged", data: { issueId: documentId,
-    target: TARGET, note, ...(commit ? { commit } : {}), ...(landing ? { landing } : {}) } });
+    target: TARGET, note, ...(commit ? { commit } : {}), ...(landing ? { landing } : {}),
+    ...(criteria.length ? { criteria } : {}) } });
   await creditAfter("the merged mark", [{ ref, documentId }]);
   if (!commit) return { answer, held: null };
   await answerKept(answer, documentId, ref, commit);
@@ -385,7 +386,7 @@ const movedRead = (clauses, tree, again) => {
 
 /* The call a refused `--moved` is re-sent as: every flag the caller typed, as typed, and that one left out. */
 const withoutMoved = (reference, given) => [`forge record merged ${typed(reference)}`,
-  ...[...TYPED.map((one) => one.flag), "to"].filter((flag) => given[flag] !== undefined)
+  ...[...TYPED.map((one) => one.flag), "to", "criteria"].filter((flag) => given[flag] !== undefined)
     .map((flag) => `--${flag} ${typed(given[flag])}`)].join(" ");
 
 const branchFor = async (given) => {
@@ -478,12 +479,39 @@ const heldSaid = ({ answer, held }) => (held
   ? `The row's commit field holds ${held}.`
   : `The row's commit field is empty. The tracker's word on this mark: ${answer?.detail ?? "none given"}`);
 
-const marked = async (documentId, ref, note, clauses, { next, patch }) => {
+/* A release closes an issue only over the criteria some mark names (forge ISS-2383), so a mark naming
+   none is said to hold it, with the flag that names them. */
+const CRITERIA_TAKES = "the numbers of the criteria this landing built, joined by commas, as 1,2";
+
+const criteriaOf = (raw) => {
+  if (raw === undefined) return [];
+  const parts = String(raw).split(",").map((one) => one.trim()).filter(Boolean);
+  const bad = parts.filter((one) => !/^[1-9]\d*$/u.test(one));
+  if (!parts.length || bad.length) {
+    refuse(`--criteria takes ${CRITERIA_TAKES}, and \`${raw}\` is not that. Nothing was written.`);
+  }
+  if (new Set(parts.map(Number)).size !== parts.length) {
+    refuse("--criteria names one criterion twice. Name each one time. Nothing was written.");
+  }
+  return parts.map(Number);
+};
+
+const claimsSaid = (ref, criteria, answer) => {
+  const core = answer?.claims?.say ? [answer.claims.say] : [];
+  if (criteria.length) return [`${ref}  this landing claims ${criteria.map((n) => `c${n}`).join(", ")}.`, ...core].join("\n");
+  return [`${ref}  this mark names no criterion it built, so it claims none, and a release holds ${ref} at `
+    + "`awaiting_release` over every unjudged criterion no mark names (CLOSE_CRITERION_UNBUILT). Mark "
+    + `with --criteria, ${CRITERIA_TAKES}; to name them now, take this mark down and mark again with it:\n  `
+    + undoForm(ref), ...core].join("\n");
+};
+
+const marked = async (documentId, ref, note, clauses, { next, patch, criteria }) => {
   await renew(documentId, ref, next, patch);
-  const stamp = await markMerged(documentId, ref, note, { leased: true, commit: clauses.at });
+  const stamp = await markMerged(documentId, ref, note, { leased: true, commit: clauses.at, criteria });
   console.log(`${ref}  marked merged at ${clauses.at}, and \`${clause("moved").said}\` is git's reading `
     + `between ${movedFrom(clauses).sha} and ${clauses.at}: ${pathsSaid(clauses.moved)}. Its note:\n  ${note}`);
   console.log(heldSaid(stamp));
+  console.log(claimsSaid(ref, criteria, stamp.answer));
   if (moduleMapSaid(stamp)) console.log(moduleMapSaid(stamp));
 };
 
@@ -507,19 +535,20 @@ const gitRefused = (reference) => refuse(`--landing names where a change landed 
   + `tracker says ${reference} lands in git, so its mark names the commit and the heads instead, and `
   + `nothing was written:\n  ${mergedForm(reference)}`);
 
-const landed = async (documentId, ref, landing, { next, patch }) => {
+const landed = async (documentId, ref, landing, { next, patch, criteria }) => {
   await renew(documentId, ref, next, patch);
-  const stamp = await markMerged(documentId, ref, LANDED_NOTE, { leased: true, landing });
+  const stamp = await markMerged(documentId, ref, LANDED_NOTE, { leased: true, landing, criteria });
   console.log(`${ref}  marked merged outside git, at ${landing}. Its note:\n  ${LANDED_NOTE}`);
+  console.log(claimsSaid(ref, criteria, stamp.answer));
   if (moduleMapSaid(stamp)) console.log(moduleMapSaid(stamp));
 };
 
 /* The mark of an issue landing outside git: the landing and nothing else. */
-const outsidePrepared = (given, { documentId, reference, next, patch }) => {
+const outsidePrepared = (given, { documentId, reference, next, patch, criteria }) => {
   const beside = GIT_FLAGS.filter((one) => given[one] !== undefined);
   if (given.landing === undefined || beside.length) outsideRefused(reference, beside);
   const landing = String(given.landing).trim();
-  return { write: () => landed(documentId, reference, landing, { next, patch }) };
+  return { write: () => landed(documentId, reference, landing, { next, patch, criteria }) };
 };
 
 /** `forge record merged`: one flag per clause of the note, and `--undo` the one route back. Every
@@ -555,7 +584,8 @@ export const mergedPrepared = async (argv, { reference, issue, page, next, patch
     const said = mark ? markSaid(reference, mark) : stampSaid(reference, body.mergedAt);
     return { write: () => undone(documentId, reference, said, { next, patch, reason: given.reason }) };
   }
-  if (landsOutsideGit(body)) return outsidePrepared(given, { documentId, reference, next, patch });
+  const criteria = criteriaOf(given.criteria);
+  if (landsOutsideGit(body)) return outsidePrepared(given, { documentId, reference, next, patch, criteria });
   if (given.landing !== undefined) gitRefused(reference);
   const clauses = movedRead(clausesFrom(given), process.cwd(), () => withoutMoved(reference, given));
   const { comments } = await page();
@@ -564,5 +594,5 @@ export const mergedPrepared = async (argv, { reference, issue, page, next, patch
   const branch = await branchFor(given);
   baseCarries(clauses.at, branch, reference);
   const note = markNote({ branch, ...clauses, named: namedIn(view), ref: reference });
-  return { write: () => marked(documentId, reference, note, clauses, { next, patch }) };
+  return { write: () => marked(documentId, reference, note, clauses, { next, patch, criteria }) };
 };

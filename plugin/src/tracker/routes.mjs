@@ -205,7 +205,7 @@ export const ROUTES = {
     writes: true,
     requests: (args) => one(`/issues/${args.data?.issueId}/merge`, "POST",
       filled({ target: args.data?.target, mergedAt: args.data?.mergedAt, note: args.data?.note,
-        commit: args.data?.commit, landing: args.data?.landing })),
+        commit: args.data?.commit, landing: args.data?.landing, criteria: args.data?.criteria })),
     sends: ["data"],
   },
   "forge_issues.review": {

@@ -77,7 +77,7 @@ const kindRows = (caps) => [
   "  fold         --summary S                                      the wave's end, once its fold is posted",
   "  finding      --expected E --seen S [--evidence E]... [--quoted Q] [--criterion N | --uc UC-nn-m]",
   "  triage       --outcome O --would-have-caught W [--detail D]  O: " + TRIAGES.join("|"),
-  "  merged       " + CLAUSES.map((one) => (one.read ? `[--${one.flag} V]` : `--${one.flag} V`)).join(" ") + " [--to B] | --undo --reason W | --landing L",
+  "  merged       " + CLAUSES.map((one) => (one.read ? `[--${one.flag} V]` : `--${one.flag} V`)).join(" ") + " [--to B] [--criteria N,N] | --undo --reason W | --landing L [--criteria N,N]",
   "  note         --section S --title " + withCap("T", caps.releaseNotes?.halves?.title)
     + " --user " + withCap("T", caps.releaseNotes?.halves?.userFacing)
     + " [--technical " + withCap("T", caps.releaseNotes?.halves?.technical)
@@ -208,6 +208,8 @@ const MERGED_BLOCKS = [
     ...(one.read ? [`  ${"".padEnd(12)}read from git unless given`] : [])]),
   "A clause read from git and given anyway is compared with git's reading, and a write whose value",
   "differs is refused naming that reading.",
+  "--criteria N,N names the criteria this landing built; a release closes the issue only over",
+  "criteria some mark names, so a mark naming none is said to leave the issue held at release.",
   `A path clause takes paths separated by commas, or the word \`${NOTHING}\`, which reads back as`,
   "none rather than as silence. --to is the branch the change landed on, read from this project's",
   "base branch where it is not given. --undo --reason W removes the mark whole, prints the note it removed and",
