@@ -76,6 +76,10 @@ test("a kill by name ssh hands the remote shell is refused as a local one is", (
     "inside bash -c": `ssh box "bash -c '${BY_NAME}'"`,
     "inside sh -c": `ssh box 'sh -c "${kill} -f node"'`,
     "a hop further": `ssh jump "ssh box '${BY_NAME}'"`,
+    "ssh behind timeout": `timeout 10 ssh box '${BY_NAME}'`,
+    "ssh behind nice": `nice ssh box '${BY_NAME}'`,
+    "behind timeout": `ssh box 'timeout 10 ${BY_NAME}'`,
+    "behind nice with its adjustment": `ssh box "nice -n 10 ${every}"`,
     "after a local command": `cd /tmp && ssh box '${BY_NAME}'`,
   };
   const missed = Object.entries(remote).filter(([, command]) => own(decide(command).reason) !== local).map(([label]) => label);
@@ -98,6 +102,24 @@ test("a kill by name typed here, or in a shell's -c body here, is refused as it 
   const [kill] = BY_NAME.split(" ");
   for (const command of [BY_NAME, `kill${"all"} node`, `bash -c '${BY_NAME}'`, `sh -c "${kill} -f node"`, `cd /tmp && ${BY_NAME}`, `sudo ${BY_NAME}`]) {
     assert.equal(decide(command).allowed, false, command);
+  }
+});
+
+/* ISS-182: timeout and nice run the program after them as sudo does, so a kill by name behind either, its options and timeout's duration read past, is the same act and refused in the same words. */
+test("a kill by name behind timeout or nice is refused in the words a bare one is", () => {
+  const every = `kill${"all"} node`;
+  const own = (reason) => reason?.split("\n\n").filter((part) => !appendedLine(part)).join("\n\n");
+  const local = own(decide(BY_NAME).reason);
+  const wrapped = [
+    `timeout 10 ${BY_NAME}`, `timeout -s KILL 5 ${every}`, `timeout --signal=TERM -k 2 --preserve-status 30s ${BY_NAME}`,
+    `timeout --foreground -v --kill-after=1 1m ${every}`, `timeout -- 10 ${BY_NAME}`,
+    `nice ${BY_NAME}`, `nice -n 10 ${every}`, `nice -n10 ${BY_NAME}`, `nice -5 ${every}`, `nice --adjustment=3 ${BY_NAME}`,
+    `sudo nice -n 5 timeout 10 ${BY_NAME}`,
+  ];
+  const missed = wrapped.filter((command) => own(decide(command).reason) !== local);
+  assert.deepEqual(missed, [], "each is refused, in the words a bare one is");
+  for (const command of [`timeout 10 grep ${BY_NAME.split(" ")[0]} file`, "nice make", "timeout 5 nice -n 2 make test"]) {
+    assert.ok(decide(command).allowed, `${command} kills nothing by name`);
   }
 });
 

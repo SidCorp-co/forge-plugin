@@ -15,7 +15,7 @@ export { BLANKS, ESCAPED_IN_DOUBLE, RUNNER, SHELL_OPTION, SHELL_WORD, SPLITS, pl
 /* What may precede a move and still leave it to this shell: a group, or a keyword whose condition or body runs here — never a `!`, which inverts. The destination is one optional shell word, `popd` has none, a `-n` moves the stack and not the shell so it is no move at all, and past a `--` a word beginning with one is the destination. */
 const KEYWORDS = "if|elif|while|until|then|else|do";
 /* The words that run the command after them rather than being it: the keywords, and the wrappers that hand the rest of the line to the program it names. Every reading of what stands before a verb is built from these two lists, so a word gained here is gained by all of them. `exec` is kept off the wrappers: as the argument of `docker`, `podman` or `kubectl` it names a subcommand whose command runs inside a container, so it counts only where a start stands before it (ISS-2877). */
-const WRAPPING = ["sudo", "command", "nohup", "time", "env"];
+const WRAPPING = ["sudo", "command", "nohup", "time", "env", "timeout", "nice"];
 const PREFIXES = `${WRAPPING.join("|")}|${KEYWORDS}|exec`;
 /* A wrapper's word with the options it may carry before its command, by its row of the wrappers' table. */
 const wrapped = (name) => `${name}${optionsAfter(name)}`;
@@ -374,7 +374,7 @@ const verbAt = (raw) => {
   while (at < raw.length && BEFORE.test(unquote(raw[at]))) {
     const options = OPTIONED.get(unquote(raw[at]));
     at += 1;
-    const spent = options ? options.exec(` ${raw.slice(at).join(" ")}`)[0].length : 0;
+    const spent = options?.exec(` ${raw.slice(at).join(" ")}`)?.[0].length ?? 0;
     for (let length = 0; at < raw.length && length + raw[at].length + 1 <= spent; at += 1) length += raw[at].length + 1;
   }
   return at;
