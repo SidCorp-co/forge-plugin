@@ -37,7 +37,7 @@ import { goalBlock } from "./goals.mjs";
 import { typed } from "./hooks/shell-spans.mjs";
 import { finderSaid, renew } from "./flow/lease.mjs";
 import { writeFields } from "./tracker/field-write.mjs";
-import { commentBodyRefusal } from "./tracker/caps/comment-cap.mjs";
+import { commentBodyRefusal } from "./tracker/caps/body-cap.mjs";
 import { retiredFlagIn } from "./resolve/gone/retiring.mjs";
 
 const show = (value) =>

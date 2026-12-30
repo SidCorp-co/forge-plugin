@@ -12,7 +12,7 @@ import { ENUM_FLAGS, valuesOf } from "./project/enum-keys.mjs";
 import { unconfiguredTool } from "../tools/services/tool-config.mjs";
 import { INSTANCE_NAMES, TAKEN_HERE, TO_TRACKER, TRACKER_GROUP_SERVED, TRACKER_SERVED, onTracker } from "../tools/services/coolify/chosen-route.mjs";
 import { PLUGIN_ROOT } from "../tools/plugin-copy.mjs";
-import { ATTACH_WHOLE, bodyCap, bodyUnit } from "../tracker/caps/comment-cap.mjs";
+import { ATTACH_WHOLE, bodyCap, bodyUnit } from "../tracker/caps/body-cap.mjs";
 
 /* A row names its group; `forge -h`'s headings are folded off that, so a verb reaching the table
    without one appears under no heading and `cli-help.test.mjs` refuses it rather than a reader. */

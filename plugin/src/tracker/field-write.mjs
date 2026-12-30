@@ -4,12 +4,13 @@
    and docs/cli/the-precondition.md. */
 import { randomUUID } from "node:crypto";
 
-import { declaredFor, scoped, tried, write } from "./rest.mjs";
+import { scoped, tried, write } from "./rest.mjs";
 import { partsAmong } from "./routes.mjs";
 import { mustBeShown } from "./comments.mjs";
 import { askedInSource, shortOfAsk } from "../resolve/flags.mjs";
 import { leaseLandedAs, leaseMismatch, renew } from "../flow/lease.mjs";
 import { pinClaim } from "../resolve/project/claimed.mjs";
+import { CODE_POINTS, capsOf, lengthOf, unitOf } from "./caps/body-cap.mjs";
 
 const NOTE_HALVES = ["section", "userFacing", "technical"];
 const MOVED = "SESSION_CONTEXT_MISMATCH";
@@ -87,20 +88,7 @@ const mismatch = (row, field, ref, back) =>
   row.said?.(ref, back)
   ?? `The update answered success but ${field} did not read back as written. Nothing to rely on.`;
 
-/* A cap row's `unit` is the name its refusal prints and the count it is measured by. A row naming none
-   is counted in code points, never above the code-unit count, so it can only miss a refusal. */
-const CODE_POINTS = "code points";
-const COUNTS = {
-  [CODE_POINTS]: (text) => [...text].length,
-  "UTF-16 units": (text) => text.length,
-};
-
-export const unitOf = (row) => row?.unit ?? CODE_POINTS;
-
-export const lengthOf = (value, unit = CODE_POINTS) => COUNTS[unit](String(value));
-
-/* The routes refuse a bad length without naming the number, so the number is declared beside them. */
-export const capsOf = (tool = "forge_issues") => declaredFor(tool, "caps");
+export { capsOf, lengthOf };
 
 /* Both lengths where a rewrite moved it, the tracker measuring what it was sent (ISS-430). */
 const NOTHING_SENT = " Nothing was sent.";

@@ -1,31 +1,11 @@
 /* One record write posts one comment, and the tracker caps what a comment holds. The body is
    measured where it is rendered, ahead of every upload: the tracker refuses a longer one only after
-   the files it cites are up, and there is no delete for those (ISS-489). It reads the caps of the
-   writer in `../field-write.mjs`, importing the record's shape upward as `field-write.mjs` imports the lease. */
+   the files it cites are up, and there is no delete for those (ISS-489). It reads the caps from
+   `body-cap.mjs` and imports the record's shape upward. */
 import { SHAPES, criterionNumber } from "../../flow/machine.mjs";
 import { render } from "../../flow/record/page.mjs";
-import { capsOf, lengthOf, unitOf } from "../field-write.mjs";
+import { bodyCap, bodyLength, bodyUnit, capsOf, lengthOf, unitOf } from "./body-cap.mjs";
 import { refuse } from "../../refusal.mjs";
-
-const bodyRow = () => capsOf("forge_comments").body;
-
-/** Null where nothing declares one, which measures nothing rather than guessing a number. */
-export const bodyCap = () => bodyRow()?.self ?? null;
-
-export const bodyUnit = () => unitOf(bodyRow());
-
-const bodyLength = (text) => lengthOf(text, bodyUnit());
-
-export const ATTACH_WHOLE = "Output too long to read in a comment is uploaded whole as an attachment "
-  + "(`forge attach comment <uuid> <file>` or `forge attach issue <ISS-n> <file>`), and the comment names the "
-  + "file and its total count.";
-
-/** A comment body over the declared cap, refused before it is sent, or null where it fits. */
-export const commentBodyRefusal = (text, cap = bodyCap()) => {
-  const held = bodyLength(text);
-  if (cap === null || held <= cap) return null;
-  return `the body is capped at ${cap} ${bodyUnit()} and this one is ${held}. ${ATTACH_WHOLE} Nothing was sent.`;
-};
 
 const recordFieldRow = () => capsOf("forge_comments").recordField;
 
