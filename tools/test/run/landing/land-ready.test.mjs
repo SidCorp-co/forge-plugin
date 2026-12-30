@@ -99,37 +99,35 @@ test("a ready branch is pinned, merged, proved to have moved nothing and promote
    move to the deploying rung alone would be refused and the checkpoint would rest one rung short of
    `done` on a record that earned both (ISS-1065). Where the walk stops is the release policy's, and
    this project's one branch deploys nothing on its own, so the last rung is a person's (ISS-1147). */
-test("the landing walks the judging rung and the deploying one, and rests at done over both", async () => {
+test("the landing walks to the judging rung, leaves the release's to a release, and rests at done", async () => {
   const { work, head, base } = world({ base: "other" });
   seeded({ landing: ready(head, base), earned: earning(head) });
   const said = await ran([KEY], work);
-  assert.equal(issue().status, "awaiting_release", `both rungs were walked:\n${said}`);
+  assert.equal(rungNow(), "in_progress:release", `the walk ends where a run's lane does:\n${said}`);
   assert.equal(landing().state, "done", `and nothing of the landing is left:\n${said}`);
   assert.match(said, /the checkpoint reads `done`/u, said);
-  assert.deepEqual(rungsMoved(), ["in_progress:test", "in_progress:release", "awaiting_release"],
-    `one move per rung, in the table's order, and no jump:\n${said}`);
+  assert.deepEqual(rungsMoved(), ["in_progress:test", "in_progress:release"],
+    `one move per rung, in the table's order, no jump, and none to the release's rung (REQ-137 BC-2):\n${said}`);
   /* `done` here means the landing is finished and not that the issue is, so the stop is said. */
-  assert.match(said, new RegExp(`${KEY} rests at \`awaiting_release\``, "u"), said);
+  assert.match(said, new RegExp(`${KEY} rests at \`in_progress:release\`, landed: the release that carries it moves it to \`awaiting_release\` and closes it`, "u"), said);
   assert.match(said, /the release is an act/u,
     `the reason is the project's own, so a reader knows which setting said so:\n${said}`);
   assert.match(said, /The release is a person's: .*Its record says when the change is live\./u, said);
-  assert.match(said, new RegExp(`the close is the holder's once the criteria are met in scope`, "u"), said);
-  assert.match(said, new RegExp(`forge advance ${KEY} `, "u"), `with the advance that closes it (forge ISS-1062):\n${said}`);
+  assert.match(said, new RegExp(`forge advance ${KEY} --owed`, "u"), `with what that release will read:\n${said}`);
   assert.doesNotMatch(said, /--set closed|release-batch record/u, said);
 });
 
-/* And the other way: a record earning the judging rung and not the deploying one stops there rather
-   than reporting the rung it did reach as the one that is owed. */
-test("a landing whose record earns the judging rung alone stops at it and names what the next is owed", async () => {
+/* And the release's rung is no landing's to earn: a record short of the note and the verification
+   still ends the landing at the judging rung, done, and says where what the release will read is. */
+test("a landing whose record lacks the release's half still rests done at the judging rung, and names the owed read", async () => {
   const { work, head, base } = world({ base: "other" });
   const { releaseNotes, ...half } = earning(head);
   seeded({ landing: ready(head, base), earned: { ...half, said: half.said.slice(0, 2) } });
   const said = await ran([KEY], work);
   assert.equal(rungNow(), "in_progress:release", `the judging rung is where it rests:\n${said}`);
-  assert.equal(landing().state, "records-owed", `the checkpoint is not done, and the rung left is the builder's:\n${said}`);
-  assert.match(said, /what `awaiting_release` is owed is above/u, said);
-  assert.match(said, /no verification/u, "and what that is, is on the report");
-  assert.ok(releaseNotes.section, "the half withheld is the note, which is what the rung asks for");
+  assert.equal(landing().state, "done", `the landing is over, the release's half being no landing's:\n${said}`);
+  assert.match(said, new RegExp(`forge advance ${KEY} --owed`, "u"), said);
+  assert.ok(releaseNotes.section, "the half withheld is the note, which the release reads");
 });
 
 test("the install after that promotion holds the version the release commit carries", async () => {
@@ -285,9 +283,9 @@ test("the builder writes the records the landing stops for, and the landing fini
   const back = await asBuilder(["claim", KEY, "--recorded"]);
   const after = `${back.stdout}${back.stderr}`;
   assert.equal(back.status, 0, after);
-  assert.equal(issue().status, "awaiting_release", `the hand-back walks every rung the landing stopped short of:\n${after}`);
+  assert.equal(rungNow(), "in_progress:release", `the hand-back walks every rung the landing stopped short of:\n${after}`);
   assert.equal(landing().state, "done", `and nothing of the landing is left:\n${after}`);
-  assert.match(after, /rests at `awaiting_release`/u, `the landing judges no criterion, so it stops short of the close:\n${after}`);
+  assert.match(after, /rests at `in_progress:release`/u, `the release's rung is a release's, so it stops short of it:\n${after}`);
   assert.match(after, new RegExp(`forge advance ${KEY} `, "u"), `with the advance that closes it:\n${after}`);
   assert.equal(marks().length, 1, `over the release it already made:\n${after}`);
   assert.doesNotMatch(after, /records-owed/u, `with no second hand-back:\n${after}`);

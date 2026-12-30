@@ -89,7 +89,8 @@ export const OWED_TO_QA = (key, landing, what) =>
 
 /** What a walk that stopped at the top says, by whose act the policy's answer `held` waits for. */
 export const restsSaid = (key, held) => `  ${key} rests at \`${LANDED_AT}\`, landed: the release that carries it `
-  + `moves it to \`${CLOSES_FROM}\` and closes it, and no move of this run's is owed until then.`
+  + `moves it to \`${CLOSES_FROM}\` and closes it, and no move of this run's is owed until then. What that release `
+  + `and the close will read, the note first:\n    forge advance ${key} --owed`
   + (held ? `\n    The release is ${whoseRelease(held)}: ${held.owed}. Its record says when the change is live.` : "");
 
 /** The walk a records turn ends on, off the checkpoint the hand-back just wrote: the landing's own

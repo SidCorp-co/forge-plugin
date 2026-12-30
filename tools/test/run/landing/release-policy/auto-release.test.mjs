@@ -1,14 +1,13 @@
-/* The landing under a project whose release owes a person nothing: it walks to `awaiting_release`
-   and rests there, the close being the holder's once the criteria are met. Its own file because the policy is read once per process
+/* The landing under a project whose release owes a person nothing: it walks to the judging rung and
+   rests there, the move to `awaiting_release` being a release's (REQ-137 BC-2). Its own file because the policy is read once per process
    and every other case here runs a branch deploying nothing, so they prove the other ceiling. */
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  BASE, BUILDER, KEY, UUID,
-  comments, context, ctx, earning, issue, ready, rungsMoved, seeded, state, tracker, world,
+  BASE, KEY,
+  context, ctx, earning, issue, ready, rungsMoved, seeded, state, tracker, world,
 } from "../fixture.mjs";
-import { ranAsync } from "../../../../../plugin/test/fixtures.mjs";
 
 /* Before the first landing, the policy being memoised: the publication is the project's own. Not a
    promotion, whose automatic deploy still leaves the move onto the live branch to the release batch:
@@ -22,25 +21,9 @@ state.config = {
 const { landReady } = await import("../../../../run/land-ready.mjs");
 const { Stop } = await import("../../../../checkout.mjs");
 const { landingOf } = await import("../../../../../plugin/src/flow/landing/checkpoint.mjs");
-const { render } = await import("../../../../../plugin/src/flow/record/page.mjs");
-const { noteShown } = await import("../../../../../plugin/src/tracker/comments.mjs");
-const { markedCommit } = await import("../../../../../plugin/src/flow/record/judged/mark-read.mjs");
 
 test.after(() => tracker.close());
 
-const LANDER = process.env.FORGE_SESSION_ID;
-const FORGE = new URL("../../../../../plugin/bin/forge", import.meta.url).pathname;
-
-/** The builder's own command, through the shipped verb, twice: the gate every write passes delivers
- *  a comment this session has not read and refuses once. */
-const asBuilder = async (argv) => {
-  let run = null;
-  for (const again of [1, 2]) {
-    run = await ranAsync(FORGE, argv, { ...process.env, FORGE_SESSION_ID: BUILDER }, process.cwd());
-    if (run.status === 0 || again === 2) return run;
-  }
-  return run;
-};
 
 const ran = async (keys, work) => {
   const out = [];
@@ -62,41 +45,19 @@ const ran = async (keys, work) => {
 const landing = () => landingOf(context());
 const moves = rungsMoved;
 
-/** The verification an automatic release owes (ISS-428): the sha the deployment built, which is
- *  the one this landing pushed. Credited as delivered, the thread's own gate being another rule's. */
-const verified = (at) => {
-  comments(UUID).push({
-    documentId: "verification-at-the-landed-sha",
-    createdAt: new Date().toISOString(),
-    body: render("verification", { where: "the installed plugin", commit: at, evidence: ["https://ci.example.test/11"] }),
-  });
-  noteShown(LANDER, UUID, comments(UUID));
-};
-
-test("a release the project makes without a person rests at the release rung, and names the holder's close", async () => {
+test("a release the project makes without a person rests at the judging rung, and names the release's move", async () => {
   const { work, head, base } = world({ base: "other" });
   seeded({ landing: ready(head, base), earned: earning(head) });
-  /* It stops at the judging rung first: the fixture's verification cites the head, not what shipped. */
-  const first = await ran([KEY], work);
-  assert.equal(landing().state, "records-owed", `the mark is up and the deploying rung is not earned:\n${first}`);
-  const landed = markedCommit({ comments: comments(UUID) });
-  assert.ok(landed, `the mark names the sha this landing pushed:\n${first}`);
-  verified(landed);
-  /* The turn the landing handed over, ended by the run it named, which walks the rungs its records
-     earn itself: the lander's turn it hands back to held nothing else (ISS-2690). */
-  const took = await asBuilder(["claim", KEY, "--take"]);
-  assert.equal(took.status, 0, `${took.stdout}${took.stderr}`);
-  const back = await asBuilder(["claim", KEY, "--recorded"]);
-  const said = `${back.stdout}${back.stderr}`;
-  assert.equal(back.status, 0, said);
-  /* The close claims every criterion met in scope, which no landing walk judges. */
-  assert.equal(issue().status, "awaiting_release", `the hand-back walks to the release rung and no further:\n${said}`);
+  const said = await ran([KEY], work);
+  /* The verification the fixture carries cites the head, not what shipped: the close reads that, and
+     no landing walk does, the release's rung being a release's (REQ-137 BC-2). */
+  assert.equal(issue().status, "in_progress", `the walk goes to the judging rung and no further:\n${said}`);
   assert.equal(landing().state, "done", `and nothing of the landing is left:\n${said}`);
-  assert.deepEqual(moves(), ["in_progress:test", "in_progress:release", "awaiting_release"],
+  assert.deepEqual(moves(), ["in_progress:test", "in_progress:release"],
     `one move per rung of the tail, in the table's order, and no jump:\n${said}`);
-  assert.match(said, /no landing call is owed/u, `so the hand-back says none is:\n${said}`);
+  assert.match(said, /the checkpoint reads `done`/u, `so the landing says it is over:\n${said}`);
   assert.doesNotMatch(said, new RegExp(`forge claim ${KEY} --take`, "u"), `and names no take of a landing that is over:\n${said}`);
-  assert.match(said, new RegExp(`${KEY} rests at \`awaiting_release\`: the close is the holder's once the criteria are met in scope`, "u"), said);
-  assert.match(said, new RegExp(`forge advance ${KEY} `, "u"), `naming the advance that closes it:\n${said}`);
+  assert.match(said, new RegExp(`${KEY} rests at \`in_progress:release\`, landed: the release that carries it moves it to \`awaiting_release\` and closes it`, "u"), said);
+  assert.match(said, new RegExp(`forge advance ${KEY} --owed`, "u"), `naming what that release will read:\n${said}`);
   assert.doesNotMatch(said, /The release is/u, `a release made without a person owes nobody the act:\n${said}`);
 });
