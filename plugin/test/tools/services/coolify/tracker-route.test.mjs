@@ -104,7 +104,7 @@ test("a name the tracker route does not serve is refused by name and reaches no 
     ["applications", /has no route on this tracker's REST API/u],
     ["logs", /has no route on this tracker's REST API/u],
     ["runtime-logs", /has no route on this tracker's REST API/u],
-    ["rollback", /core keeps no `rollback`: every rollback path is deleted, and a broken deploy is fixed forward\.\n  land the fix, then deploy it: forge coolify deploy --issue/u],
+    ["rollback", /core keeps no `rollback`: every rollback path is deleted, and a broken deploy is fixed forward\.\n  land the fix, then deploy it: forge coolify deploy$/mu],
     ["rollback-images", /coolify: No command named rollback-images\./u],
     ["whoami", /`whoami` is a command of the saved instance/u],
     ["app", /`app` is a command of the saved instance/u],

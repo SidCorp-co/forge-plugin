@@ -232,7 +232,7 @@ export const ROUTELESS = Object.fromEntries(NO_ROUTE_KEYS.filter((key) => key.st
 const NOT_KEPT = {
   rollback: {
     why: "every rollback path is deleted, and a broken deploy is fixed forward",
-    instead: "land the fix, then deploy it: forge coolify deploy --issue <ISS-nn>",
+    instead: "land the fix, then deploy it: forge coolify deploy",
   },
 };
 
