@@ -1,4 +1,4 @@
-/* Who may take a turn its holder left, and the sentences that name the state refusing one. The lease itself is `../lease.mjs`; what a state may not do is `landing/checkpoint.mjs`. docs/cli/the-takeover.md. */
+/* Who may take a turn its holder left, and the sentences that name the state refusing one. The lease itself is `../../lease.mjs`; what a state may not do is `landing/checkpoint.mjs`. docs/cli/the-takeover.md. */
 import { INHERITED, INHERITED_MEANS, OWN_ID } from "../../../resolve/config.mjs";
 import {
   LANDING_BUILDER_OWED, LANDING_HEAD_OWED, LANDING_JUDGED, LANDING_STATES, READ_THE_STATE, SPENT_AT, landingOf, takeRoute,
