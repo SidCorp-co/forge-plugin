@@ -10,6 +10,7 @@ import { treeNamed } from "../../src/git/tree-named.mjs";
 import { GIT_GLOBALS, LITERALS, NOWHERE, RUNS, askedAlready, bodiless, clearNote, context, deny, gitTreeOf, handedIn, literal, note, noted, remaining, standsIn, startsAt, unwrapped, waitsIn, how, done } from "../_hook.mjs";
 import { readerKey, sayOnce } from "../../src/shown/ledger.mjs";
 import { refMoveIn } from "../../src/git/ref-move.mjs";
+import { remoteCommand } from "../../src/hooks/shell/ssh.mjs";
 
 /* Seven refusals in three days were `git add -A <paths>`, told they staged the whole tree: a pathspec bounds `-A` to what is under it, and only `.` is everything. A redirect is not a path. `git -C other stash` and `git -c k=v add -A` are the verb with a global before it. */
 const GIT = String.raw`^(?:\S*\/)?git\s+` + GIT_GLOBALS;
@@ -74,6 +75,8 @@ const RULES = [
   },
   {
     name: "kill-by-name",
+    // A remote host's processes are as much another session's as this box's: ssh's command is read too (ISS-2380).
+    remote: true,
     pattern: /^(?:\S*\/)?(?:pkill|killall)\b/u,
     cause:
       "pkill and killall select by name, so they match every process whose name fits — " +
@@ -221,21 +224,41 @@ const readAgain = (ev, said) => {
   return null;
 };
 
+/* Where each command starts, because a rule quoted in an argument is data: `echo "git stash"` prints.
+   A `-c` body is promoted first — the shell it names runs what is inside as commands of its own. */
+const startsIn = (command) => {
+  const { outer, handed, held } = instructions(command);
+  /* A program heredoc inside a `-c` body is handed as one outside it is. Its place is its offset in the body, no later than where it stands, so the `cd`s it is read under all ran before it, if not every one of them. */
+  const text = unwrapped(outer, held);
+  return [
+    ...startsAt(text).map(({ said, at }) => ({ said, source: text, at })),
+    ...handed.flatMap((one) => startsAt(unwrapped(one.text)).map(({ said }) => ({ said, source: outer, at: one.at }))),
+  ];
+};
+
+/* What each ssh call hands the remote shell, read as commands there, an ssh inside one included, a few hops deep. Marked `remote` and read only by a rule that says it reads them: the git rules judge the tree this call stands in, and a remote `git reset --hard` has no part of that tree. */
+const HOPS = 4;
+const remoteStarts = (run) => {
+  const out = [];
+  let from = run;
+  for (let hop = 0; hop < HOPS && from.length; hop += 1) {
+    from = from.flatMap((one) => {
+      const command = remoteCommand(one.said);
+      return command ? startsIn(command).map((inner) => ({ ...inner, remote: true })) : [];
+    });
+    out.push(...from);
+  }
+  return out;
+};
+
 export const run = (ev) => {
   if (ev.tool_name !== "Bash") {
     clearNote(ev, POLLED);
     done();
   }
-  /* Where each command starts, because a rule quoted in an argument is data: `echo "git stash"` prints.
-     A `-c` body is promoted first — the shell it names runs what is inside as commands of its own. */
-  const { outer, handed, held } = instructions((ev.tool_input ?? {}).command ?? "");
-  /* A program heredoc inside a `-c` body is handed as one outside it is. Its place is its offset in the body, no later than where it stands, so the `cd`s it is read under all ran before it, if not every one of them. */
-  const text = unwrapped(outer, held);
-  const run = [
-    ...startsAt(text).map(({ said, at }) => ({ said, source: text, at })),
-    ...handed.flatMap((one) => startsAt(unwrapped(one.text)).map(({ said }) => ({ said, source: outer, at: one.at }))),
-  ];
-  if (!run.length) done();
+  const here = startsIn((ev.tool_input ?? {}).command ?? "");
+  if (!here.length) done();
+  const run = [...here, ...remoteStarts(here)];
 
   const answered = new Map();
   const dirty = (tree) => {
@@ -264,8 +287,8 @@ export const run = (ev) => {
   const teach = (name, text) => {
     if (!askedAlready(ev, `taught ${name}`, "bash-guard", { set: false })) taught.push({ name, text });
   };
-  for (const { name, pattern, cause, instead, atStake, needsWait, topic, teaches } of RULES) {
-    const hits = run.filter((one) => pattern.test(one.said) && (!needsWait || inWait(one)));
+  for (const { name, pattern, cause, instead, atStake, needsWait, topic, teaches, remote } of RULES) {
+    const hits = run.filter((one) => (remote || !one.remote) && pattern.test(one.said) && (!needsWait || inWait(one)));
     if (!hits.length) continue;
     if (teaches) {
       teach(name, `${instead}\n\n\`${spanOf(hits[0].said)}\`: ${cause} Said once a session.${how(topic || "bash-guard", name)}`);
@@ -286,7 +309,7 @@ export const run = (ev) => {
 
   // cm:why kernel: a ref moved under a checked-out tree loses commits and uncommitted work nothing restores (FR-08)
   /* A ref moved under a checked-out tree: judged per tree the call could run in, since each is its own repository. */
-  for (const one of run) {
+  for (const one of here) {
     const rest = UPDATE_REF.exec(one.said)?.[1];
     if (rest === undefined) continue;
     const said = treesOf(one, ev.cwd).map((tree) => refMoveIn(rest, tree, remaining)).find(Boolean);

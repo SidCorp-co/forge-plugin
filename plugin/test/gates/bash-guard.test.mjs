@@ -52,6 +52,55 @@ test("the command itself is refused, and the refusal names the rule and a way ou
   assert.equal(decide(BY_NAME).allowed, false, "selects by name, so it is not the pid you meant");
 });
 
+/* ISS-2380, FB-1820: a pattern mistyped into `ssh HOST 'pkill -f …'` killed another project's test job on a shared box. ssh hands its words past the destination to the remote shell as one command, so a kill by name there is the same act as one typed here, and is refused in the same words. */
+test("a kill by name ssh hands the remote shell is refused as a local one is", () => {
+  const [kill] = BY_NAME.split(" ");
+  const every = `kill${"all"} node`;
+  /* The gate's own words: a compound command is also told nothing in it ran, which is the harness's line and not the rule's. */
+  const own = (reason) => reason?.split("\n\n").filter((part) => !appendedLine(part)).join("\n\n");
+  const local = own(decide(BY_NAME).reason);
+  const remote = {
+    "single quotes": `ssh box '${BY_NAME}'`,
+    "double quotes": `ssh box "${BY_NAME}"`,
+    unquoted: `ssh box ${BY_NAME}`,
+    "options before the host": `ssh -p 22 u@box '${BY_NAME}'`,
+    "a cluster ending in a value letter": `ssh -tp 22 -i ~/.ssh/k -o BatchMode=yes u@box '${BY_NAME}'`,
+    "an attached value": `ssh -p22 -lroot box '${BY_NAME}'`,
+    "an option after the host": `ssh box -t '${BY_NAME}'`,
+    "a pathed ssh behind sudo": `sudo /usr/bin/ssh box '${BY_NAME}'`,
+    killall: `ssh box '${every}'`,
+    "after cd and &&": `ssh box 'cd /srv/app && ${BY_NAME}'`,
+    "after cd and ;": `ssh box "cd /srv/app; ${BY_NAME}"`,
+    "behind sudo": `ssh box 'sudo ${BY_NAME}'`,
+    "behind sudo with its options": `ssh box sudo -u app ${BY_NAME}`,
+    "inside bash -c": `ssh box "bash -c '${BY_NAME}'"`,
+    "inside sh -c": `ssh box 'sh -c "${kill} -f node"'`,
+    "a hop further": `ssh jump "ssh box '${BY_NAME}'"`,
+    "after a local command": `cd /tmp && ssh box '${BY_NAME}'`,
+  };
+  const missed = Object.entries(remote).filter(([, command]) => own(decide(command).reason) !== local).map(([label]) => label);
+  assert.deepEqual(missed, [], "each is refused, in the words a local one is");
+});
+
+test("an ssh command that only names a kill by name stays allowed, and a remote git is not judged by this tree", () => {
+  const [kill] = BY_NAME.split(" ");
+  for (const command of [`ssh box 'grep ${kill} file'`, `ssh box grep ${kill} file`, `ssh box "echo ${BY_NAME}"`, `ssh -o ${kill}=x box ls`, `ssh ${kill}`, `echo ssh box '${BY_NAME}'`]) {
+    assert.ok(decide(command).allowed, `${command} only mentions it`);
+  }
+  const reset = `git ${"reset"} --hard`;
+  assert.equal(decide(reset).allowed, false, "the tree this suite stands in has uncommitted work");
+  for (const command of [`ssh box '${reset}'`, `ssh box "cd /srv && ${reset}"`, `ssh box ${reset}`]) {
+    assert.deepEqual(decide(command), { allowed: true, taught: "" }, `${command} resets the remote tree, not this one`);
+  }
+});
+
+test("a kill by name typed here, or in a shell's -c body here, is refused as it was", () => {
+  const [kill] = BY_NAME.split(" ");
+  for (const command of [BY_NAME, `kill${"all"} node`, `bash -c '${BY_NAME}'`, `sh -c "${kill} -f node"`, `cd /tmp && ${BY_NAME}`, `sudo ${BY_NAME}`]) {
+    assert.equal(decide(command).allowed, false, command);
+  }
+});
+
 /* AC-10-5-2. The call is still refused, because a session shown nothing cannot tell a block from a
    pass; what it is spared is a paragraph it has already read this session. Nothing about the command
    is lost with it — the cause, the instead and the topic are the rule's, not the call's. */
