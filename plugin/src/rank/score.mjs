@@ -70,5 +70,5 @@ export const takeableKeys = (rows) =>
 /** What still holds work up, which is not what a run may take: whether an edge gates is the flow's
  *  own reading, so a blocker here is exactly one `forge advance` would refuse to move past. */
 export const holdingKeys = (rows) =>
-  new Set(rows.filter((one) => holdsBack({ kind: "blocks", otherStatus: String(one?.status ?? "") }))
+  new Set(rows.filter((one) => holdsBack({ kind: "blocks", otherStatus: String(one?.status ?? ""), otherMergedAt: one?.mergedAt }))
     .map((one) => one.issueId));

@@ -5,9 +5,9 @@
    tracker's own bounds do not yet call holding unless told `--force`. The other reads and the
    writes that put a release on the record are `reads.mjs` and `writes.mjs`.
 
-   Named `release-batch` rather than the bare word: `release` is already a form meaning the move to
-   `awaiting_release` (`plugin/src/resolve/handler.mjs`), and a second meaning under one word is the
-   ambiguity a form exists to avoid rather than add. docs/cli/release-batch.md. */
+   Named `release-batch` rather than the bare word, which an older copy of the method read as a hand
+   move to `awaiting_release`, a move only a release makes now (`plugin/src/resolve/gone/absent.mjs`).
+   docs/cli/release-batch.md. */
 import { fail } from "../../resolve/settings.mjs";
 import { flags, helpAskedOf, wantsHelp } from "../../resolve/flags.mjs";
 import { typed } from "../../hooks/shell-spans.mjs";

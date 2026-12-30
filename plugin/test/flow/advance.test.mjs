@@ -43,7 +43,7 @@ const commands = (status, one) => CHECKS[status](one, "ISS-3").map((item) => ite
 const judging = (one) => judgedOwed(one, "ISS-3").map((item) => item.what);
 const deploying = (one) => deployedOwed(one, "ISS-3").map((item) => item.what);
 /* What a blocker that still holds is said to be short of: core's own two settled statuses. */
-const UNSETTLED = "which core does not yet read as settled (awaiting_release or closed)";
+const UNSETTLED = "which core does not yet read as settled (its merge marked, awaiting_release or closed)";
 
 test("the flow table names one next status, and a disposition sends the issue to dropped", () => {
   for (const [index, status] of LADDER.slice(0, -1).entries()) {

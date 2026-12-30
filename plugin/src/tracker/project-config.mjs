@@ -278,7 +278,7 @@ export const releaseLine = (policy) => {
    entry check — so no row scopes the wait narrower than what refuses: rows naming the park alone
    while the close was refused too is ISS-1827. */
 const personWaits = (policy) => [
-  waitsForPerson(policy) && "a user-facing change parks for a person's look before awaiting_release",
+  waitsForPerson(policy) && "a user-facing change parks for a person's look before its release",
   releaseOwedOf(policy)?.by === BY_PERSON && "every change's close is a person's",
 ].filter(Boolean).join(", and ") || "nothing waits for a person";
 
@@ -461,7 +461,7 @@ export const testingProfiles = once(async () => {
   return profilesOf(await scoped("forge_config.testing_profiles", {}, true));
 });
 
-const NOTHING_DEPLOYS = "and nothing here says the host deploys on push: `awaiting_release` asks the "
+const NOTHING_DEPLOYS = "and nothing here says the host deploys on push: the close asks the "
   + "verification to name the deployment that built the commit this change landed at";
 
 const NO_DEPLOY = "none configured";

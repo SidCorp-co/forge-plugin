@@ -11,7 +11,7 @@ import { NO_LONGER_OWES } from "../earned/park-status.mjs";
 /** How long an entry answers for. A lease outlives no window and no window outlives a day: past it a plan neither refuses a path nor admits one, which is the same answer as a tree nobody has claimed in. */
 export const SCOPE_KEPT_MS = 86_400_000;
 
-/* The statuses past which a tree stops owing this issue's scope: the ladder's two ends and `awaiting_release`, a building run's last move. Past it the lease is handed back and the plan must not refuse a sibling issue's writes from the same worktree (ISS-38). A set of this module's own, kept off `NO_LONGER_OWES` because its ten other readers still owe at `awaiting_release`. */
+/* The statuses past which a tree stops owing this issue's scope: the ladder's two ends and `awaiting_release`, where a release takes the issue past a building run's last move. Past it the lease is handed back and the plan must not refuse a sibling issue's writes from the same worktree (ISS-38). A set of this module's own, kept off `NO_LONGER_OWES` because its ten other readers still owe at `awaiting_release`. */
 const SCOPE_DROPPED_AT = [...NO_LONGER_OWES, "awaiting_release"];
 
 export const scopeDir = () => join(configDir("forge"), "plan-scope");

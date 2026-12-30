@@ -105,7 +105,7 @@ const blockersOf = (view) =>
     status: one.otherStatus,
     kind: one.kind,
     gates: holdsBack(one),
-    satisfied: blockerEnded(one.otherStatus),
+    satisfied: blockerEnded(one.otherStatus, one.otherMergedAt),
     expired: edgeExpired(one),
   }));
 

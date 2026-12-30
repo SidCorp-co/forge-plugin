@@ -36,7 +36,7 @@ const edgesOn = (key, body, status) =>
   Object.entries(body?.relations ?? {}).flatMap(([which, held]) => (held ?? []).map((edge) => {
     const upstream = which === "blockedBy";
     const blocker = upstream ? edge.otherStatus : status;
-    const orders = holdsBackFrom(edge, blocker);
+    const orders = holdsBackFrom(edge, blocker, upstream ? edge.otherMergedAt : body?.mergedAt);
     return {
       edgeId: edge.edgeId ?? null,
       from: upstream ? otherOf(edge) : key,

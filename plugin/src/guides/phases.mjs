@@ -1,6 +1,7 @@
 /* The spine cut to one issue, off the tables other readers answer to. The shift this file turns on:
    a phase is the work owed *at* a status and an entry check guards the way *into* one, so the phase
    at a rung answers to the rung above. docs/cli/the-phase-owed.md. */
+import { movedByRelease } from "../flow/route/release-moves.mjs";
 import { LADDER, stepAfter } from "../flow/earned.mjs";
 import { HELD } from "../tracker/declared/issue-machine.mjs";
 import { atMinute } from "../flow/machine.mjs";
@@ -266,6 +267,7 @@ const dropsSaid = (by) => by.map((one) => `${one.kinds.map((kind) => `no ${kind}
 /* Two answers and not one: a status this rung leaves nothing to write at is one a lighter rung bought, and one no rung ever asks a payload of is earned by the status below it — a reader given a single sentence for both would read the ladder as the reason for either. */
 const laneSaid = (row) => {
   if (row.here) return "← where it stands";
+  if (movedByRelease(row.status)) return `a release's move, never a run's${row.owed.length ? `; it reads ${row.owed.join(", ")}` : ""}`;
   if (!row.earns.length) return "nothing owed at any rung";
   if (!row.owed.length) return row.by.length === 1 ? `nothing owed ${row.by[0].said}` : `nothing owed: ${dropsSaid(row.by)}`;
   return row.dropped.length ? `${row.owed.join(", ")}; ${dropsSaid(row.by)}` : row.owed.join(", ");

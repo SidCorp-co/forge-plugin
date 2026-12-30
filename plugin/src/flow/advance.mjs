@@ -1,23 +1,23 @@
 /* The move and the check it runs: the entry criteria of the next status, checked against the issue's
    record and nothing else. Two callers — this verb, and a record write through `movedByRecord`.
    The rule a status is earned by, stage by stage: `forge guide contract <status>`. */
-import { exclusive, firstLine, flags, pullRepeated, wantsHelp } from "../resolve/flags.mjs";
+import { firstLine, wantsHelp } from "../resolve/flags.mjs";
 import { aimSaid, fail, leadOnFailure } from "../resolve/settings.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
 import { AIM_FLAG, aimRefused, aimedBy } from "../resolve/project/aimed.mjs";
 import { commentPage, countedShort, creditAfter, cutIn } from "../tracker/comments.mjs";
-import { declaredValue, nothingWritten, statusKind, tried, write } from "../tracker/rest.mjs";
+import { declaredValue, nothingWritten, statusKind, write } from "../tracker/rest.mjs";
 import { LEGACY_STATUSES, statusOfPlace, stepOfPlace } from "../tracker/declared/issue-machine.mjs";
 import { UNREAD, afterRefused, correctionFor, whyChecked } from "./override.mjs";
-import { reasonRefusal } from "../tracker/caps/reason-cap.mjs";
 import { partsOf, readContract, stageLine } from "../guides/contract.mjs";
 import { CLOSES_FROM, PARKS } from "./machine.mjs";
 import { citedClauses } from "../spec/checked.mjs";
 import { escapesOrphaned } from "../checks/docs/owing-escapes.mjs";
 import { Refused, refuse } from "../refusal.mjs";
-import { closeIsPlaced, releaseOwnsClose, unmetOf } from "./route/close.mjs";
+import { closeIsPlaced, releaseOwnsClose } from "./route/close.mjs";
+import { movedByRelease, releaseMovesSaid } from "./route/release-moves.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
-import { ASKS_A_QUESTION, needsProblem, parkChecked, parkPayload, rehearsePark, waitsFor } from "./park/compose.mjs";
+import { parkChecked, parkPayload, rehearsePark, waitsFor } from "./park/compose.mjs";
 import { NEEDS_INFO, LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, rungFieldsOf, sameLanding, setForm, viewFrom } from "./earned.mjs";
 import { finishes, parkLeft } from "./park/left.mjs";
 import { scopeFrom } from "./record/plan-scope.mjs";
@@ -28,9 +28,9 @@ import { repoRoot } from "../git/repo-root.mjs";
 import { laneLines } from "../guides/phases.mjs";
 import { stampRemoved, undoForm, unmarkMerged } from "./record/merged.mjs";
 import { lastMark, markedCommit } from "./record/judged/mark-read.mjs";
-import { REOPEN, checkpointAhead, credentialAhead, deployFor, lookAhead, owedBlock, owedIn, owedSaid, policyFor, reopenDefectForm, reopenProblem, shortfall,
+import { REOPEN, checkpointAhead, credentialAhead, deployFor, lookAhead, owedBlock, owedIn, owedSaid, policyFor, reopenProblem, shortfall,
   targetOf, undecidedSaid } from "./route.mjs";
-import { FIELD, anothersHold, expiryOf, leaseOf, nextLine, oweRelease, renew } from "./lease.mjs";
+import { FIELD, anothersHold, expiryOf, leaseOf, oweRelease, renew } from "./lease.mjs";
 import { judgeOwed } from "./lease/judged.mjs";
 import { movedHere } from "./lease/after-move.mjs";
 import { movedBySaid } from "./earned/moved-by.mjs";
@@ -39,7 +39,9 @@ import { coreDesign, withCoreDesign } from "./earned/core-design.mjs";
 import { placedAt, stepped } from "./earned/placement.mjs";
 import { citedOn } from "./route/aboard.mjs";
 import { DRAFT } from "../rank/weights.mjs";
-import { VOID_FLAG, typedAgain, voidRoute, voidsChecked, voidsInto } from "./park/void-questions.mjs";
+import { VOID_FLAG, typedAgain, voidRoute, voidsInto } from "./park/void-questions.mjs";
+import { readFlags } from "./advance/given.mjs";
+import { dryRunMove, moveSent, unservedMove } from "./advance/dry-run.mjs";
 
 export const USAGE = [
   usageOf("advance"),
@@ -50,6 +52,8 @@ export const USAGE = [
   "                          beside --park or --drop, what that park sends and posts or what refuses it",
   "  --next <line>           the step the status it enters starts on, for whoever comes next",
   "  --to <status>           only the next one; `closed --why W` is the close a release batch owns",
+  "  --dry-run               the move tried: every check it runs, the lease and core's served moves",
+  "                          included, and the calls it would send printed; nothing is written",
   "  --park <kind> --why W [--needs N] [--evidence E]...  a park record, then its side status",
   "  --drop --why W          park as dropped; refused once the merged mark is set",
   `  --reopen --why W        the tracker's \`${REOPEN}\`, where a finding blocks the change; the finding`,
@@ -58,15 +62,15 @@ export const USAGE = [
   "  --unmet <json>          the close's unmet criteria placed: [{\"criterion\":2,\"to\":{\"issue\":\"ISS-9\"}}]",
   "  --set <status> --why W [--needs N]  the status outright, no entry check read, said in the reply",
   "                          and in a correction; refused where the record earns a place already.",
-  "                          A place inside in_progress is named whole (in_progress:test). Core's",
-  "                          work-evidence check still holds a move to awaiting_release to a branch",
-  "                          `forge claim <ref> --pushed` captured, or to the commit on the base",
-  "                          branch a merged mark carries",
+  "                          A place inside in_progress is named whole (in_progress:test).",
+  "                          awaiting_release is no set's: only a release moves an issue there",
   `  ${VOID_FLAG} <why>  beside a move to closed or dropped, voids each open question`,
   "",
   "The ladder is core's; each in_progress:<step> is in_progress at that work step:",
   `  ${LADDER.join(" -> ")}`,
-  "A move core does not serve from where the issue stands is refused before it is sent.",
+  "A move core does not serve from where the issue stands is refused before it is sent. A run's",
+  "lane ends at the merge mark, landed at in_progress:release: the move to awaiting_release is the",
+  "release's, which `forge release-batch` makes, and this verb never sends it.",
   "",
   `Only a move to ${NEEDS_INFO} takes --needs, what would settle the question; --why is why the`,
   "work stopped. A question park given no --needs carries its question record's readings.",
@@ -109,25 +113,6 @@ const viewOf = async (reference, given) => {
     ...withCoreDesign(withCoreVerdicts(viewFrom(documentId, body, page.comments, cutIn(page), release, cited, deploy), judged), design),
     counted: countedShort(page),
   };
-};
-
-/* The move, then the step, through the field writer: a refused move leaves the step where it was,
-   and an issue already at the status sends its step alone, the tracker refusing a move to the status
-   it is at. A failed step names the move that landed before it. */
-const moveSent = (view, status) =>
-  statusOfPlace(status) !== statusOfPlace(view.issue.status) || !stepOfPlace(status);
-
-/* Asked before a move up the ladder is sent. An unreadable standing leaves the move to core's own
-   transition, which refuses it by name either way, so this is the earlier answer and never the only one. */
-const unservedMove = async (view, status) => {
-  const key = view.issue.issueId;
-  if (!key) return null;
-  const standing = await tried("forge_issues", { action: "moves", key });
-  const moves = Array.isArray(standing?.moves) ? standing.moves.map((one) => one?.to ?? one) : null;
-  const to = statusOfPlace(status);
-  if (!moves || moves.includes(to)) return null;
-  return `core serves no move from ${statusOfPlace(view.issue.status)} to ${to} for ${key}: the moves it `
-    + `serves from where the issue stands are ${moves.length ? moves.join(", ") : "none"}. Nothing was sent.`;
 };
 
 /* The renew before it is where the line is cleared: the transition is refused before this runs unless the record earns it, and a second lease write would cost three more calls. `said` is what a park adds to the payload; a plain advance sends the status alone and nothing else.
@@ -360,8 +345,10 @@ export const movedByRecord = async (documentId, rawIssue, ref, kinds, held = nul
   const routed = resumes || LADDER.includes(issue.status) || issue.status === DRAFT;
   const { next, missing } = routed ? owedIn(view, ref) : { next: null, missing: [] };
   const cited = Boolean(next) && (resumes || citedOn(issue.status, next).some((kind) => kinds.includes(kind)));
-  /* `holds` is a write that may not move a status, a judge's past another run's lease, told the move it earned instead. */
-  const earns = cited && !missing.length;
+  /* `holds` is a write that may not move a status, a judge's past another run's lease, told the move it earned instead.
+     A record completing the rung a release moves into earns no move of this CLI's: it is said, and nothing is sent. */
+  const released = cited && !missing.length && movedByRelease(next) && !resumes;
+  const earns = cited && !missing.length && !released;
   if (earns && holds) holds(next);
   const moves = earns && !holds;
   if (moves) {
@@ -515,70 +502,6 @@ const setStatus = async (view, ref, status, why, asked) => {
 
 export const nextHeld = (view) => leaseOf(view.issue?.[FIELD])?.next ?? null;
 
-/* Both names are in argv, so a --needs the tracker would mint nothing from is turned away in the parse — before an endpoint is resolved and before a credential is spent — rather than dropped on the way to a payload. */
-const needsChecked = (given, ref) => {
-  if (given.needs === undefined) return null;
-  if (given.park !== ASKS_A_QUESTION && given.set !== NEEDS_INFO) {
-    refuse(`--needs is what would settle the question, and only a move to ${NEEDS_INFO} mints `
-      + `the answer box that carries it. The two calls that reach it:\n`
-      + `  forge advance ${ref} --park ${ASKS_A_QUESTION} --why "<why>" --needs "<what would settle it>"\n`
-      + `  ${setForm(ref, NEEDS_INFO)} --needs "<what would settle it>"`);
-  }
-  const text = given.needs.trim();
-  const bad = needsProblem(text);
-  if (bad) refuse(`--needs ${bad}. Nothing was sent.`);
-  return text;
-};
-
-const DEFECT_EVIDENCE = { verdict: "verdictId", attachment: "attachmentId", "live-read": "liveRead" };
-
-/* The cause and evidence a reopen carries, built here so a shape the CLI can judge — evidence without
-   a cause, two forms of it, a cause on no reopen — is refused before a credential is spent, and the
-   rest (the cause's own value, whether evidence is owed, an id core cannot resolve) rides to core,
-   whose refusals the transition relays by name (ISS-45). */
-const causeOf = (given, ref) => {
-  const picked = exclusive(given, Object.keys(DEFECT_EVIDENCE), "advance",
-    `forms of evidence for --cause: one names a verdict, one an attachment, one what was read live. ${reopenDefectForm(ref)}`);
-  if (given.cause === undefined) {
-    if (picked.length) {
-      refuse(`--${picked[0]} is evidence for \`--cause\`, which this call did not give. Name the cause:\n  ${reopenDefectForm(ref)}`);
-    }
-    return null;
-  }
-  if (!given.reopen) refuse(`--cause rides a --reopen; no other move here records one.\n  ${reopenDefectForm(ref)}`);
-  const evidence = picked.length ? { [DEFECT_EVIDENCE[picked[0]]]: given[picked[0]] } : null;
-  return { cause: given.cause, ...(evidence ? { evidence } : {}) };
-};
-
-const readFlags = (rest, ref) => {
-  const pulled = pullRepeated(rest, "--evidence", "advance", { usage: USAGE });
-  const given = flags(pulled.rest, "advance", ["--owed", "--drop", "--reopen"], { usage: USAGE });
-  const evidence = pulled.values;
-  const [wrote] = exclusive(given, ["park", "drop", "set", "reopen"], "advance",
-    "forms: a drop is the park kind `dropped`, --reopen is the one status a finding earns, and --set names the status outright; a park goes where its kind says");
-  const writes = wrote !== undefined;
-  if (given.owed && (given.set || given.reopen)) {
-    refuse("--owed moves nothing: it rehearses a park or a drop, and --set and --reopen write with no rehearsal. Ask for one.");
-  }
-  if (writes && given.to) refuse("--to names the status to advance to; --set and a park each say where they go.");
-  if (writes && !given.why) refuse(`--${wrote} needs --why: `
-    + "the reason is what the record carries about it.");
-  if (given.why && !writes && given.to !== "closed") {
-    refuse("--why belongs to --park, --drop, --set or --to closed; nothing else here takes a reason.");
-  }
-  /* Every form here sends --why as the move's reason, and a park posts its record first. */
-  const long = given.why ? reasonRefusal("forge_issues.transition", given.why) : null;
-  if (long) refuse(`advance: ${long}`);
-  if (evidence.length && !writes) refuse("--evidence belongs to the park record; a check reads the evidence already on the issue.");
-  const asked = given.next !== undefined;
-  if (asked && given.owed) refuse("--owed moves nothing and --next is a write. Ask for one.");
-  if (asked && writes) refuse("a park says what it waits for in --why; the claim that resumes it sets --next.");
-  if (given.unmet !== undefined && (writes || given.owed)) {
-    refuse("--unmet rides the close a plain advance makes from awaiting_release, and nothing else here sends it.");
-  }
-  return { ...given, unmet: unmetOf(given.unmet), evidence, cause: causeOf(given, ref), needs: needsChecked(given, ref), next: nextLine(given.next), voids: voidsChecked(given) };
-};
-
 // cm:why --owed moves nothing and is aimed, a move is not: docs/cli/one-call-elsewhere.md (ISS-119)
 const aimedAt = (typed) => (typed.includes("--owed")
   ? aimedBy(typed, "advance").rest
@@ -589,7 +512,7 @@ const run = async (typed, readAs, lifts) => {
   if (!typed.length || wantsHelp(typed)) return console.log(USAGE);
   const [ref = "--", ...rest] = aimedAt(typed);
   if (ref.startsWith("--")) refuse(`advance takes the issue first. ${firstLine(USAGE)}`);
-  const given = readFlags(rest, ref);
+  const given = readFlags(rest, ref, USAGE);
   const view = { ...(await viewOf(ref, given)), lifts, voids: given.voids, again: typedAgain(typed) };
   const left = nextHeld(view);
   if (given.owed && left) console.log(`Next, as the last write left it: ${left}`);
@@ -606,6 +529,13 @@ const run = async (typed, readAs, lifts) => {
     return park(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs);
   }
   const { next, missing, resumed, park: routed, undecided = false } = targetOf(view, ref);
+  /* A park's return to the status it left is core's `lifted` edge and stays this verb's; the linear
+     move into that status is the release's alone, and --owed reads what the release will. Undecided,
+     the place is a reopen's ceiling only. */
+  if (movedByRelease(next) && !resumed && !undecided && !given.owed) {
+    if (missing.length) shortfall(ref, view, { next, missing });
+    refuse(releaseMovesSaid(ref, `${ref} is ${view.issue.status} and ${next} is next`));
+  }
   checkTarget(given.to, next, view, ref);
   releaseOwnsClose(view, ref, given, next);
   if (given.unmet && next !== "closed") {
@@ -625,6 +555,8 @@ const run = async (typed, readAs, lifts) => {
     for (const line of owedBlock(view, ref, { next, missing })) console.log(line);
     return sayAhead(view, ref, next);
   }
+  const closing = given.unmet || given.why ? { ...(given.unmet ? { unmet: given.unmet } : {}), ...(given.why ? { reason: whyChecked("advance --to closed", given.why) } : {}) } : null;
+  if (given.dryRun) return dryRunMove(view, ref, next, { said: closing, routed });
   /* The triage that puts the expectation outside the specification writes its park here, because a
      park is a record and a status and the route decided both from the triage the record holds. */
   if (routed) {
@@ -635,8 +567,7 @@ const run = async (typed, readAs, lifts) => {
      facts, and dropping either leaves the line answering a question nobody asked. */
   const note = `${resumed ? "  (resumed where its park left it)" : ""}`
     + `${readAs ? `  (read as ${readAs} ${ref})` : ""}`;
-  return transitionTo(view, next, ref, { note, next: given.next ?? null, by: resumed ? null : movedBySaid(view, next),
-    said: given.unmet || given.why ? { ...(given.unmet ? { unmet: given.unmet } : {}), ...(given.why ? { reason: whyChecked("advance --to closed", given.why) } : {}) } : null });
+  return transitionTo(view, next, ref, { note, next: given.next ?? null, by: resumed ? null : movedBySaid(view, next), said: closing });
 };
 
 /** `lifts` is the id of a park comment the caller has already proved is the landing's own conflict

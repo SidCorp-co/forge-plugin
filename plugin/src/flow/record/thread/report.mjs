@@ -99,7 +99,7 @@ export const recordReport = async (reference) => {
 };
 
 /* The closing rung's line, `flow/route/close.mjs` holding the rule; the release line above it says only when it is live. */
-const closingSaid = (held, reference) => `Owed: the close. A run ends at closed, not at ${CLOSES_FROM}, and the `
-  + `close is the holder's once the criteria are met in scope, each unmet one moved out first:\n  ${closeForm(reference)}`
+const closingSaid = (held, reference) => `Owed: the close. A release moved this issue to ${CLOSES_FROM}, and the `
+  + `close is that release's or, met in scope, the holder's, each unmet one moved out first:\n  ${closeForm(reference)}`
   + (held ? `\nThe release is still ${held.by === BY_BATCH ? "the release batch's" : "a person's"}, as the line above says: `
     + "its record says when the change is live, and carries the closed issue without moving it." : "");

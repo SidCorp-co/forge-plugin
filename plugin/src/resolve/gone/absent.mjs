@@ -9,8 +9,13 @@ const NO_BASELINE = "there is no baseline: the landing's gate measures the tree,
 const NO_MIGRATION = "core keeps no migration record, so no rung owes one; record a schema statement's "
   + "deployment risk in the verification (`forge record verification`) or a decision (`forge record decision`)";
 
+/* REQ-137 BC-2: the form that moved an issue to `awaiting_release` went when core made that move a
+   release's alone, refusing every other AWAITING_RELEASE_BY_RELEASE_ONLY. */
+const NO_RELEASE_MOVE = "only a release moves an issue to awaiting_release, and no verb here sends that move: "
+  + "a run's landing ends at the merge mark, and the release that carries the issue moves it and closes it";
+
 const ABSENT = {
-  verb: { baseline: NO_BASELINE },
+  verb: { baseline: NO_BASELINE, release: NO_RELEASE_MOVE },
   kind: { baseline: NO_BASELINE, migration: NO_MIGRATION },
 };
 

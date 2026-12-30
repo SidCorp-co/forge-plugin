@@ -9,6 +9,7 @@ import { CLOSES_FROM, TRIAGES, atMinute, commandAt, criterionNumber, looksIn, mi
 import { statusKind } from "../tracker/rest.mjs";
 import { unreadId, withRuntime } from "./earned/asks.mjs";
 import { closeHeld } from "./route/close.mjs";
+import { movedByRelease } from "./route/release-moves.mjs";
 import { coreJudged, coreReadLines, withCoreVerdicts } from "./earned/core-verdicts.mjs";
 import { designReadLines } from "./earned/core-design.mjs";
 import {
@@ -267,7 +268,7 @@ const reopenTarget = (view, ref) => {
 export const lookAhead = (view, ref) => {
   const said = personLooks(view.flags, view.release, view.witnessed);
   if (!said || atLeast(view.issue.status, CLOSES_FROM) || lookAnswered(view)) return null;
-  return `Ahead: ${CLOSES_FROM} owes a person's look, because the plan declares ${said}. Ask for it with
+  return `Ahead: the release that moves this issue to ${CLOSES_FROM} owes a person's look first, because the plan declares ${said}. Ask for it with
 `
     + `  forge advance ${ref} --park ${looksIn(view.flags)} --why "<why>" --evidence <attachment|url|sha>`;
 };
@@ -288,9 +289,9 @@ export const credentialAhead = (view, ref) => {
 `
     + `it without one — a render taken where no login is needed, cited as the evidence, and a skip —
 `
-    + `and each names the credential nobody has in \`--why\`. A skip taken here holds ${CLOSES_FROM}
+    + `and each names the credential nobody has in \`--why\`. A skip taken here holds the close
 `
-    + `and \`closed\` until it is judged again (ISS-1875, ISS-2430): the fresh verdict once a credential
+    + `until it is judged again (ISS-1875, ISS-2430): the fresh verdict once a credential
 `
     + `arrives, or, where none is ever coming, a correction of the criterion in the open instead:
 `
@@ -407,6 +408,12 @@ const owedLine = (view, ref, held) => {
   const at = `${ref} is ${view.issue.status}`;
   if (!held.next) return `${at}; nothing advances from it.`;
   if (held.undecided) return `${at}; ${undecidedSaid(held.next)}: ${held.missing.length} item(s) owed.`;
+  /* The one place a run's record readies and never earns: a release makes the move (REQ-137 BC-2). */
+  if (movedByRelease(held.next) && !held.resumed) {
+    return held.missing.length
+      ? `${at}; ${held.next} is next, and only a release moves it there: what that release and the close read lacks ${held.missing.length} item(s).`
+      : `${at}; ${held.next} is next, and only a release moves it there: the record is whole for it, and no move of this run's is owed.`;
+  }
   return held.missing.length
     ? `${at}; ${held.next} is next and the record does not earn it: ${held.missing.length} item(s) owed.`
     : `${at}; ${held.next} is next and the record earns it. \`forge advance ${ref}\` moves it.`;

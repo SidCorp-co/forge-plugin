@@ -8,9 +8,10 @@ import { Refused } from "../../refusal.mjs";
 import { scoped } from "../../tracker/rest.mjs";
 import { shortSha } from "../../tracker/evidence.mjs";
 import { judgementOf, landingRoute, releaseOwedOf, releasePolicy } from "../../tracker/project-config.mjs";
-import { LADDER, atLeast, closeForm, whoseRelease } from "../earned.mjs";
+import { LADDER, atLeast, whoseRelease } from "../earned.mjs";
 import { HELD } from "../../tracker/declared/issue-machine.mjs";
 import { CLOSES_FROM } from "../machine.mjs";
+import { LANDED_AT } from "../route/release-moves.mjs";
 import { landingSaved, oweRelease } from "../lease.mjs";
 import { INDEPENDENT } from "../qa/verdicts.mjs";
 import {
@@ -22,9 +23,9 @@ const RUNGS = LADDER.slice(LADDER.indexOf(DEVELOPED) + 1);
 export const [JUDGED] = RUNGS;
 const BEFORE_MERGE = "before-merge";
 
-/* How far a walk goes: to the top of the ladder, `LADDER` saying why it stops there whatever the
-   project's release policy owes. */
-const walkedWhere = () => RUNGS.slice(0, RUNGS.indexOf(CLOSES_FROM) + 1);
+/* How far a walk goes: to the last place a run moves an issue to, whatever the project's release
+   policy owes. The move to `awaiting_release` past it is the release's alone (REQ-137 BC-2). */
+const walkedWhere = () => RUNGS.slice(0, RUNGS.indexOf(LANDED_AT) + 1);
 
 const direct = (run) => run();
 
@@ -86,9 +87,9 @@ export const OWED_TO_QA = (key, landing, what) =>
   + `    forge claim ${key} --take\n`
   + `    ... the verdicts, then: forge claim ${key} --judged`;
 
-/** What a walk that stopped at the rung says, by whose act the policy's answer `held` waits for. */
-export const restsSaid = (key, held) => `  ${key} rests at \`${CLOSES_FROM}\`: the close is the holder's once the `
-  + `criteria are met in scope, each unmet one moved out first:\n    ${closeForm(key)}`
+/** What a walk that stopped at the top says, by whose act the policy's answer `held` waits for. */
+export const restsSaid = (key, held) => `  ${key} rests at \`${LANDED_AT}\`, landed: the release that carries it `
+  + `moves it to \`${CLOSES_FROM}\` and closes it, and no move of this run's is owed until then.`
   + (held ? `\n    The release is ${whoseRelease(held)}: ${held.owed}. Its record says when the change is live.` : "");
 
 /** The walk a records turn ends on, off the checkpoint the hand-back just wrote: the landing's own

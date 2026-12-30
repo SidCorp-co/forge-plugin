@@ -52,8 +52,8 @@ export const writerRefusal = (view, held) =>
  *  The two halves are two sentences: one refusal naming both buries whichever of them is satisfied,
  *  and the builder half is the one a declared reconstruction can answer (ISS-2045).
  *
- *  It asks nothing about whether a deployment was reported. That is the verification's at
- *  `awaiting_release`, and demanded here it closed the ladder above `in_progress:test` for every project
+ *  It asks nothing about whether a deployment was reported. That is the verification's, read at the
+ *  close, and demanded here it closed the ladder above `in_progress:test` for every project
  *  asking for a judge, no ordinary landing writing the field (ISS-1788). Independence needs no
  *  reading of one. */
 export const judgeProblem = (held, landing, holders = []) =>
