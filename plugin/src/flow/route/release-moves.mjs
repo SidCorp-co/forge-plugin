@@ -6,7 +6,7 @@
 import { CLOSES_FROM } from "../machine.mjs";
 import { HELD, statusOfPlace } from "../../tracker/declared/issue-machine.mjs";
 
-export const BY_RELEASE_ONLY = "AWAITING_RELEASE_BY_RELEASE_ONLY";
+const BY_RELEASE_ONLY = "AWAITING_RELEASE_BY_RELEASE_ONLY";
 
 /** The last place a run moves an issue to: landed, its verdicts written, waiting for a release. */
 export const LANDED_AT = HELD.release;

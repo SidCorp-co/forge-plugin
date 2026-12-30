@@ -1,11 +1,9 @@
 ### `awaiting_release` — entered by a release alone; reads the verification and the release note at the close
 
-**Only a release moves an issue here.** A release batch or a release record that names the landed
-issue claims it, moves it and closes it; core refuses every other move here
-(`AWAITING_RELEASE_BY_RELEASE_ONLY`), and refuses the release's own move until the issue's release note
-is saved (`AWAITING_RELEASE_NOTE_MISSING`). So a run writes the note before the release, and
-`forge advance <ISS-nn> --owed` at `in_progress:release` names what the release and the close will
-read: the note and, on the ladder, the verification.
+**Only a release moves an issue here.** A release batch or record naming the landed issue moves it and
+closes it; core refuses every other move here (`AWAITING_RELEASE_BY_RELEASE_ONLY`), and the release's
+own until the release note is saved (`AWAITING_RELEASE_NOTE_MISSING`). `forge advance <ISS-nn> --owed`
+at `in_progress:release` names what the release and the close will read.
 
 **Which deployment answers the verification is the route's own.** Where the default branch's landing
 deploys to production, it is the deployment that landing built; where production is a separate branch

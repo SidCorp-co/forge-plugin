@@ -103,7 +103,7 @@ set completes the rung asks this file's own target and check for the move, so on
 followed by the items in both places, from one formatter: a run told only how many spent a call
 asking which. Where the reading refuses — a closed issue, or a side status whose page holds no park
 record — the line is the refusal's first sentence, and the refusing verb prints the command. At
-`in_progress:release` the line says the next move is a release's, whole or short.
+`in_progress:release` it says the next move is a release's.
 
 
 The ladder itself: [advance — the ladder is core's](advance-the-ladder.md).

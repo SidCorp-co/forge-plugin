@@ -20,8 +20,7 @@ A park and a set carry their own payload and are judged whole by core.
 
 **A run's lane ends at `in_progress:release`, and the rung above it is a release's.** Core refuses
 every move to `awaiting_release` but a release's (`AWAITING_RELEASE_BY_RELEASE_ONLY`, forge REQ-137
-BC-2): the merge mark is the one landing verb, and the release that carries the landed issue moves it
-and closes it. So this verb sends that move from nowhere — a plain advance at the rung, `--to
+BC-2), so this verb sends that move from nowhere — a plain advance at the rung, `--to
 awaiting_release`, `--set awaiting_release`, a record write completing the rung and the landing's walk
 are each told so before a credential is spent, and the form that once named the move is gone. `--owed`
 at the rung still reads what the release and the close will read, the note first, since core refuses
