@@ -1,7 +1,7 @@
 # The two rungs above `in_progress:test`, and which actor answers for each
 
-`in_progress:release` reads a judge's verdicts and `awaiting_release` reads a deploying actor's verification, and
-neither reads the other's record. This is the argument for that division and for the one field whose
+`in_progress:release` reads a judge's verdicts and the close from `awaiting_release` reads a deploying actor's
+verification, and neither reads the other's record; the move between them is a release's alone. This is the argument for that division and for the one field whose
 demand sat on the wrong side of it; what a rung is entered on, rung by rung, is `forge guide
 contract`.
 

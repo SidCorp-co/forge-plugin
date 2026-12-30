@@ -2,8 +2,9 @@
 
 Walked on the ladder alone; the direct path judges the criteria once per batch, live, after the
 release. The rung promises *the evidence is here to be judged*, and the verdicts earn it: never the
-builder's where the project asks an independent judge (`independent_qa`, or its flow). What is owed
-once here is the deploying actor's, the rung above.
+builder's where the project asks an independent judge (`independent_qa`, or its flow). It is the last
+place a run moves an issue to; the release moves it on, and what is owed past here is the deploying
+actor's and the release's.
 
 Judge every criterion on every outcome, not only on failure. A criterion is a claim too: correct one
 the review proved impossible, in the open, and judge it as corrected. A verdict on the old wording

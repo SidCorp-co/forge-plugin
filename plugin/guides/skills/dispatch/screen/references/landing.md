@@ -25,8 +25,9 @@ and the run that built it is resumed from there. A branch that will not merge at
 its conflict list, and the fold carries on.
 
 A status the landing could not reach is the fold's, and `forge resume ISS-nn` says which one. The
-landing walks no further than `awaiting_release`: the close is the holder's once the criteria are met
-in scope, `forge advance ISS-nn [--unmet '<json>']`, and the release's record says when it is live.
+landing ends at the merge mark, the issue landed at `in_progress:release`: only a release moves it to
+`awaiting_release` and closes it, `forge release-batch start ISS-nn`, and its record says when it is
+live.
 <!-- forge:end -->
 
 ## A release told to a room

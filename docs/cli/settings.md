@@ -66,7 +66,7 @@ branch is [doctor](doctor.md).
 
 **The excepted field is whether production deploys without a person, which moved to `release` on
 2026-09-22** (ISS-2190). It is the one field of that policy a checkout can answer for itself, because
-it is what the flow reads to decide whether an issue stops at `awaiting_release` and a project wants
+it is what the flow reads to decide whether a release waits on a person's look, and a project wants
 that settled where the work is rather than on a screen somebody else administers. It moved rather
 than gaining a second layer, and the tracker's field is what it falls back to rather than a twin
 beside it: `pipelineConfig.autoProdDeploy` is live on projects this plugin is already installed in,

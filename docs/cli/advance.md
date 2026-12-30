@@ -25,7 +25,7 @@ alone would have sent a reopened drop *forward*, to `in_progress:test` from the 
 to, so the landing status is a ceiling rather than a starting point.
 
 And the plan gained a third declaration, `User-facing outcome`, which is the only optional one of
-the three. What asks for a person's look before `awaiting_release` was the screen-change line and nothing
+the three. What asks for a person's look before the release was the screen-change line and nothing
 else, so a result with no screen to it shipped with nobody having judged it; a use case a person
 judges cannot be read off the criteria at the transition: the clause that would say so lives in the
 repository, and reading it back walks the whole tree, which only the `approved` check has a reason to
@@ -48,9 +48,9 @@ transition twice. `relations.blockedBy` returns mentions beside orderings, each 
 and whether it gates dispatch, and the entry check filtered that list on the blocker's status alone
 — so a mention of an issue nobody will develop refused `in_progress:build` with nothing to type past it.
 The check reads the edge's own answer now, falling back to the kind where the tracker sent none, and
-keeps the blocker's status as a second test beside it: the tracker gates on a merged mark and core
-reads a blocker as settled only at `awaiting_release` or `closed` (a dropped one holding nothing), so
-the two answer different questions.
+keeps the blocker's status as a second test beside it: core reads a blocker as settled at its merge
+mark, at `awaiting_release` or at `closed` (a dropped one holding nothing), and the status is the
+blocker's own answer where the edge sent none.
 
 A fourth measurement, and the plainest of them: a comment list comes back short of the count asked
 for. A list of ISS-99 with a limit of two hundred came back with thirty-six rows and
@@ -101,9 +101,9 @@ record write ends with the line, `forge resume` prints it in its brief, and a wr
 set completes the rung asks this file's own target and check for the move, so one answers all four
 (ISS-285, ISS-1103; [record-the-rung.md](record-the-rung.md)). The count the line carries is
 followed by the items in both places, from one formatter: a run told only how many spent a call
-asking which. Where the reading refuses — a closed issue, a side status whose page holds no park
-record, an issue at `awaiting_release` — the line is the refusal's first sentence, and the refusing
-verb prints the command.
+asking which. Where the reading refuses — a closed issue, or a side status whose page holds no park
+record — the line is the refusal's first sentence, and the refusing verb prints the command. At
+`in_progress:release` the line says the next move is a release's, whole or short.
 
 
 The ladder itself: [advance — the ladder is core's](advance-the-ladder.md).

@@ -32,7 +32,8 @@ for landed outside the flow — straight on the default branch, deployed, never 
 git. It keeps the lane, so the issue is marked merged on the record, where a
 drop would erase that the work shipped. One call records a landing made by hand, in the order
 core's direct mode names — the lease, the merge mark at a sha the remote base carries, the
-comment, the lease handed back last; it makes no move to `awaiting_release`, which a release owns:
+comment, the lease handed back last; it moves no status, the move to `awaiting_release` being a
+release's alone:
 `forge record landed ISS-nn --sha <40-hex> [--reason R] [--comment-file F]`, and `--dry-run` prints
 the calls without sending one.
 

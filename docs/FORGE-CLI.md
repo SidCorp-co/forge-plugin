@@ -36,7 +36,7 @@ how many topics there may be.
 | [`record design`](cli/record-design.md) | Why the design is a verb and not the raw PUT, how it and `advance --owed` are the two halves of the design-gate fix, what the write replaces, and why only an enforcing project holds the move and core owns the module and trace rules. |
 | [the field rules](cli/the-field-rules.md) | The three fields judged on what they say, and the two overrides round a check. |
 | [`advance`](cli/advance.md) | What the entry criteria read, why git is never asked at a transition while the requirements tree is, and how a reopen routes. |
-| [`advance` — the ladder is core's](cli/advance-the-ladder.md) | Why the ladder is core's issue machine, what a move reads of core's standing before it is sent, and why it offers no `closed`. |
+| [`advance` — the ladder is core's](cli/advance-the-ladder.md) | Why the ladder is core's issue machine, what a move reads of core's standing before it is sent, why a run's lane ends below `awaiting_release` and offers no `closed`, and what `--dry-run` tries. |
 | [`advance` — what a move sends](cli/advance-what-it-sends.md) | The two readings of one shortfall list, the reading that refuses nothing, and why a park's question and its reason are never written from each other. |
 | [`claim`](cli/claim.md) | What a lease is, what the step line is for, and why the capture that arms nothing prints the checks a project spends before a landing. |
 | [the ready checks](cli/the-ready-checks.md) | Why a ready check may be handed the change's files rather than the tree, and why a list green at a head is not run again by the next capture there. |

@@ -39,5 +39,5 @@ the way the call does, so where the call would stop it is refused the same way: 
 than the call does, and never promises a step the call refuses.
 
 **What it is not.** It does not move the issue to `awaiting_release` and it does not close it. The
-mark is the one landing verb; `awaiting_release` is entered by a release and the close is a later
-`forge advance`, whose own page, `docs/cli/advance-the-ladder.md`, says when.
+mark is the one landing verb; `awaiting_release` is entered by a release alone, which also closes the
+issue, and `docs/cli/advance-the-ladder.md` says why no verb here sends that move.
