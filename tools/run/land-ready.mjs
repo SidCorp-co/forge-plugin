@@ -24,7 +24,7 @@ import { pluginCopy } from "../../plugin/src/tools/plugin-copy.mjs";
 import { publishesVersion } from "./release/released-tag.mjs";
 import { readyKeys, withSiblings } from "./land-ready/ready.mjs";
 import { parkAs } from "../../plugin/src/flow/advance.mjs";
-import { takeLease } from "../../plugin/src/flow/lease/takeover.mjs";
+import { takeLease } from "../../plugin/src/flow/lease/take/takeover.mjs";
 import { CONFLICT_MARK, CONFLICT_PARK_KIND } from "../../plugin/src/flow/landing/conflict-park.mjs";
 import { SIDE } from "../../plugin/src/flow/earned.mjs";
 import {

@@ -12,7 +12,7 @@ process.env.XDG_CONFIG_HOME = tempHome("landing-checkpoint").path;
 process.env.AI_AGENT = "a-test-agent";
 process.env.CLAUDE_PID = "4242";
 const { claimed, leaseOf } = await import("../../../src/flow/lease.mjs");
-const { takeRefusal } = await import("../../../src/flow/lease/takeover.mjs");
+const { takeRefusal } = await import("../../../src/flow/lease/take/takeover.mjs");
 const { answerRefusal, readyCheckpoint, recaptureRefusal, reworkRefusal } = await import("../../../src/flow/landing/written.mjs");
 const { refusing } = await import("../../../src/resolve/settings.mjs");
 const {

@@ -8,7 +8,7 @@ import { refuse } from "../../refusal.mjs";
 import { tried } from "../../tracker/rest.mjs";
 import { statusOfPlace, stepOfPlace } from "../../tracker/declared/issue-machine.mjs";
 import { FIELD, describe } from "../lease.mjs";
-import { leaseDecided } from "../lease/decided.mjs";
+import { leaseDecided } from "../lease/take/decided.mjs";
 
 export const DRY_FLAG = "--dry-run";
 

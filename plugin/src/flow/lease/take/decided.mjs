@@ -1,7 +1,7 @@
-import { sessionOf } from "../../resolve/config.mjs";
-import { NO_LONGER_OWES } from "../earned/park-status.mjs";
-import { HOLDING, freeRefusal, issueFor, lapseUnproven, leaseOf, stateOf, takeableFree, writeRefusal } from "../lease.mjs";
-import { workUnder } from "./holder.mjs";
+import { sessionOf } from "../../../resolve/config.mjs";
+import { NO_LONGER_OWES } from "../../earned/park-status.mjs";
+import { HOLDING, freeRefusal, issueFor, lapseUnproven, leaseOf, stateOf, takeableFree, writeRefusal } from "../../lease.mjs";
+import { workUnder } from "../holder.mjs";
 
 /** What a payload write does to the lease `context` holds, written nowhere: `renew` acts on it and `forge advance --dry-run` prints it, so neither answers otherwise. `act`: `renew`, `take` (`why` the rung, `over` the lease taken off, `read` the issue), `none` (a finder), `refused`. */
 export const leaseDecided = async (documentId, context, ref, { finder = false } = {}) => {

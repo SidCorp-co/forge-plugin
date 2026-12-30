@@ -6,7 +6,7 @@ import {
   UNKNOWN, agentOf, holderGone, holderGoneSaid, pidOf, placeOf, sessionNameOf, treeHere, writtenHere,
 } from "./lease/holder.mjs";
 import { handedOn } from "./lease/dispatched.mjs";
-import { leaseDecided } from "./lease/decided.mjs";
+import { leaseDecided } from "./lease/take/decided.mjs";
 import { historyOf } from "./lease/history.mjs";
 import { OWED, WROTE } from "./lease/reclaims/written-under.mjs";
 import { bandWith, sharedNow, sharedStamp, slackNow, stampOf, straddles } from "../wire/shared-clock.mjs";
