@@ -12,7 +12,8 @@ import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("comment-cap").path;
 const { bodyCap } = await import("../../../src/tracker/caps/comment-cap.mjs");
-const { commentBodyRefusal, lengthOf } = await import("../../../src/tracker/field-write.mjs");
+const { bodyUnit, commentBodyRefusal } = await import("../../../src/tracker/caps/comment-cap.mjs");
+const { lengthOf } = await import("../../../src/tracker/field-write.mjs");
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
@@ -85,7 +86,7 @@ const criteria = (numbers) => numbers.flatMap((number) => ["--criterion", String
 const ALL = Array.from({ length: COUNT }, (_, at) => at + 1);
 
 /* The refusal's own lines, read the way a caller retyping it would read them. */
-const groupsIn = (stderr) => [...stderr.matchAll(/^ {2}the --criterion blocks ([\d, ]+) {2}\((\d+) code points\)$/gmu)]
+const groupsIn = (stderr) => [...stderr.matchAll(/^ {2}the --criterion blocks ([\d, ]+) {2}\((\d+) UTF-16 units\)$/gmu)]
   .map((one) => ({ numbers: one[1].split(", ").map(Number), length: Number(one[2]) }));
 
 before(async () => {
@@ -94,20 +95,35 @@ before(async () => {
   assert.equal(claimed.status, 0, `the lease every write needs: ${claimed.stderr}`);
 });
 
-test("the comment cap is declared, so the measurement has a number to measure against", () => {
+test("the comment cap is declared with the unit core counts it in, so the measurement has a number to measure against", () => {
   assert.equal(CAP, 64000);
+  assert.equal(bodyUnit(), "UTF-16 units");
 });
 
 /* Core's comments door counts a body in UTF-16 units; a body under the cap in code points but over it
    in units (emoji) is refused here, naming the cap and the attach route, never sent to be refused there. */
 test("a comment body is measured as core counts it, and an over-cap one names the attach route", () => {
-  assert.equal(commentBodyRefusal(CAP, "a".repeat(CAP)), null, "exactly the cap is sent");
-  const over = commentBodyRefusal(CAP, "a".repeat(CAP + 1));
-  assert.match(over, new RegExp(`capped at ${CAP} characters`, "u"));
+  assert.equal(commentBodyRefusal("a".repeat(CAP)), null, "exactly the cap is sent");
+  const over = commentBodyRefusal("a".repeat(CAP + 1));
+  assert.match(over, new RegExp(`capped at ${CAP} UTF-16 units`, "u"));
   assert.match(over, /forge attach comment/u);
   const emoji = "\u{1F600}".repeat(CAP / 2 + 1);
   assert.ok(lengthOf(emoji) < CAP, "under the cap in code points");
-  assert.ok(commentBodyRefusal(CAP, emoji), "and refused, because core counts it in UTF-16 units");
+  assert.ok(commentBodyRefusal(emoji), "and refused, because core counts it in UTF-16 units");
+});
+
+test("a record whose comment is over the cap in UTF-16 units and under it in code points sends nothing, naming the cap and the unit", async () => {
+  const link = (n) => `https://evidence.example/${String(n).padStart(4, "0")}/${"\u{1F600}".repeat(180)}`;
+  const links = Array.from({ length: 170 }, (_, at) => link(at));
+  assert.ok(lengthOf(links.join("")) < CAP && links.join("").length > CAP, "the pair that disagrees");
+  const was = snapshot();
+  const run = await ask("record", "verdict", "ISS-9", "--commit", COMMIT, "--verdict", "pass",
+    "--evidence", file("emoji-run.txt"), "--criterion", "1", ...links.flatMap((one) => ["--evidence", one]));
+  assert.equal(run.status, 1, run.stdout);
+  assert.deepEqual(snapshot(), was, `no upload, no field write and no comment:\n${run.stderr}`);
+  const said = /would post a comment of (\d+) UTF-16 units, and the tracker caps a comment at (\d+)\./u.exec(run.stderr);
+  assert.ok(said, run.stderr);
+  assert.ok(Number(said[1]) > CAP && Number(said[2]) === CAP, "the length in units, over the declared cap");
 });
 
 test("a verdict over the comment cap sends no upload, no field write and no comment, and names each write it splits into", async () => {
@@ -118,7 +134,7 @@ test("a verdict over the comment cap sends no upload, no field write and no comm
   assert.equal(run.status, 1, run.stdout);
   assert.deepEqual(snapshot(), was, `nothing reached the tracker:\n${run.stderr}`);
 
-  const said = /would post a comment of (\d+) code points, and the tracker caps a comment at (\d+)\./u
+  const said = /would post a comment of (\d+) UTF-16 units, and the tracker caps a comment at (\d+)\./u
     .exec(run.stderr);
   assert.ok(said, run.stderr);
   const [length, cap] = [Number(said[1]), Number(said[2])];
@@ -171,6 +187,6 @@ test("a criterion whose own block is over the cap is named with the amount to cu
 test("the verdict help states the comment cap and that a write over it is refused before any file goes up", async () => {
   const run = await ask("record", "verdict", "-h");
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, new RegExp(`comment is over ${CAP} code points`, "u"));
+  assert.match(run.stdout, new RegExp(`comment is over ${CAP} UTF-16 units`, "u"));
   assert.match(run.stdout, /refused before any file goes up/u);
 });

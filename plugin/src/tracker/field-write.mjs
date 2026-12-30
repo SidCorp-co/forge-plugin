@@ -87,8 +87,17 @@ const mismatch = (row, field, ref, back) =>
   row.said?.(ref, back)
   ?? `The update answered success but ${field} did not read back as written. Nothing to rely on.`;
 
-/* Code points, and never above the code-unit count: it can only miss a refusal. */
-export const lengthOf = (value) => [...String(value)].length;
+/* A cap row's `unit` is the name its refusal prints and the count it is measured by. A row naming none
+   is counted in code points, never above the code-unit count, so it can only miss a refusal. */
+export const CODE_POINTS = "code points";
+const COUNTS = {
+  [CODE_POINTS]: (text) => [...text].length,
+  "UTF-16 units": (text) => text.length,
+};
+
+export const unitOf = (row) => row?.unit ?? CODE_POINTS;
+
+export const lengthOf = (value, unit = CODE_POINTS) => COUNTS[unit](String(value));
 
 /* The routes refuse a bad length without naming the number, so the number is declared beside them. */
 export const capsOf = (tool = "forge_issues") => declaredFor(tool, "caps");
@@ -96,38 +105,33 @@ export const capsOf = (tool = "forge_issues") => declaredFor(tool, "caps");
 /* Both lengths where a rewrite moved it, the tracker measuring what it was sent (ISS-430). */
 const NOTHING_SENT = " Nothing was sent.";
 
-const capClause = (where, cap, sent, given) => {
-  const posted = lengthOf(sent);
-  const wrote = lengthOf(given);
+const capClause = (where, cap, sent, given, unit = CODE_POINTS) => {
+  const posted = lengthOf(sent, unit);
+  const wrote = lengthOf(given, unit);
   const over = posted - cap;
-  return `${where} is capped at ${cap} code points and this one is ${posted}. `
+  return `${where} is capped at ${cap} ${unit} and this one is ${posted}. `
     + (wrote === posted
       ? `Shorten it by ${over}.`
       : `You wrote ${wrote}; this project rewrites ${where} on the way out and the tracker measures `
         + `the rewrite, so ${over} has to come off what was posted, not off what you typed.`);
 };
 
-export const capRefusal = (where, cap, sent, given) => capClause(where, cap, sent, given) + NOTHING_SENT;
-
-/* A comment body as core's comments door counts it: UTF-16 units, String.length, so a body under the
-   cap in code points but over it in units (emoji) is refused here and never by core (ISS-177). */
-export const commentBodyRefusal = (cap, text) => text.length <= cap ? null
-  : `the body is capped at ${cap} characters (UTF-16 units, as core counts them) and this one is ${text.length}. `
-    + "Output too long to read in a comment is uploaded whole as an attachment (`forge attach comment <uuid> <file>` "
-    + "or `forge attach issue <ISS-n> <file>`), and the comment names the file and its total count." + NOTHING_SENT;
+export const capRefusal = (where, cap, sent, given, unit = CODE_POINTS) =>
+  capClause(where, cap, sent, given, unit) + NOTHING_SENT;
 
 /* Synchronous on purpose: `write` does not await this, so a promise would let the send go ahead.
    Every over-cap half at once, too — refusing inside the loop cost a round per half (ISS-325). */
 export const capChecked = (field, caps, sent, given, refuse, row) => {
   const held = caps[field] ?? { self: null, halves: {} };
+  const unit = unitOf(held);
   if (!row.halves) {
-    if (held.self !== null && lengthOf(sent) > held.self) refuse(capRefusal(field, held.self, sent, given));
+    if (held.self !== null && lengthOf(sent, unit) > held.self) refuse(capRefusal(field, held.self, sent, given, unit));
     return;
   }
   const over = row.halves
     .map((half) => ({ half, cap: held.halves?.[half] ?? null, value: sent?.[half] }))
-    .filter(({ cap, value }) => cap !== null && typeof value === "string" && lengthOf(value) > cap)
-    .map(({ half, cap, value }) => capClause(`${field}.${half}`, cap, value, given?.[half] ?? value));
+    .filter(({ cap, value }) => cap !== null && typeof value === "string" && lengthOf(value, unit) > cap)
+    .map(({ half, cap, value }) => capClause(`${field}.${half}`, cap, value, given?.[half] ?? value, unit));
   if (over.length) refuse(over.join(" ") + NOTHING_SENT);
 };
 

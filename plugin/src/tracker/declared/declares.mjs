@@ -88,9 +88,9 @@ export const DECLARES = {
   forge_comments: {
     caps: {
       /* Core's comments door takes a body of up to 64000 characters, counted in UTF-16 units as
-         String.length counts them (`COMMENT_BODY_MAX`, `@forge/contracts/comments`); the comment
-         verb measures the body the same way (ISS-177, forge ISS-2285 c40). */
-      body: { self: 64000, halves: {} },
+         String.length counts them (`COMMENT_BODY_MAX`, `@forge/contracts/comments`; ISS-177, forge
+         ISS-2285 c40). */
+      body: { self: 64000, halves: {}, unit: "UTF-16 units" },
       /* What core screens one field of a `forge-record` block at, counted in code points as it counts
          them (core's `FORGE_RECORD_FIELD_BUDGET`): a record carrying a longer
          value is refused whole with `field-budget`, so `forge record` measures each value against it

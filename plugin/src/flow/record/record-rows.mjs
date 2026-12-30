@@ -11,7 +11,7 @@ import { goalBlock } from "../../goals.mjs";
 import { OPEN_KEPT } from "../worklog.mjs";
 import { usageOf } from "../../resolve/visibility.mjs";
 import { proseHelp } from "./prose-route.mjs";
-import { bodyCap } from "../../tracker/caps/comment-cap.mjs";
+import { bodyCap, bodyUnit } from "../../tracker/caps/comment-cap.mjs";
 import { NOTE_TITLE_WORDS } from "../../tracker/declared/declares.mjs";
 import { flowPinned, screensHere } from "../../guides/flow.mjs";
 import { LANDED, LANDED_BLOCKS, LANDED_ROW } from "./landed/by-hand.mjs";
@@ -36,7 +36,7 @@ const CAP_LEGEND = [
    record that the check saves. */
 const budgetLegend = (cap, body = bodyCap()) => [
   `(N) is a code-point cap, refused unsent: core screens each record field at ${cap} code points,`,
-  `a repeated one value by value${body === null ? "." : `, and a write whose comment is over ${body} code points`}`,
+  `a repeated one value by value${body === null ? "." : `, and a write whose comment is over ${body} ${bodyUnit()}`}`,
   ...(body === null ? [] : ["is refused before any file goes up."]),
 ];
 
@@ -274,7 +274,7 @@ const VERDICT_BLOCKS = [
 /* The cap beside the one-write rule, since the rule is what steers a long verdict into one comment.
    Read when the help is, the reader importing the tracker's writer (ISS-489, ISS-652). */
 const capBlocks = (cap = bodyCap()) => (cap === null ? [] : [
-  `A write whose comment is over ${cap} code points is refused before any file goes up, naming the`,
+  `A write whose comment is over ${cap} ${bodyUnit()} is refused before any file goes up, naming the`,
   "writes to split it into.",
 ]);
 

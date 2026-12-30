@@ -4,21 +4,41 @@
    writer in `../field-write.mjs`, importing the record's shape upward as `field-write.mjs` imports the lease. */
 import { SHAPES, criterionNumber } from "../../flow/machine.mjs";
 import { render } from "../../flow/record/page.mjs";
-import { capsOf, lengthOf } from "../field-write.mjs";
+import { capsOf, lengthOf, unitOf } from "../field-write.mjs";
 import { refuse } from "../../refusal.mjs";
 
+const bodyRow = () => capsOf("forge_comments").body;
+
 /** Null where nothing declares one, which measures nothing rather than guessing a number. */
-export const bodyCap = () => capsOf("forge_comments").body?.self ?? null;
+export const bodyCap = () => bodyRow()?.self ?? null;
+
+export const bodyUnit = () => unitOf(bodyRow());
+
+const bodyLength = (text) => lengthOf(text, bodyUnit());
+
+export const ATTACH_WHOLE = "Output too long to read in a comment is uploaded whole as an attachment "
+  + "(`forge attach comment <uuid> <file>` or `forge attach issue <ISS-n> <file>`), and the comment names the "
+  + "file and its total count.";
+
+/** A comment body over the declared cap, refused before it is sent, or null where it fits. */
+export const commentBodyRefusal = (text, cap = bodyCap()) => {
+  const held = bodyLength(text);
+  if (cap === null || held <= cap) return null;
+  return `the body is capped at ${cap} ${bodyUnit()} and this one is ${held}. ${ATTACH_WHOLE} Nothing was sent.`;
+};
+
+const recordFieldRow = () => capsOf("forge_comments").recordField;
 
 /** The `recordField` budget the declared table holds for a `forge-record` block. */
-export const recordFieldCap = () => capsOf("forge_comments").recordField?.self ?? null;
+export const recordFieldCap = () => recordFieldRow()?.self ?? null;
 
 /** The refusal of one value past that cap, before anything is sent: the field, its length and the
  *  limit, and the two ways under it, since core's own refusal of the record is the round this saves. */
 export const recordFieldRefusal = (kind, flag, value, cap = recordFieldCap()) => {
-  const held = lengthOf(value);
+  const unit = unitOf(recordFieldRow());
+  const held = lengthOf(value, unit);
   if (cap === null || held <= cap) return null;
-  return `record ${kind}: --${flag} is ${held} code points and its cap is ${cap}, ${held - cap} over: core `
+  return `record ${kind}: --${flag} is ${held} ${unit} and its cap is ${cap}, ${held - cap} over: core `
     + `screens every field of a record block at ${cap} (\`field-budget\`) and refuses the record whole. `
     + "Nothing was sent. Say less in it, or move what belongs elsewhere to the field that holds it — a "
     + "long account goes in a comment or an attachment the record cites.";
@@ -34,12 +54,12 @@ const packed = (kind, blocks, stamp, cap) => {
   const alone = [];
   let open = [];
   for (const got of blocks) {
-    const self = lengthOf(render(kind, [got], stamp));
+    const self = bodyLength(render(kind, [got], stamp));
     if (self > cap) {
       alone.push({ got, over: self - cap });
       continue;
     }
-    if (open.length && lengthOf(render(kind, [...open, got], stamp)) > cap) {
+    if (open.length && bodyLength(render(kind, [...open, got], stamp)) > cap) {
       groups.push(open);
       open = [];
     }
@@ -61,7 +81,7 @@ const splitLines = (kind, blocks, stamp, { cap, uploads }) => {
       ? `Split it into ${groups.length} writes, each this command keeping only the blocks on its line, whole:`
       : "The rest fit one write, this command keeping only these blocks, whole:");
     for (const group of groups) {
-      lines.push(`  the --${per} blocks ${names(group)}  (${lengthOf(render(kind, group, stamp))} code points)`);
+      lines.push(`  the --${per} blocks ${names(group)}  (${bodyLength(render(kind, group, stamp))} ${bodyUnit()})`);
     }
   }
   for (const { got, over } of alone) {
@@ -82,9 +102,9 @@ const splitLines = (kind, blocks, stamp, { cap, uploads }) => {
 export const renderedWithin = (kind, blocks, stamp, { reference, uploads }) => {
   const body = render(kind, blocks, stamp);
   const cap = bodyCap();
-  const length = lengthOf(body);
+  const length = bodyLength(body);
   if (cap === null || length <= cap) return body;
-  const opening = `record ${kind} on ${reference} would post a comment of ${length} code points, and the `
+  const opening = `record ${kind} on ${reference} would post a comment of ${length} ${bodyUnit()}, and the `
     + `tracker caps a comment at ${cap}. It refuses a longer one only after this write's uploads and `
     + `field writes have landed, and an upload cannot be deleted. Nothing was sent. ${length - cap} `
     + "has to come off.";

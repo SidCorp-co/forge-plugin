@@ -4,7 +4,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { ROUTES, declaredFor } from "../tracker/routes.mjs";
+import { ROUTES } from "../tracker/routes.mjs";
 import { userConfig } from "./config.mjs";
 import { declaredJobs, fail, feedbackScope, projectScope } from "./settings.mjs";
 import { STORES } from "./machine/stores.mjs";
@@ -12,6 +12,7 @@ import { ENUM_FLAGS, valuesOf } from "./project/enum-keys.mjs";
 import { unconfiguredTool } from "../tools/services/tool-config.mjs";
 import { INSTANCE_NAMES, TAKEN_HERE, TO_TRACKER, TRACKER_GROUP_SERVED, TRACKER_SERVED, onTracker } from "../tools/services/coolify/chosen-route.mjs";
 import { PLUGIN_ROOT } from "../tools/plugin-copy.mjs";
+import { ATTACH_WHOLE, bodyCap, bodyUnit } from "../tracker/caps/comment-cap.mjs";
 
 /* A row names its group; `forge -h`'s headings are folded off that, so a verb reaching the table
    without one appears under no heading and `cli-help.test.mjs` refuses it rather than a reader. */
@@ -222,11 +223,9 @@ const fieldsOwned = (row) => {
    the number a run drafts to is the number it would be refused at. */
 const CAPPED = {
   comment: () => {
-    const cap = declaredFor("forge_comments", "caps").body?.self;
-    return cap ? `A body is capped at ${cap} characters, the --title heading included, and a longer one is\n`
-      + "refused before it is sent. Output too long to read in a comment is uploaded whole as an attachment\n"
-      + "(`forge attach comment <uuid> <file>` or `forge attach issue <ISS-n> <file>`), and the comment names the\n"
-      + "file and its total count." : null;
+    const cap = bodyCap();
+    return cap === null ? null : `A body is capped at ${cap} ${bodyUnit()}, the --title heading included, and a `
+      + `longer one is refused before it is sent.\n${ATTACH_WHOLE}`;
   },
 };
 
