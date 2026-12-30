@@ -29,8 +29,8 @@ export const recordReport = async (reference) => {
   const { comments } = page;
   if (cutIn(page)) console.error(`${cutLine(page)} This report was assembled from those rows and `
     + "from no others.");
-  const { latest, verdicts, repeated, unreadable, ...thread } = assemble(comments, criteria);
-  const { owed, reviewOwed } = withCoreVerdicts({ owed: thread.owed }, await coreJudged(documentId));
+  const { latest, verdicts, owed: threadOwed, repeated, unreadable } = assemble(comments, criteria);
+  const { owed, reviewOwed } = withCoreVerdicts({ owed: threadOwed }, await coreJudged(documentId));
   const plan = unwrap(body.plan);
   const listed = unwrap(body.acceptanceCriteria);
   const note = body.releaseNotes?.section ? body.releaseNotes : null;

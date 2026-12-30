@@ -76,13 +76,14 @@ const composeText = (answer) => {
   return local.text ? { ...local, source: `${local.source}, as ${RAW_HIDDEN}` } : { missing: `${RAW_HIDDEN}, and ${local.missing}` };
 };
 
-const healthOf = (healthcheck) => (healthcheck === NONE || healthcheck === DISABLED
-  ? "no healthcheck declared" : NOT_SERVED);
+const declaresNone = (healthcheck) => healthcheck === NONE || healthcheck === DISABLED;
+
+const healthOf = (healthcheck) => (declaresNone(healthcheck) ? "no healthcheck declared" : NOT_SERVED);
 
 const unknownBecause = (status, services) => {
   if (!String(status ?? "").endsWith(":unknown")) return null;
   if (!services) return "not read: the compose that would name the services without a healthcheck was not read";
-  const bare = services.filter((one) => one.healthcheck === NONE || one.healthcheck === DISABLED).map((one) => one.name);
+  const bare = services.filter((one) => declaresNone(one.healthcheck)).map((one) => one.name);
   return bare.length
     ? `${bare.join(", ")} ${bare.length === 1 ? "declares" : "declare"} no healthcheck in the compose, so Coolify `
       + "has no health to read for it; an image's own HEALTHCHECK is not visible here"
