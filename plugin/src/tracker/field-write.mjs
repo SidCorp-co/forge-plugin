@@ -89,7 +89,7 @@ const mismatch = (row, field, ref, back) =>
 
 /* A cap row's `unit` is the name its refusal prints and the count it is measured by. A row naming none
    is counted in code points, never above the code-unit count, so it can only miss a refusal. */
-export const CODE_POINTS = "code points";
+const CODE_POINTS = "code points";
 const COUNTS = {
   [CODE_POINTS]: (text) => [...text].length,
   "UTF-16 units": (text) => text.length,
