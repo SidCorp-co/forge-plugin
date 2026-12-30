@@ -1,6 +1,7 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { canonical } from "../canonical.mjs";
 import { configDir } from "../config.mjs";
 
 // cm:why forge-runner keeps its bindings under FORGE_RUNNER_CONFIG_DIR, else XDG_CONFIG_HOME/forge-runner (forge-runner sync.rs); a pane reads the same file its daemon wrote (ISS-176)
@@ -32,14 +33,6 @@ export const bindingsIn = (text) => {
   return found;
 };
 
-const real = (path) => {
-  try {
-    return realpathSync(path);
-  } catch {
-    return null;
-  }
-};
-
 export const boundProject = (roots) => {
   const path = runnerBindingsPath();
   let text;
@@ -48,7 +41,7 @@ export const boundProject = (roots) => {
   } catch {
     return null;
   }
-  const wanted = new Set(roots.filter(Boolean).map((one) => real(one) ?? one));
-  const hit = bindingsIn(text).find((one) => wanted.has(real(one.repoPath) ?? one.repoPath));
+  const wanted = new Set(roots.filter(Boolean).map(canonical));
+  const hit = bindingsIn(text).find((one) => wanted.has(canonical(one.repoPath)));
   return hit ? { slug: hit.slug, from: `${path} [bindings.${hit.slug}]` } : { slug: null, from: path };
 };
