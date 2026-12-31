@@ -10,20 +10,34 @@ import { didYouMean } from "../suggest.mjs";
 export const EFFORTS = ["minimal", "low", "medium", "high"];
 export const defaultEffort = () => userConfig().codex?.effort || "medium";
 
-const DEFAULT_ROUNDS = 3;
-const DEFAULT_ROUNDS_MAX = 5;
+/* Measured on one box's log of 7,215 passes (ISS-184): the share ending at the budget a pass started
+   at first falls under half at eight calls, and ten calls at December's 99th-percentile 58s a call
+   still fit the consult's 600s clock. docs/cli/codex-the-budget.md. */
+const DEFAULT_ROUNDS = 8;
+const DEFAULT_ROUNDS_MAX = 10;
 const DEFAULT_SMALL_LINES = 40;
 const DEFAULT_LARGE_LINES = 400;
-const FLOOR = 2;
 
 const stepped = (level, by) => {
   const at = EFFORTS.indexOf(level);
   return at < 0 ? level : EFFORTS[Math.min(EFFORTS.length - 1, Math.max(0, at + by))];
 };
 
-export const budgetFor = ({ base, ceiling, bodies = false, clipped = 0 }) => {
-  const want = (bodies && !clipped ? Math.max(FLOOR, base - 1) : base) + clipped;
-  return Math.max(1, Math.min(want, Math.max(base, ceiling)));
+export const budgetFor = ({ base, ceiling, clipped = 0 }) => Math.max(1, Math.min(base + clipped, Math.max(base, ceiling)));
+
+/** Whether the attempt that answered was told, before its last call, that no further tool call would
+ *  be served: its calls reached the budget it ran under. The one definition the row's `atBudget`, the
+ *  consult's own summary line and `forge codex stats` read. */
+export const endedAtBudget = ({ calls = 0, budget }) => Number.isInteger(budget) && calls >= budget;
+
+/** The line a consult prints beside its verdict: calls used of the budget, and where reading was
+ *  refused, that it was and the two ways to give the next one more. */
+export const budgetSaid = ({ calls, budget, retriedFrom, atBudget }) => {
+  const carried = retriedFrom === undefined ? "" : `, carried on past a first budget of ${retriedFrom}`;
+  if (!atBudget) return `codex: answered in ${calls} of ${budget} call(s)${carried}, before its budget ran out.`;
+  return `codex: ended at its budget, ${calls} of ${budget} call(s)${carried}: further reading was refused `
+    + "before its last call, so what it says it could not check stayed unread. "
+    + `Pass --rounds <n> above ${budget}, or raise \`codex.rounds\` in ${configPath()}, to give the next one more.`;
 };
 
 const SENDS = ["diffs", "bodies"];
@@ -178,7 +192,7 @@ export const plannedFor = ({ parts, bodies, recheck, risks = 0, asked, effort })
   const limits = plannedLimits();
   const clipped = parts.filter((part) => part.clipped);
   const lines = changedLines(parts);
-  const budget = asked ?? budgetFor({ ...limits, bodies, clipped: clipped.length });
+  const budget = asked ?? budgetFor({ ...limits, clipped: clipped.length });
   const kind = kindOf({ recheck, bodies, risks });
   return {
     clipped: clipped.map((part) => part.rel),

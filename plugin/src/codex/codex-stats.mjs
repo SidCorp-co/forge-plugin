@@ -11,7 +11,7 @@ import { MARK, answered, hereOf, inRepo, logEntries, logPath } from "./codex-log
 import { numbered } from "./log/replies.mjs";
 import { modelKey } from "./stats/ruled.mjs";
 import { gitRootOf } from "./codex-tools.mjs";
-import { rungIn } from "./codex-plan.mjs";
+import { plannedLimits, rungIn } from "./codex-plan.mjs";
 import { anglesOf, groupsOf, promptKey, roundKindsOf, statsOf } from "./stats/figures.mjs";
 import { angleLines, groupLines, groupedLines, readsLine, roundKindLines, scoreLine, statLines } from "./stats/lines.mjs";
 import { readFigures } from "./log/reads.mjs";
@@ -74,7 +74,11 @@ export const printStats = (rest) => {
   const groups = groupsOf(rows, verdicts, BY[by]);
   const lines = by === "window" ? windowGroupLines(groups[0], rows, verdicts, entries) : groups.flatMap(groupedLines);
   for (const line of lines) console.log(line);
-  console.log("\nWhether a reply could not check, and whether a recheck raised something New, are read "
+  const limits = plannedLimits();
+  console.log(`\nEnded at budget counts a consult whose answering attempt reached its last call, having been told `
+    + `before it that no further tool call would be served; the budget here is ${limits.base} call(s), `
+    + `${limits.ceiling} when a review comes back incomplete (\`codex.rounds\`, \`codex.roundsMax\`).`);
+  console.log("Whether a reply could not check, and whether a recheck raised something New, are read "
     + "from the reply itself where the row predates the field, so both windows are counted the same way. "
     + "A budget cannot be recovered that way and is left unknown, which is what the calls line is for. "
     + "What was kept is read off every verdict the log holds, a verdict landing after its consult.");

@@ -2,10 +2,12 @@
 
 A consult's rounds are its wall time and almost all of its cost, so what one buys, what it is asked at
 and what stops it repeating itself are decided here. What travels in the request itself:
-[the consult](codex-the-consult.md).
+[the consult](codex-the-consult.md). How many calls a consult is given and what a review cut short is
+owed: [the budget](codex-the-budget.md).
 
-**Calls are the only lever on wall time**, which is `calls × ~45s`, almost all of it thinking before
-the first token: one timed consult was 49.5s, 39.5s of it silence. Against the same gateway a trivial
+**Calls are the only lever on wall time**, which is `calls × ~45s` as first timed and 21s at the median
+in December 2026 (43s at the 90th percentile, 58s at the 99th), almost all of it thinking before the
+first token: one timed consult was 49.5s, 39.5s of it silence. Against the same gateway a trivial
 call is 1.6–2.0s and this payload with one word asked for is 6.1s, so input size is not where the
 minutes go. Eleven runs over a fixture with two planted defects: given ten calls it used two on a
 two-file review and four on a four-file one with three named risks, and a cap of three lost no finding
@@ -13,38 +15,6 @@ while saving a third of the time (99s against 145s). Every run found both defect
 upward, so rounds are for *reaching* code, not for thinking longer. The last call is warned one round
 early: a model told mid-answer that its tools are gone has already spent the round it would have read
 in.
-
-**Three was a constant, and it was the wrong shape.** Over 487 answered consults, 384 ended at exactly
-three calls, and what a reply then said tracked the cap and not the difficulty: a clause saying the
-reviewer could not check something appears in none of the 22 one-call replies, 10 of the 75 two-call
-ones and 251 of the 384 three-call ones. Three is now where a consult *starts*, and the payload moves
-it — a `bodies` pass holds every file it was asked about and has nothing to fetch, so it starts a call
-lower; each clipped file is the one thing that reliably costs a retrieval round, so it earns one back.
-`--rounds n` is still used exactly as typed.
-
-**A review that says it could not check is not shown and then patched by the next consult.** It is one
-attempt short, so it is given the rest of that attempt up to `codex.roundsMax`, and the caller sees
-nothing until it answers. Which is why the first attempt is buffered rather than streamed: "retried
-before it is shown" and a stream to stdout cannot both hold, and what streaming was actually for —
-telling a slow review from a hung one — is the `call N of M` and tool lines, which print either way.
-The predicate is one definition, shared by the field on the row, the trigger and the stats line, and
-the one thing it must never match is `CANNOT TELL`: that ruling is what the verification grammar
-*asks for* on a risk the reviewer cannot decide, and reading further there buys the same answer at
-twice the price.
-
-**The rest of the attempt, and not another one.** Opening a second conversation over the same payload
-was 1,053 model calls in seven days whose whole product was reading that was then thrown away: 463 of
-1,308 non-recheck consults were cut short, 356 of them at a budget of two, and each paid its first
-attempt's calls and then the ceiling. So the messages the first attempt built are what the raised cap
-runs on — the tool calls it stopped on are served rather than refused past a cap that no longer
-stands, and the reviewer is told once that more calls are available, because it was told they were
-gone and that has to stop being true before it reads anything else. What this does *not* do is make a
-consult less likely to be cut short: the trigger, the predicate and the ceiling are untouched, so the
-retried-at-ceiling share the stats print is not a figure this shape moves. What it moves is the price.
-One consequence is worth knowing before two windows are compared: the row's `calls` field now counts
-the whole conversation rather than the second attempt alone, so a budget-two consult answering on its
-first resumed call reads 3 where it used to read 1, and the calls histogram is comparable only inside
-one side of that change.
 
 **The answers are a place, not a shape.** Demanding that the ruling word be the whole of the first bold
 run left 674 of 931 logged rechecks unread: the reply is free-form prose and a fixed wrapper is a shape

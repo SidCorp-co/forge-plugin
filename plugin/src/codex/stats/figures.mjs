@@ -5,7 +5,7 @@
 import { answered, verdictsBy } from "../codex-log.mjs";
 import { anglesOfFindings, countedIn, numbered } from "../log/replies.mjs";
 import { modelKey, ruledOn } from "./ruled.mjs";
-import { incompleteIn, newFindingsIn } from "../codex-plan.mjs";
+import { endedAtBudget, incompleteIn, newFindingsIn } from "../codex-plan.mjs";
 import { groupBy } from "../../stats/windows.mjs";
 import { median } from "../../stats/median.mjs";
 
@@ -19,6 +19,11 @@ const budgetOf = (row) => row.budget ?? row.cap ?? null;
 /* Recomputed where the row predates the field: the predicate is one definition, so the same
    sentence is read the same way whichever side of the change wrote it. */
 const wasIncomplete = (row) => (row.incomplete === undefined ? incompleteIn(row.reply) : row.incomplete);
+/* A row from before `atBudget` (ISS-184) is read the way it always was, a retry counted as cut short
+   whatever its own attempt reached: before ISS-540 that attempt's `calls` counted the retry alone. */
+const wasAtBudget = (row, budget) => (row.atBudget === undefined
+  ? row.retriedFrom !== undefined || endedAtBudget({ calls: row.calls, budget })
+  : row.atBudget);
 const newFindingsOf = (row) =>
   (row.newFindings === undefined ? newFindingsIn(numbered(row.reply, row.files)) : row.newFindings);
 
@@ -35,7 +40,7 @@ export const statsOf = (rows) => {
     const budget = budgetOf(row);
     if (budget !== null) {
       held.budgeted += 1;
-      if (row.retriedFrom !== undefined || (row.calls ?? 0) >= budget) held.atBudget += 1;
+      if (wasAtBudget(row, budget)) held.atBudget += 1;
     }
     calls.set(row.calls ?? 0, (calls.get(row.calls ?? 0) ?? 0) + 1);
     if (wasIncomplete(row)) held.incomplete += 1;

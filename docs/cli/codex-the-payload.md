@@ -4,6 +4,11 @@ What the verb does around this — where its set comes from, where a base is rea
 recheck narrows to: [the consult](codex-the-consult.md). What one round buys and what a follow-up
 round is for: [the round](codex-the-round.md).
 
+**What the advisor is, measured.** From a transcript: the built-in advisor forwards the whole
+conversation (32,385 input tokens, no cache read, ~33 s) and its reply comes back encrypted, never
+entering the transcript as plaintext. That is the number behind what the skill says about carrying
+its reply into the consult.
+
 **The diff travels, not the body.** Sending files whole *and* offering tools paid twice: two consults
 spent 12 and 17 calls re-reading text already in front of them. Telling it not to re-read did not
 work; sending less did — 4,381 characters against 32,233 on a two-file review, 5,266 against 59,462 on

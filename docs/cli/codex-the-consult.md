@@ -7,11 +7,6 @@ finding](codex-the-finding.md). What of a file travels, how much of it fits and 
 review: [the payload](codex-the-payload.md). Why the reviewer runs nothing for itself, neither a
 shell nor a check: [the check](codex-the-check.md).
 
-**What the advisor is, measured.** From a transcript: the built-in advisor forwards the whole
-conversation (32,385 input tokens, no cache read, ~33 s) and its reply comes back encrypted, never
-entering the transcript as plaintext. That is the number behind what the skill says about carrying
-its reply into the consult.
-
 **The plan and the criteria are the second thing owed a whole body, and the first that no commit gate
 could have asked for.** They are written into fields of an issue from a file that matches no path
 pattern and is never staged, so neither the turn's record nor what a commit closes over names them —
@@ -35,6 +30,10 @@ consults from its worktree and writes from wherever its shell stands, so the key
 argument resolves to, whichever checkout the consult was taken in (ISS-904). A different file holding
 the same bytes stays unread: keying on bytes would let a consult of a common text clear a file it
 never named.
+
+**A review cut short says so beside its verdict**: the calls it used of its budget, and where it
+ended there, that the reviewer was refused further reading before its last call. Why, and what
+`atBudget` counts: [the budget](codex-the-budget.md).
 
 **A reviewer that could not answer is a fifth state**, recorded apart: [the unavailable gateway](codex-the-unavailable.md).
 

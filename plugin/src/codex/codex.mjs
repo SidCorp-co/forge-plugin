@@ -25,7 +25,7 @@ import { consultSet, digestsAt, shownOf, unchangedAll } from "./codex-set.mjs";
 import { COMPLEXITY_USAGE, complexity } from "./complexity/complexity.mjs";
 import { IMAGE_USAGE, image } from "./image/image.mjs";
 import { reviewed } from "./codex-rounds.mjs";
-import { EFFORTS, anglesInEffect, anglesShown, askedRounds, chosenSend, defaultEffort, disagreement, effortVia, incompleteIn, keepsTools,
+import { EFFORTS, anglesInEffect, anglesShown, askedRounds, budgetSaid, chosenSend, defaultEffort, disagreement, effortVia, incompleteIn, keepsTools,
   modeFor, newFindingsIn, plannedFor, plannedLimits, proposalSaid, rungFor, rungLadder, severities } from "./codex-plan.mjs";
 import {
   askApi,
@@ -118,7 +118,7 @@ const CONSULT_USAGE = [
   "                 with no file named, the files that consult recorded travel",
   "  --angles a,a   which angles review this consult: tech, ba, user, ux, debt, simplify; all six by default",
   "  --effort e     minimal | low | medium | high, for this consult only",
-  "  --rounds n     model calls this consult may make, used as given; wall time is calls times 45s",
+  "  --rounds n     model calls this consult may make, used as given; each is about 20s at the median",
   "  --out-of-scope <text>  what the issue put out of scope, in the issue's own words",
   "  --checks <text>  the checks this project runs before the change lands",
   "  --allow-echo   review by a model of this one's own family, which is refused without it",
@@ -206,7 +206,8 @@ const noIntentSaid = (said) => (said === null
 const toldAfter = (held, { left, since, crossing, place }) => {
   const kinds = held.tools.reduce((seen, one) => ({ ...seen, [one.name]: (seen[one.name] ?? 0) + 1 }), {});
   const spent = Object.entries(kinds).map(([name, n]) => `${name} ${n}`).join(", ");
-  if (spent) console.error(`codex: ${held.calls} call(s), tools it ran: ${spent}.`);
+  console.error(budgetSaid(held));
+  if (spent) console.error(`codex: tools it ran: ${spent}.`);
   if (held.refused.length) console.error(`codex: refused ${held.refused.length} tool call(s): ${held.refused.join("; ")}.`);
   if (left.length) console.error(`codex: ${left.length} file(s) still pending, recorded ${ageOf(since)}: ${left.join(", ")}.`);
   if (held.stop === "max_tokens") console.error("codex: the reply hit `codex.maxTokens`.");
@@ -435,6 +436,7 @@ const consult = async (given) => {
       budget: held.budget ?? budget,
       ...(held.retriedFrom === undefined ? {} : { retriedFrom: held.retriedFrom }),
       attempt: held.attempt,
+      atBudget: held.atBudget,
       incomplete: incompleteIn(held.last ?? held.text),
       ...(recheck ? { newFindings: newFindingsIn(numbered(held.text, rels)) } : {}),
       reply: held.text,
@@ -486,14 +488,15 @@ const show = (rest = []) => {
   console.log(`records   : ${recordPattern().value}  \u2190 ${recordPattern().from}`);
   const limits = plannedLimits();
   console.log(`tools     : ${TOOLS.map((one) => one.name).join(", ")} over ${limits.base} call(s), `
-    + `${limits.ceiling} when a review comes back incomplete`);
+    + `${limits.ceiling} when a review comes back incomplete, every tool call of one reply served together; `
+    + "a consult that reaches its last call has had further reading refused, and ends at budget in `codex stats`");
   console.log(`tracker   : ${READ_ISSUE.name} where a consult names an issue key, `
     + `${PER_KEY} tracker request(s) per key and ${SPARE} over, per consult`);
   console.log(`spec      : ${READ_SPEC.name} where the checkout keeps a requirements tree inside itself`);
   console.log(`effort    : ${base}, a step down on a recheck or under ${limits.small} changed line(s), `
     + `a step up on a bodies pass, on a named risk or over ${limits.large}`);
   console.log(`angles    : ${anglesShown()}`);
-  console.log(`per call  : ${Math.round(budgetMs() / 1000)}s of budget, and the tool list is `
+  console.log(`clock     : ${Math.round(budgetMs() / 1000)}s for the whole consult, every call inside it, and the tool list is `
     + `${keepsTools() ? "kept on the last call with none asked for" : "dropped for the last call"}`);
   /* The record whole and not a commit's demand, which `pending` prints: one word had two answers (ISS-45). */
   console.log(`recorded  : ${waiting.length ? `${waiting.join(", ")} — \`forge codex pending\` says which of them a commit is asked for` : "nothing"}`);

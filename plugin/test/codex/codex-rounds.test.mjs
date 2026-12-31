@@ -335,3 +335,36 @@ for (const rounds of [3, 4, 5]) {
     assert.equal(shown.join(""), held.text, "what the caller saw is what the row holds");
   });
 }
+
+/* The budget counts replies, so a reviewer reading three files in one reply spends one call on them
+   (ISS-184): every block is served before the next call, and each result is bounded on its own. */
+test("several files asked for in one reply are served inside one call, each clipped on its own", async () => {
+  writeFileSync(join(REPO, "one.mjs"), "export const one = 1;\n");
+  writeFileSync(join(REPO, "two.mjs"), "export const two = 2;\n");
+  writeFileSync(join(REPO, "big.mjs"), "x".repeat(50_000));
+  const sent = [];
+  const stub = async (values, model, messages, held) => {
+    sent.push(structuredClone(messages));
+    if (sent.length > 1) return { text: "CODEX: 0 findings", calls: [], usage: {}, stop: "end_turn", thought: 0 };
+    assert.match(held.tools.find((one) => one.name === "read_file").description, /in one reply are all served/u);
+    return {
+      text: "",
+      calls: ["one.mjs", "two.mjs", "big.mjs"].map((path, at) => ({ id: `r${at}`, name: "read_file", input: { path } })),
+      usage: {}, stop: "tool_use", thought: 0,
+    };
+  };
+  const held = await reviewed({}, "m", "go", scopeFor(REPO), () => {}, stub, { budget: 8, ceiling: 8 });
+  assert.equal(held.calls, 2, "three reads and the answer, in two calls");
+  assert.equal(held.atBudget, false, "answered with reading still open");
+  const results = sent.at(-1).at(-1).content.filter((one) => one.type === "tool_result");
+  assert.deepEqual(results.map((one) => one.tool_use_id), ["r0", "r1", "r2"]);
+  assert.match(results[0].content, /^export const one = 1;/u);
+  assert.match(results[1].content, /^export const two = 2;/u);
+  assert.match(results[2].content, /\n… clipped at 20000 characters\n/u);
+  assert.ok(results[2].content.length < 20_100, "the big one is bounded as a single read would be");
+  const cut = await reviewed({}, "m", "go", scopeFor(REPO), () => {}, async (values, model, messages) => (messages.length > 1
+    ? { text: "CODEX: 0 findings", calls: [], usage: {}, stop: "end_turn", thought: 0 }
+    : { text: "", calls: [{ id: "g", name: "grep", input: { pattern: "one" } }], usage: {}, stop: "tool_use", thought: 0 }),
+  { budget: 2, ceiling: 2 });
+  assert.equal(cut.atBudget, true, "an answer on the last call was written after reading was refused");
+});

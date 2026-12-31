@@ -149,7 +149,8 @@ export const issueParts = async (scope, given) => {
 export const TOOLS = [
   {
     name: "read_file",
-    description: "Read a file under review. Optional `from` line and `lines` count for a long one.",
+    description: "Read a file under review. Optional `from` line and `lines` count for a long one. Several "
+      + `read_file calls in one reply are all served before your next, each clipped at ${RESULT_CHARS} characters.`,
     input_schema: {
       type: "object",
       properties: {

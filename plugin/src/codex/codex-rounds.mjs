@@ -4,7 +4,7 @@
 import { askApi } from "./codex-api.mjs";
 import { toolsFor, runTool } from "./codex-tools.mjs";
 import { budgetMs } from "../resolve/settings.mjs";
-import { incompleteIn, keepsTools, plannedLimits } from "./codex-plan.mjs";
+import { endedAtBudget, incompleteIn, keepsTools, plannedLimits } from "./codex-plan.mjs";
 import { configPath } from "../resolve/config.mjs";
 import { mergedReplies, withoutRepeats } from "./log/merge.mjs";
 import { numbered } from "./log/replies.mjs";
@@ -115,7 +115,8 @@ export const reviewed = async (values, model, opening, scope, onDelta, ask = ask
     const tail = withoutRepeats(rest.text, before).trim();
     onDelta(tail);
     /* cm:why `text` is what is shown and logged, and the continuation refers to findings only the first attempt states; `last` is the continuation alone, which is what says whether the review finished. */
-    return { ...rest, text: `${lead}${tail}`, last: rest.final, attempt: 2, budget: ceiling, retriedFrom: budget, streamed: true };
+    return { ...rest, text: `${lead}${tail}`, last: rest.final, attempt: 2, budget: ceiling, retriedFrom: budget, streamed: true,
+      atBudget: endedAtBudget({ calls: rest.calls, budget: ceiling }) };
   };
   let first;
   try {
@@ -127,8 +128,9 @@ export const reviewed = async (values, model, opening, scope, onDelta, ask = ask
     console.error(`codex: ${error.said} Carrying that attempt on to ${ceiling} call(s).`);
     return climb(error.carried);
   }
-  if (!again) return { ...first, attempt: 1, budget, streamed: true };
-  if (!incompleteIn(first.text)) return { ...first, attempt: 1, budget, streamed: false };
+  const atBudget = endedAtBudget({ calls: first.calls, budget });
+  if (!again) return { ...first, attempt: 1, budget, streamed: true, atBudget };
+  if (!incompleteIn(first.text)) return { ...first, attempt: 1, budget, streamed: false, atBudget };
   console.error(`codex: the reply says it could not check something inside ${budget} call(s); `
     + `carrying that attempt on to ${ceiling} before showing it.`);
   return climb(first.carried, first.text);

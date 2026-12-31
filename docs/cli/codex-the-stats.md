@@ -12,6 +12,14 @@ kind, and which prompt versions ran. A row written before a field existed is cou
 reply, using the same predicate the field is written with, so the window before a change and the window
 after it are read the same way rather than one of them looking clean for want of a column.
 
+**Ended at budget means reading was refused, not that the review was wrong.** A consult ends at its
+budget when the attempt that answered reached its last call: the reviewer was told before that call that
+no further tool call would be served, so whatever it says it could not check stayed unread. The row
+carries it as `atBudget`, written beside the verdict by the consult that printed the same fact, and a row
+from before the field is counted the way it always was, a retry as cut short whatever its own attempt
+reached. The defaults it is read against print under the figures: eight calls, ten on an incomplete
+review, both measured from this log in [the budget](codex-the-budget.md).
+
 **`stats` is the one aggregation of the log, and `eval` is `stats` over two windows.** Two readers of
 one set of rows, the per-model score and the window's stats, were caught copied from each other
 mid-drift (ISS-327), so a group of rows becomes figures in one place whatever it was grouped by:

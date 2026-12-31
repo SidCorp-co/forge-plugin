@@ -10,7 +10,6 @@ const sandbox = tempRoom("forge-codex-plan-");
 process.env.XDG_CONFIG_HOME = sandbox;
 
 const {
-  budgetFor,
   incompleteIn,
   isNewFinding,
   newFindingsIn,
@@ -34,23 +33,6 @@ const { marksPath, writeMark } = await import("../../src/stats/marks/marks.mjs")
 const FORGE = new URL("../../bin/forge", import.meta.url).pathname;
 const { digest, promptMark, roleFor } = await import("../../src/codex/codex-api.mjs");
 
-const LIMITS = { base: 3, ceiling: 5, small: 40, large: 400 };
-
-/* A whole-file pass holds what it was asked about, so the call it would have spent fetching is not
-   owed; a clipped part is the one thing that reliably costs a retrieval round. */
-test("the budget comes off the payload, not off a constant", () => {
-  assert.equal(budgetFor({ ...LIMITS }), 3, "a diff pass gets the base");
-  assert.equal(budgetFor({ ...LIMITS, bodies: true }), 2, "a bodies pass has nothing to fetch");
-  assert.equal(budgetFor({ ...LIMITS, bodies: true, clipped: 1 }), 4, "clipped is not whole, so it fetches");
-  assert.equal(budgetFor({ ...LIMITS, clipped: 2 }), 5);
-  assert.equal(budgetFor({ ...LIMITS, clipped: 9 }), 5, "the ceiling is the ceiling");
-  assert.equal(budgetFor({ base: 2, ceiling: 5, bodies: true }), 2, "two is the floor: one to look, one to answer");
-});
-
-/* A ceiling below the base would silently cap every consult under what the caller configured. */
-test("a ceiling under the base does not lower the base", () => {
-  assert.equal(budgetFor({ base: 4, ceiling: 2 }), 4);
-});
 
 /* The predicate is the field on the row, the retry's trigger and a stats line at once, so the one
    thing it must never match is the ruling the verify grammar asks for on an undecidable risk —
@@ -80,7 +62,7 @@ const partsOf = (given) => given.map((one) => ({ rel: one.rel, text: one.text ??
 test("what the caller asked for is used as asked, and only the rest is derived", () => {
   const parts = partsOf([{ rel: "a.mjs", text: "x\n".repeat(10), clipped: true, chars: 90_000 }]);
   const derived = plannedFor({ parts, bodies: false, recheck: false });
-  assert.equal(derived.budget, 4, "one clipped part earns a call");
+  assert.equal(derived.budget, 9, "one clipped part earns a call over the default eight");
   assert.deepEqual(derived.clipped, ["a.mjs"]);
   const asked = plannedFor({ parts, bodies: false, recheck: false, asked: 1, effort: "high" });
   assert.equal(asked.budget, 1, "--rounds is used as given");
@@ -117,7 +99,7 @@ test("the system prompt carries a version and a digest, and the recheck clause i
   assert.equal(pass.includes("THIS IS A RECHECK"), false);
   assert.match(again, /THIS IS A RECHECK/u);
   assert.match(again, /naming why it was not visible to you before/u);
-  assert.equal(promptMark(pass).v, 9, "pinned by hand, so a bump nobody meant fails here");
+  assert.equal(promptMark(pass).v, 10, "pinned by hand, so a bump nobody meant fails here");
   assert.equal(promptMark(pass).sha, digest(pass));
   assert.notEqual(promptMark(pass).sha, promptMark(again).sha, "a clause that changes is a digest that changes");
 });
@@ -149,6 +131,8 @@ test("a recorded field is believed over the reply it was read from", () => {
   const held = statsOf([ROW({ calls: 3, budget: 3, incomplete: false, reply: "I could not check the caller." })]);
   assert.equal(held.incomplete, 0);
   assert.equal(held.atBudget, 1, "and a recorded budget is counted against");
+  const carried = statsOf([ROW({ calls: 9, budget: 10, attempt: 2, retriedFrom: 8, atBudget: false })]);
+  assert.equal(carried.atBudget, 0, "a logged atBudget is the fact, a retry that answered with reading open included");
 });
 
 /* A three-call exhaustion answered by a one-call retry is a consult that DID end at a budget, and a

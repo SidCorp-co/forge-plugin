@@ -37,7 +37,7 @@ export const ANGLES = {
 
 /* Bumped by hand; the digest catches the edits nobody bumped for. Both ride every row, so a prompt
    change is a line in the stats rather than a thing somebody remembers doing. */
-const PROMPT_VERSION = 9;
+const PROMPT_VERSION = 10;
 
 export const promptMark = (system) => ({ v: PROMPT_VERSION, sha: digest(String(system ?? "")) });
 
@@ -143,7 +143,7 @@ FORM
 RULES
 ${SCOPED}
 - You are given the full text of each changed file. Ground every finding in a quotation from what you were given, or in something you read with a tool.
-- You have tools over the checkouts under review: \`read_file\`, \`list_dir\`, \`grep\`, \`git_diff\`. Use them whenever a finding depends on something you were not given — the caller, the test, the config, the other end of an interface. Never guess at a file you could read, and never assert what a symbol does without seeing it. A citation you could not check is a finding you do not make. Tools are read-only and confined to those checkouts; a refusal comes back as text and is not worth arguing with.${tracker ? TRACKER : ""}${spec ? SPEC : ""}${proposal ? PROPOSAL : ""}${angles.includes("debt") ? DEBT : ""}${angles.includes("simplify") ? SIMPLIFY : ""}
+- You have tools over the checkouts under review: \`read_file\`, \`list_dir\`, \`grep\`, \`git_diff\`. Use them whenever a finding depends on something you were not given — the caller, the test, the config, the other end of an interface. Never guess at a file you could read, and never assert what a symbol does without seeing it. A citation you could not check is a finding you do not make. Your budget is counted in replies, not tool calls: every tool call in one reply is served before your next, so ask in one reply for every file, search and diff you already know you need. Tools are read-only and confined to those checkouts; a refusal comes back as text and is not worth arguing with.${tracker ? TRACKER : ""}${spec ? SPEC : ""}${proposal ? PROPOSAL : ""}${angles.includes("debt") ? DEBT : ""}${angles.includes("simplify") ? SIMPLIFY : ""}
 ${UNTRUSTED}
 - You are given the coding agent's intent. Judge the work against that intent as well as against the repository's own rules, and say so plainly where the two disagree.
 - Severity: blocker, major, minor. At most 4 findings per angle. An angle with nothing real to add writes "nothing material".
