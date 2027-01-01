@@ -106,7 +106,7 @@ test("a filtered listing still points at the notes, and says what it cut", () =>
   const denied = forge("--deny");
   assert.match(denied.stdout, /note\(s\): `forge hooks --notes`/u, "the route to the notes survives");
   const tailed = forge("--deny", "--last", "1");
-  assert.equal(tailed.stdout.trim().split("\n").filter((one) => one.startsWith("2026")).length, 1);
+  assert.equal(tailed.stdout.trim().split("\n").filter((one) => /^\d{4}-\d{2}-\d{2}T/u.test(one)).length, 1);
   assert.match(tailed.stdout, /refusal\(s\), last 1 shown:/u, "the count is not the lines");
   assert.doesNotMatch(denied.stdout, /shown:/u, "and nothing is said when nothing was cut");
 });
