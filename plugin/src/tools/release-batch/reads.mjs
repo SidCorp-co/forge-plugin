@@ -60,7 +60,30 @@ export const finishLines = (record) => {
   return lines;
 };
 
-export const verifiedLine = (verification, identity) => (verification === "unverified"
+const endedBy = (by) => (by ? `${by.name} (${by.kind} ${by.id})` : "nobody the tracker knows: the abort names no one it could resolve");
+
+/** Why a run ended and who ended it, in the state read's own words: the abort its run recorded, or
+ *  the failure its close recorded (ISS-2279). A run still going carries neither and prints no line;
+ *  an absent abort field on a cancelled run is read the way `finishLines` reads an absent finish. */
+export const endedLines = (state) => {
+  const lines = [];
+  const abort = state?.abort;
+  if (abort?.recorded === false) lines.push(`aborted    no abort on record: ${abort.says}`);
+  else if (abort) {
+    lines.push(`aborted    by ${endedBy(abort.by)}${abort.at ? ` at ${abort.at}` : ""}`);
+    lines.push(`why        ${abort.reason}`);
+    if (abort.blocker) lines.push(`waits on   ${abort.blocker.owes}: ${abort.blocker.waitingFor}`);
+    if (typeof abort.pushed === "boolean") lines.push(`pushed     ${abort.pushed ? "yes" : "no"}`);
+    if (abort.roster) lines.push(`left       its roster ${abort.roster}`);
+  } else if (abort === undefined && state?.runStatus === "cancelled") {
+    lines.push("aborted    unread: the tracker's answer carries no abort record");
+  }
+  const failure = state?.failure;
+  if (failure) lines.push(`failure    ${failure.code}${failure.step ? ` at ${failure.step}` : ""}: ${failure.detail}`);
+  return lines;
+};
+
+export const verifiedLine =(verification, identity) => (verification === "unverified"
   ? "unverified: the project declares no live verify probe, so only the account says this commit is serving"
   : `probed: the deployment's probes read ${identity ?? "(no identity returned)"}`);
 

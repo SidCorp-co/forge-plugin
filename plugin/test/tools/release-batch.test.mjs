@@ -203,3 +203,62 @@ test("no case in this file ever reaches the tracker's MCP endpoint", async () =>
     assert.ok(!call.includes("/mcp"), `${call} reached /mcp`);
   }
 });
+
+/* The state read's answer for the 0.4.0-dev.1189 run as forge-dev served it at 0.4.0-dev.1204, its
+   own job having aborted it: trimmed to the fields `status` prints, the abort carried word for word
+   (ISS-2279 c4, c41). The CLI printed the status and the finish and neither why nor who. */
+const ABORTED_REASON = "Stopped at the release cut: the range report was refused RELEASE_RANGE_OUTSIDE_ROSTER, "
+  + "before any push. Nothing was pushed, tagged or deployed by this run.";
+const ABORTED_STATE = {
+  runId: RUN_ID,
+  projectId: "p",
+  runStatus: "cancelled",
+  failure: null,
+  abort: {
+    recorded: true,
+    reason: ABORTED_REASON,
+    by: { id: "3ebc234e-3daf-47ee-8e8c-40fc4e3b7752", name: "forge", kind: "agent" },
+    at: "2026-12-30T10:30:35.451Z",
+    blocker: null,
+    pushed: null,
+    roster: "released",
+    carried: [],
+  },
+  version: "0.4.0-dev.1189",
+  residue: [],
+  finish: null,
+};
+
+test("status <runId> of a run its own job aborted prints why it ended and who ended it, from the state read alone", async () => {
+  state.runState = ABORTED_STATE;
+  const run = await ran("status", RUN_ID);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /^status\s+cancelled$/mu);
+  assert.match(run.stdout, /^aborted\s+by forge \(agent 3ebc234e-3daf-47ee-8e8c-40fc4e3b7752\) at 2026-12-30T10:30:35\.451Z$/mu, run.stdout);
+  assert.ok(run.stdout.includes(`why        ${ABORTED_REASON}`), `the abort's own reason, word for word: ${run.stdout}`);
+  assert.match(run.stdout, /^left\s+its roster released$/mu);
+  assert.doesNotMatch(run.stdout, /^pushed/mu, "a run that said nothing of a push is not read as one that said no");
+  assert.deepEqual(run.released, [STATE_ROUTE], "one read answers it, the active batch being another run or none");
+});
+
+test("status of a run cancelled with no abort on record says so by the tracker's words, and a tracker that sent no abort field is said unread", async () => {
+  const says = "This run was cancelled and no abort was recorded on it: nothing on record says why, who ended it, who owes the next act, or what left its box.";
+  state.runState = { ...ABORTED_STATE, abort: { recorded: false, says } };
+  const unrecorded = await ran("status", RUN_ID);
+  assert.equal(unrecorded.status, 0, unrecorded.stderr);
+  assert.ok(unrecorded.stdout.includes(`aborted    no abort on record: ${says}`), unrecorded.stdout);
+  state.runState = Object.fromEntries(Object.entries(ABORTED_STATE).filter(([key]) => key !== "abort"));
+  const unread = await ran("status", RUN_ID);
+  assert.match(unread.stdout, /^aborted\s+unread: the tracker's answer carries no abort record$/mu, unread.stdout);
+});
+
+test("status of a run whose close failed prints the failure's code, step and sentence, and a running run prints neither", async () => {
+  state.runState = { runId: RUN_ID, projectId: "p", runStatus: "failed", abort: null,
+    failure: { code: "RELEASE_DEPLOY_DOWN", detail: "the deploy never answered its health check", step: "deploy" } };
+  const failed = await ran("status", RUN_ID);
+  assert.match(failed.stdout, /^failure\s+RELEASE_DEPLOY_DOWN at deploy: the deploy never answered its health check$/mu, failed.stdout);
+  assert.doesNotMatch(failed.stdout, /^aborted/mu);
+  state.runState = { runId: RUN_ID, projectId: "p", runStatus: "running", abort: null, failure: null, bounds: boundsOf(false) };
+  const running = await ran("status", RUN_ID);
+  assert.doesNotMatch(running.stdout, /^(aborted|failure|why)\s/mu, running.stdout);
+});

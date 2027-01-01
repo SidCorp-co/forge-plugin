@@ -77,6 +77,12 @@ finished batch is no longer the active one, which is why `status <runId>` reads 
 without it the one read that carries the verdict was the one a successful release made unreachable
 (ISS-2114).
 
+The same read is where a run that ended without shipping says why. A run its own job aborted read
+`cancelled` and nothing more, while the state it was printed from carried the abort's reason and who
+wrote it, so the next run had to leave the CLI to learn whether it was looking at a stall or a
+decision (ISS-2279). `status` prints the abort and a failed close's cause in the tracker's words, and
+a cancelled run whose answer carries no abort is said unread, never read as one nobody ended.
+
 The CLI does not wait for the job. A wait needs a bound, and the job's length is roster-shaped, so
 any number written here guesses at the next batch; the caller that wants the verdict asks for it,
 and sending `finish` again while an attempt is in flight is answered by that same attempt. What the

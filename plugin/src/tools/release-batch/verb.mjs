@@ -16,7 +16,7 @@ import { scoped, write } from "../../tracker/rest.mjs";
 import { reasonRefusal } from "../../tracker/caps/reason-cap.mjs";
 import { usageOf } from "../../resolve/visibility.mjs";
 import { sharedNow } from "../../wire/shared-clock.mjs";
-import { READINESS_USAGE, RECORDED_USAGE, ROSTER_USAGE, finishLines, readiness, recorded, roster } from "./reads.mjs";
+import { READINESS_USAGE, RECORDED_USAGE, ROSTER_USAGE, endedLines, finishLines, readiness, recorded, roster } from "./reads.mjs";
 import { FINISH_USAGE, RECORD_USAGE, START_USAGE, finish, record, start } from "./writes.mjs";
 import { METHOD_USAGE, method } from "./method.mjs";
 
@@ -30,8 +30,9 @@ const USAGE = [
   "",
   "  status (default)              the active batch's runId, age, roster, finish record and the",
   "                                 tracker's own bounds reading — bare `forge release-batch` is this",
-  "  status <runId>                that run's status and finish record, active or not: where a",
-  "                                 finish's verdict is read once the tracker has taken it",
+  "  status <runId>                that run's status, why and by whom it ended, and its finish",
+  "                                 record, active or not: where a finish's verdict is read once",
+  "                                 the tracker has taken it",
   "  readiness                     every reason the tracker would refuse a release now, by code",
   "  roster                        the issues waiting at the release gate, oldest merge first",
   "  start <ISS-nn>... [--bump B]  open a batch over exactly those issues; prints its runId",
@@ -83,9 +84,11 @@ const boundsBlock = (bounds) => {
 const rosterLine = (issueIds) =>
   `roster     ${issueIds.length} issue(s): ${issueIds.join(", ") || "none"}`;
 
-/* What both `status` forms print of a run's state, in this order. */
+/* What both `status` forms print of a run's state, in this order: why and by whom it ended sits under
+   the status it ended at, so an aborted run reads its reason where it reads that it stopped. */
 const stateSaid = (state) => {
   console.log(`status     ${state?.runStatus ?? "unread"}`);
+  for (const line of endedLines(state)) console.log(line);
   for (const line of finishLines(state?.finish)) console.log(line);
   console.log(boundsBlock(state?.bounds));
 };
