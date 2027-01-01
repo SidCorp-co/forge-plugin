@@ -14,7 +14,7 @@ export const DOOR = "door";
 /** What an older core with no door takes from this caller, asked again by the next writing process. */
 export const NO_DOOR = "no-door";
 
-export const seatPath = (dir) => join(dir, FILE);
+const seatPath = (dir) => join(dir, FILE);
 
 /* A fingerprint, never the token: the file says which token an answer was for and nothing a reader
    could present. */
@@ -27,7 +27,7 @@ export const seatKey = (config) => {
 
 const kept = new Map();
 
-export const seatsSaved = (dir) => {
+const seatsSaved = (dir) => {
   try {
     const held = JSON.parse(readFileSync(seatPath(dir), "utf8"));
     return held && typeof held === "object" ? held : {};
@@ -79,7 +79,7 @@ export const seatAnswered = (body) => {
   return word(body.seat);
 };
 
-// cm:edge contract -> core packages/core/src/issues/lease-holder.ts:boxSeats — a core serving no lease-seat door still takes a box's `forge-master-<its name>` and the same with the last dash-part off; the runner keeps that name as `device_name`
+// cm:edge contract -> core repo's lease holder rule, boxSeats — a core serving no lease-seat door still takes a box's `forge-master-<its name>` and the same with the last dash-part off; the runner keeps that name as `device_name`
 /** The seat an older core takes from the box this process runs on, read off the runner that placed
  *  it; null off a box. Retire once no served core lacks the door (forge ISS-2410). */
 export const runnerSeat = () => {

@@ -9,6 +9,7 @@ import { join } from "node:path";
 
 import { ranAsync, tempHome } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
+import { sharedHolder, sharedHolderSaid } from "../../../src/flow/lease/dispatched.mjs";
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const ISSUE = "55555555-5555-4555-8555-555555555555";
@@ -104,4 +105,13 @@ test("a process that never asked reads the kept seat as the lease's holder, so t
   assert.equal(again.status, 0, again.stderr);
   assert.deepEqual(pane.holders(), [BOX]);
   assert.equal(pane.state.seatAsked, 1, "the kept answer is read, not asked again");
+});
+
+/* A seat is every session's on its box or account, so a lease matching it is said to be shared, in
+   the seat's own words and not an inherited session's. */
+test("a lease under this call's seat is said to be shared, as the seat", () => {
+  assert.equal(sharedHolder({ holder: BOX }, { id: BOX, source: "seat" }), true);
+  assert.equal(sharedHolder({ holder: "another" }, { id: BOX, source: "seat" }), false);
+  assert.match(sharedHolderSaid("seat"), /seat core knows this token by/u);
+  assert.doesNotMatch(sharedHolderSaid("seat"), /Claude Code session/u);
 });

@@ -46,6 +46,7 @@ how many topics there may be.
 | [the short lease](cli/the-short-lease.md) | Why a write no work follows takes a lease of minutes, why the refusal is where that is said, and the split it was measured on. |
 | [the dispatched take](cli/the-dispatched-take.md) | Why a run takes the live lease of the session that dispatched it, at which statuses, and what proves the holder is that session. |
 | [the proven lapse](cli/the-proven-lapse.md) | Why a lease the record puts past its own duration is as free as none, which seam decides that and why it is the reclaim's own, and what the row a write writes over it holds. |
+| [the seat](cli/the-seat.md) | Why a run that was handed no id leases under its box's or account's seat, where the seat is read from, and what a core without the door takes instead. |
 | [the granted id](cli/the-granted-id.md) | Why an export reaches a substitution and a prefix does not, which openers lose a call its name unread, and which quoting leaves one as the prose it looks like. |
 | [the here-document](cli/the-here-document.md) | Why a body the id readers can delimit is data to them, which four they leave unread, and what a body a program runs costs. |
 | [`the checkpoint`](cli/the-checkpoint.md) | What a build ready to land leaves whoever lands it, why both merge routes are one table, and which branch a landing is read against. |

@@ -22,7 +22,7 @@ const {
 } = await import("../../src/flow/lease.mjs");
 const { historyLine, reclaimsOf } = await import("../../src/flow/lease/reclaims/crash-park.mjs");
 const { agentOf, pidOf } = await import("../../src/flow/lease/holder.mjs");
-const { SHARED_HOLDER, sharedHolder } = await import("../../src/flow/lease/dispatched.mjs");
+const { sharedHolder, sharedHolderSaid } = await import("../../src/flow/lease/dispatched.mjs");
 const {
   MINTED, sessionAsked, sessionHeld, sessionOf, sessionPath, sessionSourced, sessionWriting,
 } = await import("../../src/resolve/config.mjs");
@@ -454,7 +454,7 @@ test("the shared-holder caveat is said for this run's own inherited id, and for 
   delete process.env.FORGE_SESSION_ID;
   assert.equal(sharedHolder({ holder: "the-harness" }), true, "and the session is read where none is passed");
   assert.equal(sharedHolder({ holder: "somebody" }), false);
-  assert.match(SHARED_HOLDER, /names that session and not one run/u, "the words stay beside the predicate");
+  assert.match(sharedHolderSaid(), /names that session and not one run/u, "the words stay beside the predicate");
   Object.assign(process.env, env);
 });
 

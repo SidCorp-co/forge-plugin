@@ -150,7 +150,7 @@ export const INHERITED = "inherited";
 
 /* True of a master working alone as of one that dispatched a wave: the variable is the session's
    whichever it is, so what it costs is said without saying which. */
-export const INHERITED_MEANS =
+const INHERITED_MEANS =
   "the Claude Code session this call runs under, and every agent it dispatched carries the same "
   + "value, so an id matching it names that session and not one run";
 
@@ -161,7 +161,7 @@ export const OWN_ID = `Give each run an id of its own in ${RUN_ID_VAR}.`;
    its own: core refuses a holder it cannot place (forge ISS-2410), and a Claude Code session id is one. */
 export const SEAT = "seat";
 
-export const SEAT_MEANS =
+const SEAT_MEANS =
   "the seat core knows this token by, one for its whole box or, bound to no box, its whole account, "
   + "so every session and agent writing under the token holds it and an id matching it names no one run";
 

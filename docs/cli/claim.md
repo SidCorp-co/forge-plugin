@@ -50,23 +50,14 @@ working directory is no run's for the length of a run — unless the tree names 
 dispatcher outside this repository binds its run where the lease reads it rather than in a record of
 its own the plugin cannot see (ISS-1682).
 
-**Where no run id was handed in, the holder is the caller's seat** (forge ISS-2410): core refuses a
-lease under a holder it cannot place, and a harness session is one. The seat is a box's
-`forge-master-<its name>`, or a token bound to no box its account's `user:<id>`, as core's
-`lease-seat` door answers it; the first writer of a process asks once and keeps the answer per
-tracker and token, so a reader that never asked, a hook, holds the holder the writer wrote. A core
-older than the door answers 404: off a box the session stays the holder, which such a core takes from
-a caller bound to no box, and on one the seat is read off the runner that placed the pane. Every
-session on the box or account holds the one seat, so it is said as shared the way an inherited id
-is; what a session was shown and its consults stay keyed by the session.
-
 **Write it where the gate can read it.** The read-before-write gate runs in the harness's process,
 handed no `FORGE_SESSION_ID`, so what it learns which run this is from is the command it judges:
 `export FORGE_SESSION_ID=<id>` or `FORGE_SESSION_ID=<id>` prefixing a `forge` call, at any command
 of that text (ISS-672), or the tree that text will run in. Given a way it can read none of, the run
 pays the round it would with no reader at all rather than a wrong one.
 
-Which spelling survives what the call carries: [the granted id](the-granted-id.md).
+Which spelling survives what the call carries: [the granted id](the-granted-id.md); the holder
+of a run handed none: [the seat](the-seat.md).
 
 Where it was not, the CLI **says so and does not refuse**. A run whose own id came from the
 dispatching session is told, where it claims and where it reads the lease, that the holder it

@@ -15,8 +15,6 @@ export const sharedHolderSaid = (source = INHERITED) =>
   `That holder id is ${sharedMeans(source)}. A lease matching it is no proof another run is not on this `
   + `issue. ${OWN_ID}`;
 
-export const SHARED_HOLDER = sharedHolderSaid();
-
 export const sharedHolder = (lease, held = holderSourced()) =>
   SHARED_SOURCES.includes(held.source) && lease?.holder === held.id;
 
