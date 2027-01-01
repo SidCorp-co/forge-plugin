@@ -1,7 +1,7 @@
 /* One issue's whole context assembled out of the record and the worklog, and nothing formatted:
    the printer is resume.mjs and `--json` is this object, so the screen and a tool's reading cannot
    disagree. Under earned.mjs's rule about what it may touch, for the same reason (ISS-44). */
-import { sessionSourced } from "../resolve/config.mjs";
+import { SEAT, holderSourced } from "../resolve/config.mjs";
 import { FIELD, leaseOf, stateOf } from "./lease.mjs";
 import { sharedHolder } from "./lease/dispatched.mjs";
 import { workUnder } from "./lease/holder.mjs";
@@ -113,14 +113,14 @@ const leaseIn = (view) => {
   const held = leaseOf(view.issue?.[FIELD]);
   if (!held) return null;
   const { history, ...rest } = held;
-  const mine = sessionSourced();
+  const mine = holderSourced();
   const state = stateOf(held, mine.id);
   const working = workUnder(held) ?? [];
   return {
     ...rest,
     state,
     claims: history.length,
-    ...(sharedHolder(held, mine) ? { holderShared: true } : {}),
+    ...(sharedHolder(held, mine) ? { holderShared: true, ...(mine.source === SEAT ? { holderSharedBy: SEAT } : {}) } : {}),
     ...(working.length ? { holderWorking: working } : {}),
   };
 };

@@ -94,6 +94,8 @@ const RAW_ROWS = ["forge_issues.link", "forge_issues.unlink_edge", "forge_config
      them would be a second copy of a shape core owns. */
   "forge_issues.moves", "forge_feedback.submit", "forge_project_feedback.submit", "forge_issues.criteria", "forge_issues.design",
   "forge_issues.review",
+  /* The seat a lease is written under, read for the one word a writer holds (forge ISS-2410). */
+  "forge_issues.lease_seat",
   /* A room's tree doors, answered as the receiver answered: core's own toolset reads each answer
      (`src/tree/forge-port.mjs`), so a projection here would be a second reading of core's shape. */
   ...Object.keys(ROUTES).filter((key) => key.startsWith("forge_tree.")),

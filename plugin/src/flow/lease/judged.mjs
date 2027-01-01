@@ -3,7 +3,7 @@
    and a verdict replaces nothing, so a judge dispatched while its dispatcher holds the issue writes
    it without taking, renewing or waiting out that lease (ISS-1494). docs/cli/record.md. */
 import { NO_LONGER_OWES } from "../earned/park-status.mjs";
-import { ASKED, WORKTREE, sessionSourced } from "../../resolve/config.mjs";
+import { ASKED, WORKTREE, holderSourced } from "../../resolve/config.mjs";
 import { thisCall } from "../../resolve/flags.mjs";
 import { RUN_ID_VAR } from "../../resolve/session/run-id.mjs";
 import { TAKEABLE } from "../../rank/weights.mjs";
@@ -50,7 +50,7 @@ const again = () => `${RUN_ID_VAR}=<an id of its own> ${thisCall() ?? "forge rec
  *  did not set is refused here rather than written under a name that proves nothing, and so is a
  *  run flag, which writes onto a lease this takes none of. The id is asked first, being the one
  *  refusal whose way out is the caller's own. */
-export const judgedPast = (ref, kinds, body, { flags = [], held = sessionSourced() } = {}) => {
+export const judgedPast = (ref, kinds, body, { flags = [], held = holderSourced() } = {}) => {
   if (!kinds.length || kinds.some((kind) => kind !== VERDICT)) return null;
   const at = past(body, held);
   if (!at) return null;
@@ -95,7 +95,7 @@ export const moveHeld = (ref, next, { lease }) => (lease
 
 /** What `advance --owed` tells a caller that does not hold the lease standing on the issue, before
  *  it judges anything rather than at the write that would refuse it. */
-export const judgeOwed = (ref, { sessionContext, status } = {}, held = sessionSourced()) => {
+export const judgeOwed = (ref, { sessionContext, status } = {}, held = holderSourced()) => {
   /* Nothing advances from a closed or dropped issue, so no verdict is in play and the owed read
      leads with what the issue is. */
   if (NO_LONGER_OWES.includes(status)) return null;

@@ -1,5 +1,5 @@
 /* Whether an issue's verdicts were judged by somebody other than the run that built the change. `earned.mjs` spends the first reading at `in_progress:release`, a promotion the second; why each is the shape it is: docs/cli/the-judge-and-the-deploy.md. */
-import { INHERITED, INHERITED_MEANS, OWN_ID } from "../../resolve/config.mjs";
+import { OWN_ID, SHARED_SOURCES, sharedMeans } from "../../resolve/config.mjs";
 import { CARRIES_DEPLOYMENT, JUDGE_FROM, somebodyLooked, valuesOf } from "../machine.mjs";
 import { QA_MODES, asksIndependent } from "../../tracker/project-config.mjs";
 import { isCommit, sameCommit, shortSha as short } from "../../tracker/evidence.mjs";
@@ -26,17 +26,17 @@ export const supersededProblem = (held, landing) => {
       + "as what the deployment serves, so it is superseded: what it exercised is no longer what runs";
 };
 
-/* An id a run inherited is the dispatching session's: it differs from the builder's and proves nothing, which is the reading `takeRefusal` gives an inherited builder take. Absent is not inherited — the field is `newer`, so a verdict written before it is judged as it was written (ISS-705). */
-const inheritedJudge = (held) => held[JUDGE_FROM] === INHERITED;
+/* An id a run inherited is the dispatching session's, and a seat the whole box's or account's: either differs from the builder's and proves nothing, which is the reading `takeRefusal` gives an inherited builder take. Absent is not inherited — the field is `newer`, so a verdict written before it is judged as it was written (ISS-705). */
+const sharedJudge = (held) => SHARED_SOURCES.includes(held[JUDGE_FROM]);
 
 /* The half of who judged that is the writer's own, so no later write to the issue makes such a
    verdict count: the rung asks it of a standing verdict and the write asks it before sending one,
    since the page keeps the latest verdict per criterion and this one would replace a judge's
    (ISS-2206). Outside git the builder is the build-time holders as a set (ISS-2402). */
 const writerProblem = (held, isBuilder) => {
-  if (inheritedJudge(held)) {
+  if (sharedJudge(held)) {
     return `carries the judge id \`${held.judge}\`, which the record says the run inherited: `
-      + `${INHERITED_MEANS}. ${OWN_ID}`;
+      + `${sharedMeans(held[JUDGE_FROM])}. ${OWN_ID}`;
   }
   return held.judge && isBuilder(held.judge) ? `carries the builder's own id \`${held.judge}\`` : null;
 };
@@ -145,7 +145,7 @@ export const judgeAsk = (ref, at, landing, held = null, merged = null, identity 
   if (landing?.[HAND_WRITTEN] && builderProblem(landing, holders)) {
     return REBUILT_FORM(ref, short(landing.head) || short(merged) || "<the sha the default branch carries>");
   }
-  return `${inheritedJudge(held ?? {}) ? "FORGE_SESSION_ID=$FORGE_RUN " : ""}`
+  return `${sharedJudge(held ?? {}) ? "FORGE_SESSION_ID=$FORGE_RUN " : ""}`
     + `forge record verdict ${ref} ${outside ? identityAsk(identity) : `--commit ${short(landing.head) || "<sha>"}`} `
     + (runtime ? `--runtime ${RUNTIME_ASK} ` : "")
     + "--evidence <what you exercised>"

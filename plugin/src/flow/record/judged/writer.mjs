@@ -1,6 +1,6 @@
 /* A verdict whose writer the judging rung never counts, refused before it is sent rather than stored
    over one that counts: docs/cli/record-the-judge.md. */
-import { INHERITED } from "../../../resolve/config.mjs";
+import { SHARED_SOURCES } from "../../../resolve/config.mjs";
 import { thisCall } from "../../../resolve/flags.mjs";
 import { RUN_ID_VAR } from "../../../resolve/session/run-id.mjs";
 import { refuse } from "../../../refusal.mjs";
@@ -14,7 +14,7 @@ const VERDICT = "verdict";
 
 /* An inherited id is answered by the caller's own, sent with the same flags; the builder's is not
    answered by any id this caller could set, the judgement being another run's. */
-const routeFor = (ref, held) => (held[JUDGE_FROM] === INHERITED
+const routeFor = (ref, held) => (SHARED_SOURCES.includes(held[JUDGE_FROM])
   ? `Send it again under an id of its own:\n  ${RUN_ID_VAR}=<an id of its own> ${thisCall() ?? `forge record verdict ${ref} ...`}`
   : `The judgement is another run's. What the judging rung is waiting on:\n  forge advance ${ref} --owed`);
 

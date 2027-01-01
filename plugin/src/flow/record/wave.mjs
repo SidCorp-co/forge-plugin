@@ -6,7 +6,7 @@ import { SHAPES, atMinute } from "../machine.mjs";
 import { parseAll } from "./page.mjs";
 import { NO_LONGER_OWES } from "../earned/park-status.mjs";
 import { FIELD, leaseOf, stateOf } from "../lease.mjs";
-import { sessionSourced } from "../../resolve/config.mjs";
+import { holderSourced } from "../../resolve/config.mjs";
 import { documentIdIfAny } from "../../tracker/issues.mjs";
 import { scoped } from "../../tracker/rest.mjs";
 
@@ -82,7 +82,7 @@ const memberNow = async (key, read, mine) => {
 /** The open wave with every member read now, one read per issue however many dispatches name it; a folded wave reads nothing. `read` is the tracker unless a caller hands another. */
 export const waveLive = async (wave, read = readMember) => {
   if (wave?.state !== "open") return wave;
-  const mine = sessionSourced().id;
+  const mine = holderSourced().id;
   const keys = [...new Set(wave.dispatches.flatMap((one) => one.members))];
   const now = new Map();
   for (const key of keys) now.set(key, await memberNow(key, read, mine));

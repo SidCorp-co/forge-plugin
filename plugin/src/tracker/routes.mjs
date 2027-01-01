@@ -5,6 +5,7 @@
 import { mimeFor } from "../wire/upload-mimes.mjs";
 import { COLLECTIONS, DECLARES, FILTERS, declaredFor } from "./declared/declares.mjs";
 import { coolifyRoutes } from "./declared/coolify-routes.mjs";
+import { releaseBatchRoutes } from "./declared/release-batch-routes.mjs";
 import { searchRoutes } from "./declared/search-routes.mjs";
 import { treeRoutes } from "./declared/tree-routes.mjs";
 import { ISSUE_STATUSES, LEGACY_STATUSES, statusOfPlace } from "./declared/issue-machine.mjs";
@@ -155,6 +156,12 @@ export const ROUTES = {
       page: { path: `/projects/${project}/issues/standing/${encodeURIComponent(args.key ?? "")}` },
     }),
     sends: ["key"],
+  },
+  /* The holder core places this caller's lease under, `{ seat, box, seats }`, read raw by
+     `flow/lease/seat-asked.mjs` alone; a core older than the door answers 404 (forge ISS-2410). */
+  "forge_issues.lease_seat": {
+    project: true,
+    requests: (args, project) => ({ page: { path: `/projects/${project}/lease-seat` } }),
   },
   /* The build a verdict on the issue counts on, `{ sha, source, version, basis }`, read raw by the judge brief (ISS-103). */
   "forge_issues.judged_build": {
@@ -329,76 +336,7 @@ export const ROUTES = {
   ...coolifyRoutes({ one, query }),
   ...searchRoutes({ one }),
   ...treeRoutes({ one }),
-  /* The tracker's own release routes, raw: each answers with the shape its own REST surface already
-     declares (ISS-764 in that repository) rather than one this CLI reprojects, which is the same
-     reading `forge_coolify.*` takes of the platform's own words. `attempts` stays out, being the
-     release agent's own ledger protocol; `method` is in, because core's deploy door refuses a run's
-     deploy until the run has recorded one (RELEASE_NOTHING_RECORDED); `finish` is in, because an agent that performed a
-     release has to be able to say so (ISS-1992). `record` is the route for a release performed
-     outside a batch, and the only one here that closes issues: the tracker closes them on its own
-     sanctioned path, so this CLI sends no status move of its own. */
-  "forge_release_batch.readiness": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/release-readiness`),
-    sends: [],
-  },
-  "forge_release_batch.roster": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/roster`),
-    sends: [],
-  },
-  "forge_release_batch.create": {
-    project: true,
-    writes: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches`, "POST",
-      filled({ issueIds: args.data?.issueIds, version: args.data?.version, bump: args.data?.bump, name: args.data?.name,
-        summary: args.data?.summary, changeRequests: args.data?.changeRequests, promotion: args.data?.promotion })),
-    sends: ["data"],
-  },
-  "forge_release_batch.finish": {
-    project: true,
-    writes: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/${args.runId}/finish`, "POST",
-      filled({ commit: args.data?.commit, sites: args.data?.sites, note: args.data?.note })),
-    sends: ["runId", "data"],
-  },
-  "forge_release_batch.record": {
-    project: true,
-    writes: true,
-    requests: (args, project) => one(`/projects/${project}/release-records`, "POST",
-      filled({ issueIds: args.data?.issueIds, commit: args.data?.commit, account: args.data?.account,
-        providerRef: args.data?.providerRef, sites: args.data?.sites })),
-    sends: ["data"],
-  },
-  "forge_release_batch.recorded": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/release-records/${args.runId}`),
-    sends: ["runId"],
-  },
-  "forge_release_batch.active": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/active`),
-    sends: [],
-  },
-  "forge_release_batch.state": {
-    project: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/${args.runId}/state`),
-    sends: ["runId"],
-  },
-  "forge_release_batch.method": {
-    project: true,
-    writes: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/${args.runId}/method`, "POST",
-      filled({ skill: args.data?.skill, loaded: args.data?.loaded, detail: args.data?.detail })),
-    sends: ["runId", "data"],
-  },
-  "forge_release_batch.abort": {
-    project: true,
-    writes: true,
-    requests: (args, project) => one(`/projects/${project}/release-batches/${args.runId}/abort`, "POST",
-      filled({ reason: args.data?.reason })),
-    sends: ["runId", "data"],
-  },
+  ...releaseBatchRoutes({ one, filled }),
   "forge_config.get": {
     project: true,
     requests: (args, project) => one(`/projects/${project}`),

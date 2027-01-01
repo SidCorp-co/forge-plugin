@@ -4,7 +4,8 @@
    the landing made and this call is the one place positioned to pair it with (ISS-2832).
    docs/cli/claim.md. */
 import { flags, pullRepeated, wantsHelp } from "../resolve/flags.mjs";
-import { MINTED, sessionOf, sessionSourced } from "../resolve/config.mjs";
+import { MINTED, holderSourced, sessionOf } from "../resolve/config.mjs";
+import { seatAsked } from "./lease/seat-asked.mjs";
 import { fail, Refusal, refusing } from "../resolve/settings.mjs";
 import { Refused } from "../refusal.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
@@ -80,7 +81,7 @@ import {
   RECLAIMS_BEFORE_PARK, historyLine, leftOutOf, overWhom, reclaimsOf, tookWhy,
 } from "./lease/reclaims/crash-park.mjs";
 import { takeLease, takeRefusal } from "./lease/take/takeover.mjs";
-import { SHARED_HOLDER, handedOn, handedSaid, notHandedHere, sharedHolder } from "./lease/dispatched.mjs";
+import { handedOn, handedSaid, notHandedHere, sharedHolder, sharedHolderSaid } from "./lease/dispatched.mjs";
 import { holderGoneSaid, workUnder } from "./lease/holder.mjs";
 import { workingRefusal } from "./lease/working.mjs";
 import { unreadSaid } from "./lease/unread-flags.mjs";
@@ -215,7 +216,7 @@ const handBack = async (documentId, ref, status, context, holder) => {
   /* The same independence `--take` is refused by one move earlier, asked of the same function so the
      two cannot drift: ending the turn writes the judge onto the checkpoint, which a build reaching
      here under its own id would sign as an independent judgement of its own work. */
-  const mine = sessionSourced();
+  const mine = holderSourced();
   const refused = takeRefusal(ref, landing, holder, leaseOf(context),
     { source: mine.id === holder ? mine.source : null });
   if (refused) fail(refused);
@@ -253,7 +254,7 @@ const reconcile = async (documentId, ref, context, holder, given) => {
   /* The same independence `--judged` asks of the same function, so the two hand-backs cannot come to
      disagree about who may write one: at this state it is the builder the checkpoint names, and a
      wave's shared id is not proof of being it where the write would replace a live lease. */
-  const mine = sessionSourced();
+  const mine = holderSourced();
   const refused = takeRefusal(ref, landing, holder, leaseOf(context),
     { source: mine.id === holder ? mine.source : null });
   if (refused) fail(refused);
@@ -312,7 +313,7 @@ const handRecords = async (documentId, ref, context, holder) => {
   }
   /* The lander that offered this turn still holds the lease it wrote the offer under, so state alone
      would let it take the turn back before the builder had answered a thing. */
-  const mine = sessionSourced();
+  const mine = holderSourced();
   const refused = takeRefusal(ref, landing, holder, leaseOf(context),
     { source: mine.id === holder ? mine.source : null });
   if (refused) fail(refused);
@@ -431,7 +432,8 @@ export const claim = async (argv) => {
   const batched = batchPatch(issue?.issueId ?? ref, given.pushed);
   const patch = Object.keys(batched).length ? Object.assign(captured ?? {}, batched) : captured;
   const lease = leaseOf(context);
-  const mine = sessionSourced();
+  await seatAsked();
+  const mine = holderSourced();
   const holder = sessionOf();
   const source = mine.id === holder ? mine.source : MINTED;
   const state = stateOf(lease, holder, undefined, { asserted: given.stopped });
@@ -460,7 +462,7 @@ export const claim = async (argv) => {
   if (given.stopped && HOLDING.includes(state) && !working.length) fail(stoppedHeldRefusal(ref, lease));
   if (given.take) {
     const took = await takeTurn(documentId, ref, issue, context, { holder, source, minutes, line, patch });
-    if (sharedHolder(took, mine)) console.log(SHARED_HOLDER);
+    if (sharedHolder(took, mine)) console.log(sharedHolderSaid(mine.source));
     const after = merged(worklog, patch).worklog;
     const tookBatch = batchSaid(worklog, after);
     if (tookBatch) console.log(tookBatch);
@@ -488,7 +490,7 @@ export const claim = async (argv) => {
   const handed = handedOn(key, context, issue.status, holder, { asserted: given.stopped });
   /* Read once for both refusals below: where the checkpoint names this caller's turn, `--take` is
      open and is the route that asserts nothing about the run being taken from (ISS-1600). */
-  const mineHere = sessionSourced();
+  const mineHere = holderSourced();
   const landingHere = landingOf(context);
   const takeOpen = landingHere && !takeRefusal(ref, landingHere, holder, lease,
     { source: mineHere.id === holder ? mineHere.source : null, taking: true })
@@ -573,7 +575,7 @@ export const claim = async (argv) => {
   const account = handWrittenOf(checkpoint)?.why;
   if (account) console.log(`What licensed it: ${account}.`);
   for (const one of nextLines(how, left, taken.next)) console.log(one);
-  if (sharedHolder(taken, mine)) console.log(SHARED_HOLDER);
+  if (sharedHolder(taken, mine)) console.log(sharedHolderSaid(mine.source));
   if (how === RECLAIM) for (const one of reclaimLines(ref, taken, issue.status)) console.log(one);
   /* A capture that arms nothing, which Phase 4 takes before the status moves and at each push, so the
      project's own pre-ready checks are read before the call that arms the landing (ISS-2515). */

@@ -45,8 +45,9 @@ export const VERBS = [
       wraps: { create: "`forge comment`", list: "`forge comment ISS-45`" } }],
   ["claim", "<uuid|ISS-45> [--minutes n] [--stopped] [--unheld] [--give-back] [--next <line>] [--pushed] [--review] [--open <line>] [--ready] [--take] [--judged] [--reconciled <sha>] [--recorded] [--landed] [--rebuilt sha --deployment sha|--undeployed]",
     "take the issue's lease, or reclaim one a dead run left", "forge_issues", { group: FLOW,
-      /* The lease is a field of the issue, written through the route `forge issue --set` prints. */
-      writesThrough: ["forge_issues.update"] }],
+      /* The lease is a field of the issue, written through the route `forge issue --set` prints, under
+         the seat core names where no run id was handed in (forge ISS-2410). */
+      writesThrough: ["forge_issues.update"], wraps: { lease_seat: "`forge claim`" } }],
   ["resume", "<uuid|ISS-45> [...]", "one issue's whole context, re-minted from the record and the worklog",
     "forge_issues", { group: FLOW }],
   ["record", "<kind> <uuid|ISS-45> [...]", "a contract payload in the one shape the CLI owns; read back by kind",

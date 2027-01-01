@@ -1,6 +1,6 @@
 /* The lease a dispatched run may take from the session that dispatched it, and the sentences that say
    which of the four conditions refused a claim that could not. docs/cli/the-dispatched-take.md. */
-import { ASKED, INHERITED, INHERITED_MEANS, OWN_ID, WORKTREE, sessionOf, sessionSourced } from "../../resolve/config.mjs";
+import { ASKED, INHERITED, OWN_ID, SHARED_SOURCES, WORKTREE, holderSourced, sessionOf, sharedMeans } from "../../resolve/config.mjs";
 import { gitEntryAt } from "../../git/checkout-at.mjs";
 import { RUN_ID, RUN_ID_VAR, besideGit, runIdAt, runNames, runsFor } from "../../resolve/session/run-id.mjs";
 import { TAKEABLE } from "../../rank/weights.mjs";
@@ -10,13 +10,15 @@ import { READ_THE_STATE, landingOf, landingTurn } from "../landing/checkpoint.mj
 import { STOPPED, describe, leaseOf } from "../lease.mjs";
 import { HELD } from "../../tracker/declared/issue-machine.mjs";
 
-/* Said, not refused: `stateOf` reads an inherited holder as this run's own. docs/cli/claim.md. */
-export const SHARED_HOLDER =
-  `That holder id is ${INHERITED_MEANS}. A lease matching it is no proof another run is not on this `
+/* Said, not refused: `stateOf` reads a shared holder as this run's own. docs/cli/claim.md. */
+export const sharedHolderSaid = (source = INHERITED) =>
+  `That holder id is ${sharedMeans(source)}. A lease matching it is no proof another run is not on this `
   + `issue. ${OWN_ID}`;
 
-export const sharedHolder = (lease, held = sessionSourced()) =>
-  held.source === INHERITED && lease?.holder === held.id;
+export const SHARED_HOLDER = sharedHolderSaid();
+
+export const sharedHolder = (lease, held = holderSourced()) =>
+  SHARED_SOURCES.includes(held.source) && lease?.holder === held.id;
 
 /* Whether the holder is provably the session that dispatched this call: written from this call's own host process on this call's own host, and under an id that names no run. Every agent a session dispatches runs inside that session's process, so the only holder there that is no run is the session that sent them — and it sent this one, an id naming the issue being minted only by a dispatch to it (ISS-2205). */
 const dispatcherHere = (lease) => writtenHere(lease) && runsFor(lease?.holder).length === 0;
@@ -137,7 +139,7 @@ const giveBackRoute = (ref) => ` Where that holder did dispatch this run and is 
   + `it hands the lease over from its own session:\n  forge claim ${ref} --give-back\n`;
 
 /* One sentence per condition above, because four of them refuse here and a single way out sends three of the four back to the refusal they have just read. Past the dispatch statuses the holder is asked before the id: where it is not this call's dispatcher no id takes the lease, so a sentence about the tree an id comes from would send the caller to a route that cannot work (ISS-2205), and at the judging rungs no sentence sends the caller to a tree, a judge being told not to hold one (ISS-1798). */
-export const notHandedHere = (ref, key, context, status, holder = sessionOf(), at = process.cwd(), held = sessionSourced()) => {
+export const notHandedHere = (ref, key, context, status, holder = sessionOf(), at = process.cwd(), held = holderSourced()) => {
   const named = String(key).trim().toLowerCase();
   const judging = JUDGING_AT.includes(String(status)) ? judgeRoute(ref, holder, held) : "";
   const lease = leaseOf(context);

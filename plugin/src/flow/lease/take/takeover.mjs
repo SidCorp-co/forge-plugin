@@ -1,11 +1,11 @@
 /* Who may take a turn its holder left, and the sentences that name the state refusing one. The lease itself is `../../lease.mjs`; what a state may not do is `landing/checkpoint.mjs`. docs/cli/the-takeover.md. */
-import { INHERITED, INHERITED_MEANS, OWN_ID } from "../../../resolve/config.mjs";
+import { OWN_ID, SHARED_SOURCES, sharedMeans } from "../../../resolve/config.mjs";
 import {
   LANDING_BUILDER_OWED, LANDING_HEAD_OWED, LANDING_JUDGED, LANDING_STATES, READ_THE_STATE, SPENT_AT, landingOf, takeRoute,
 } from "../../landing/checkpoint.mjs";
 import { MINUTES, claimed, describe, expiryOf, leaseOf, setLease } from "../../lease.mjs";
 import { historyOf } from "../history.mjs";
-import { sessionSourced } from "../../../resolve/config.mjs";
+import { holderSourced } from "../../../resolve/config.mjs";
 import { sharedNow } from "../../../wire/shared-clock.mjs";
 import { fail } from "../../../resolve/settings.mjs";
 import { saidWritten, worklogFor } from "../../worklog.mjs";
@@ -67,8 +67,8 @@ export const takeRefusal = (ref, landing, holder, lease, { now = sharedNow(), so
   if (row.turn === "builder") {
     if (holder !== landing.builder) return live ? successionRefusal(ref, landing, holder, lease, said, taking) : null;
     /* Refused rather than told, alone among the writes a shared id makes: this one takes a live lease. */
-    if (!live || lease.holder === holder || source !== INHERITED) return null;
-    return `${said}, and the builder it names is ${landing.builder}, which is ${INHERITED_MEANS}: `
+    if (!live || lease.holder === holder || !SHARED_SOURCES.includes(source)) return null;
+    return `${said}, and the builder it names is ${landing.builder}, which is ${sharedMeans(source)}: `
       + `nothing here can tell this session from the run that built it, and the take would replace `
       + `a live lease — ${describe(lease)} is on it. Give the run that reconciles an id of its own `
       + `and write the checkpoint under it. ${OWN_ID}`;
@@ -103,7 +103,7 @@ export const takeRefusal = (ref, landing, holder, lease, { now = sharedNow(), so
 export const takeLease = async (documentId, ref, context,
   { holder, minutes = MINUTES, line = undefined, patch = null, status = null }) => {
   /* Where the id came from is this session's to say only where the holder is this session. */
-  const mine = sessionSourced();
+  const mine = holderSourced();
   const source = mine.id === holder ? mine.source : null;
   const held = landingOf(context);
   const refused = takeRefusal(ref, held, holder, leaseOf(context), { source, taking: true });

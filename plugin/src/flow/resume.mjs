@@ -19,7 +19,7 @@ import {
 import { landsAgain, owedBlock, policyFor, shortfall } from "./route.mjs";
 import { worklogLines, workNow } from "./worklog.mjs";
 import { briefOf } from "./brief.mjs";
-import { SHARED_HOLDER } from "./lease/dispatched.mjs";
+import { sharedHolderSaid } from "./lease/dispatched.mjs";
 import { workingSaid } from "./lease/working.mjs";
 import { LANDING_DONE, landingLine, landingTurn } from "./landing/checkpoint.mjs";
 import { sameCommit, shortSha } from "../tracker/evidence.mjs";
@@ -114,7 +114,7 @@ const leased = (brief) => {
   return [
     `${one.state}: session ${one.holder} (${one.agent}, pid ${one.pid}), renewed `
     + `${atMinute(one.renewedAt)} for ${one.minutes} minute(s), ${one.claims} claim(s) on the record`,
-    ...(one.holderShared ? [SHARED_HOLDER] : []),
+    ...(one.holderShared ? [sharedHolderSaid(one.holderSharedBy)] : []),
     ...(one.holderWorking ? workingSaid(one.holderWorking, one).split("\n") : []),
     ...landing,
   ];

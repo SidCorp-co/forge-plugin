@@ -19,6 +19,7 @@ import { BORROW_VAR, borrowPath, borrowing, isBorrowed, namesBorrowed, overlaid,
 import { idGrantedBy } from "./session/granted-id.mjs";
 import { RUN_ID, RUN_ID_VAR, besideGit, runHeldWhere } from "./session/run-id.mjs";
 import { homeIn } from "./session/run-home.mjs";
+import { seatHeld, seatSaid } from "./session/seat.mjs";
 
 export const configDir = (name) =>
   join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), name);
@@ -156,6 +157,18 @@ export const INHERITED_MEANS =
 /** Named without a command: what sets it is a project's business, and this plugin cannot see one. */
 export const OWN_ID = `Give each run an id of its own in ${RUN_ID_VAR}.`;
 
+/* The seat core knows this caller by, which a lease is written under where the caller named no run of
+   its own: core refuses a holder it cannot place (forge ISS-2410), and a Claude Code session id is one. */
+export const SEAT = "seat";
+
+export const SEAT_MEANS =
+  "the seat core knows this token by, one for its whole box or, bound to no box, its whole account, "
+  + "so every session and agent writing under the token holds it and an id matching it names no one run";
+
+/** The sources whose id is shared past one run, each said in its own words. */
+export const SHARED_SOURCES = [INHERITED, SEAT];
+export const sharedMeans = (source) => (source === SEAT ? SEAT_MEANS : INHERITED_MEANS);
+
 /** A tree that names its own run, which is what a run standing in it holds instead of the wave's, and above it the id a run was handed rather than found, which outranks every tree. */
 export const WORKTREE = "worktree";
 export const ASKED = "asked";
@@ -182,6 +195,12 @@ const SOURCES = [
       + "its own run, so no variable had to be carried to it",
   },
   {
+    source: SEAT,
+    read: () => seatHeld(configDir("forge"), userConfig()),
+    said: () => seatSaid(configDir("forge")),
+    holding: true,
+  },
+  {
     source: INHERITED,
     read: () => process.env.CLAUDE_CODE_SESSION_ID || null,
     said: () => `CLAUDE_CODE_SESSION_ID — ${INHERITED_MEANS}. ${OWN_ID}`,
@@ -200,9 +219,12 @@ const SOURCES = [
 ];
 
 /* Read without minting: a reader asking whose lease this is must not write a file to find out. An
-   event outranks the saved id, which outlives a run and would credit one run's reading to another. */
-export const sessionSourced = (ev = null) => {
+   event outranks the saved id, which outlives a run and would credit one run's reading to another.
+   The seat row is a holder's and never a session's: what a session was shown, its consults and its
+   scratch stay keyed by the session, which the seat, one per box, would merge. */
+export const sessionSourced = (ev = null, { holding = false } = {}) => {
   for (const row of SOURCES) {
+    if (row.holding && !holding) continue;
     const id = row.read(ev);
     if (id) return { id, source: row.source, said: row.said(ev), environment: Boolean(row.environment) };
   }
@@ -214,7 +236,10 @@ export const sessionAsked = () => {
   return environment ? id : null;
 };
 
-export const sessionHeld = () => sessionSourced().id;
+/** The id a lease is written and read under: a session's own where it was handed one, else its seat. */
+export const holderSourced = (ev = null) => sessionSourced(ev, { holding: true });
+
+export const sessionHeld = () => holderSourced().id;
 
 export const sessionOf = () => {
   const held = sessionHeld();
@@ -236,6 +261,6 @@ export const NO_SESSION = "none";
 
 /* The id a write goes under and where it came from, in one answer, and the one source no row above reads: `sessionOf` saves what it mints, so a source asked for after it would say `saved` about an id that did not exist a call earlier. */
 export const sessionWriting = () => {
-  const held = sessionSourced();
+  const held = holderSourced();
   return held.id ? { id: held.id, source: held.source } : { id: sessionOf(), source: MINTED };
 };

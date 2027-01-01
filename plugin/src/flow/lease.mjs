@@ -1,5 +1,5 @@
 /* The issue's session field read as a lease. Every write it covers carries the value it read, and the tracker refuses one whose value moved. docs/cli/claim.md, docs/cli/the-precondition.md. */
-import { WORKTREE, sessionOf, sessionSourced, sessionWriting } from "../resolve/config.mjs";
+import { WORKTREE, holderSourced, sessionOf, sessionWriting } from "../resolve/config.mjs";
 import { MINTED_FOR, RUN_ID, RUN_ID_VAR, besideGit, runIdAt, runNames } from "../resolve/session/run-id.mjs";
 import { DRAFT, TAKEABLE } from "../rank/weights.mjs";
 import {
@@ -7,6 +7,7 @@ import {
 } from "./lease/holder.mjs";
 import { handedOn } from "./lease/dispatched.mjs";
 import { leaseDecided } from "./lease/take/decided.mjs";
+import { seatAsked } from "./lease/seat-asked.mjs";
 import { historyOf } from "./lease/history.mjs";
 import { OWED, WROTE } from "./lease/reclaims/written-under.mjs";
 import { bandWith, sharedNow, sharedStamp, slackNow, stampOf, straddles } from "../wire/shared-clock.mjs";
@@ -75,7 +76,7 @@ export const MINUTES_ASKS =
 /* Which of the two ids the tree standing here minted, said and never refused: a run that claimed
    under the wave's id and then stood in its own worktree is otherwise refused by an id it has no
    way to place, and one holding a tree's id is told nothing about where it got it (ISS-467). */
-export const idsHere = (lease, held = sessionSourced(), at = process.cwd()) => {
+export const idsHere = (lease, held = holderSourced(), at = process.cwd()) => {
   const here = runIdAt(at);
   if (here && lease?.holder === here && held.id !== here) {
     return `That holder is the id ${besideGit(at, RUN_ID)} holds, so the lease is a run standing `
@@ -334,7 +335,7 @@ const waitItOut = (ref, lease) => `Wait for it: ${freeFrom(lease)}:\n  forge cla
    lease as another run's, and the `forge claim` it is sent to is refused for the same reason. Two
    conditions keep the sentence off the callers with a better route — the holder is the run this
    issue was dispatched to, and this call is not a second one, whom `notHandedHere` answers. */
-export const asItsHolder = (ref, lease, { held = sessionSourced(), at = process.cwd(), call = thisCall() } = {}) => {
+export const asItsHolder = (ref, lease, { held = holderSourced(), at = process.cwd(), call = thisCall() } = {}) => {
   const key = String(ref).trim().toLowerCase();
   if (!call || !runNames(lease?.holder, key) || runNames(held.id, key)) return null;
   if (!writtenHere(lease) || runIdAt(at) === lease.holder) return null;
@@ -561,6 +562,7 @@ export const releaseOwed = async (say = console.error) => {
 
 /* Every payload write renews the lease; another run's is refused, a read needs none, and `finder` is the one conditional renewal, answered by the return, which is the `sessionContext` this call SENT — the object the write after it is conditional on, and the one the tracker certainly holds, a reply having passed the transport's fence strip (ISS-1219): asked for by the two writes a finder may make, a comment and an edge, and inherited by nobody, because the field writer awaits this and reads none of it, and a `false` handed back unasked would license a write on another run's issue. What it answers nothing about is whether a LIVE lease may be written past: a comment is additive and is posted anyway, an edge moves what a dispatch may take and is not, so the caller that cares reads `notAnothers` or `anothersHold` for itself — after this call, so that nothing is written having read another run's lease. The lapsed reread below is outside the option — a handoff mid-write is a handoff whoever is writing. */
 export const renew = async (documentId, ref, next = undefined, patch = null, { finder = false } = {}) => {
+  await seatAsked();
   const holder = sessionOf();
   const context = await readContext(documentId);
   const decided = await leaseDecided(documentId, context, ref, { finder });
@@ -615,6 +617,7 @@ export const landingSaved = async (documentId, ref, patch, { was = null } = {}) 
       + `commit: a verdict cites the commit the deployment serves, and an identity no commit can equal `
       + `leaves every verdict unearnable. ${READ_THE_STATE(ref)}`);
   }
+  await seatAsked();
   const holder = sessionOf();
   let saved = null;
   let read = null;

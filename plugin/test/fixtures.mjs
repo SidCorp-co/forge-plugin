@@ -12,12 +12,14 @@ import { neutralRoom } from "./fixtures/rooms/neutral.mjs";
 import { labelsOf } from "./fixtures/tracker/labels.mjs";
 import { foundOf } from "./fixtures/tracker/find-door.mjs";
 import { bodiless, matchedIn } from "./fixtures/tracker/searched.mjs";
+import { seatServed } from "./fixtures/tracker/lease-seat.mjs";
 import { PLAN_SECTIONS } from "../src/flow/machine.mjs";
 
 /* The rooms a case stands in — a checkout, a git repository, a home directory — and this process's
    own share of the machine's temporary root: moved out for the line cap, re-exported here unchanged. */
 export * from "./fixtures/rooms/lifecycle.mjs";
 export { searchedRows } from "./fixtures/tracker/searched.mjs";
+export { boundByLimit, pageOf, shortPage } from "./fixtures/tracker/pages.mjs";
 import { tempHome } from "./fixtures/rooms/lifecycle.mjs";
 
 const PLAN_BODY = {
@@ -95,25 +97,6 @@ const SLUGS = new Map();
 /* The same declaration a case writes into a record, so the slug this fixture serves and the slug
    that record carries cannot differ. */
 const ownSlug = () => OWN_KEYS.slug;
-/** The route pages by offset, so a fixture page is a size rather than a window: the rows come back
- *  whole and `fits` is how many of them one request serves, binding below whatever a caller asked. */
-export const pageOf = (rows, fits) => (args) => {
-  const wanted = String(args.filters?.search ?? "").toLowerCase();
-  const found = rows.filter((one) => !wanted || JSON.stringify(one).toLowerCase().includes(wanted));
-  const matched = args.filters?.key
-    ? found.filter((one) => (one.issueId ?? one.displayId) === args.filters.key) : found;
-  return { issues: matched, returned: matched.length, hasMore: false, fits };
-};
-
-/** A route that counts more rows than it will serve: the walk pages to the end of what it hands
- *  over and `hasMore` is still true, which is the one reading that comes back short. */
-export const shortPage = (rows, beyond) => () =>
-  ({ issues: rows, returned: rows.length, hasMore: false, beyond });
-
-/** The caller's own `limit` bound the page, which the route honours exactly: one cap, not two. */
-export const boundByLimit = (rows) => () =>
-  ({ issues: rows, returned: rows.length, hasMore: false });
-
 /* The knowledge store as probed on 2026-09-04: `upsert` writes the row it was handed and nothing
    of the row it replaces, `get` refuses an absent slug, `delete` says whether there was one. Two
    suites answer with it — the store's own verb and the project verb's brief — so the tracker's
@@ -580,6 +563,7 @@ export const fakeTracker = async (state) => {
       plugin: request.headers["x-forge-plugin"] ?? null,
     };
     mine.call = pending;
+    if (seatServed(state, url.pathname, response)) return;
     const row = ROUTES.find(([pattern]) => pattern.test(url.pathname));
     if (!row) {
       (state.calls ??= []).push(pending);
