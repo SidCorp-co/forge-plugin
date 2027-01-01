@@ -157,8 +157,7 @@ const INHERITED_MEANS =
 /** Named without a command: what sets it is a project's business, and this plugin cannot see one. */
 export const OWN_ID = `Give each run an id of its own in ${RUN_ID_VAR}.`;
 
-/* The seat core knows this caller by, which a lease is written under where the caller named no run of
-   its own: core refuses a holder it cannot place (forge ISS-2410), and a Claude Code session id is one. */
+/* Why a lease has this row, and where its value comes from: `session/seat.mjs`. */
 export const SEAT = "seat";
 
 const SEAT_MEANS =

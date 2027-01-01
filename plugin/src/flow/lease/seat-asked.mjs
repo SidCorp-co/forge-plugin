@@ -1,7 +1,6 @@
-/* Core asked, once per writing process, which seat this caller leases under, so the holder every lease
-   write names is one core places (forge ISS-2410). Asked by the writers before they read the holder,
-   and only where no run id was handed in: a run that named itself leases under that name, and a
-   case that names one sends no request for the seat. `resolve/session/seat.mjs` keeps the answer. */
+/* The ask behind `resolve/session/seat.mjs`, made by each lease writer before it reads its holder, once
+   a process, and never where a run id was handed in: a run that named itself leases under that name,
+   and sends no request for a seat. */
 import { ASKED, WORKTREE, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
 import { DOOR, NO_DOOR, keepSeat, runnerSeat, seatAnswered, seatEntry, seatKey } from "../../resolve/session/seat.mjs";
 import { tried } from "../../tracker/rest.mjs";

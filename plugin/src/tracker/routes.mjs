@@ -157,8 +157,7 @@ export const ROUTES = {
     }),
     sends: ["key"],
   },
-  /* The holder core places this caller's lease under, `{ seat, box, seats }`, read raw by
-     `flow/lease/seat-asked.mjs` alone; a core older than the door answers 404 (forge ISS-2410). */
+  /* `{ seat, box, seats }`, answered raw to its one reader, `flow/lease/seat-asked.mjs`. */
   "forge_issues.lease_seat": {
     project: true,
     requests: (args, project) => ({ page: { path: `/projects/${project}/lease-seat` } }),
