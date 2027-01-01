@@ -80,13 +80,12 @@ test("a plain advance at awaiting_release carries the sentence on the close it m
   assert.equal(ISSUE.status, "closed");
 });
 
-test("a set into closed or dropped carries the sentence on its move", async () => {
+/* A set into dropped is refused as a second way to park (ISS-2279 c58); the drop below is that route. */
+test("a set into closed carries the sentence on its move", async () => {
   state.asked = true;
-  for (const to of ["closed", "dropped"]) {
-    const run = await advance("approved", "--set", to, "--why", "nobody owes it", "--void-questions", "it died with the work");
-    assert.equal(run.status, 0, `${to}: ${run.stdout}${run.stderr}`);
-    assert.deepEqual(voided(), ["it died with the work"], `${to}: ${JSON.stringify(state.sent)}`);
-  }
+  const run = await advance("approved", "--set", "closed", "--why", "nobody owes it", "--void-questions", "it died with the work");
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.deepEqual(voided(), ["it died with the work"], JSON.stringify(state.sent));
 });
 
 test("a drop carries the sentence on its move", async () => {
