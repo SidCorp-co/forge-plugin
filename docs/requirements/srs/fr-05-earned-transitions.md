@@ -244,6 +244,10 @@ kind speaks to exactly one reader, which is what decides the status.
   or advances the issue, the record that finishes the park, and SHALL stamp that record with the
   status the tracker's own history says the issue left, or SHALL refuse to write it and name the
   status set that clears it where that history names no step of the flow.
+- **AC-05-4-9** · Rev: 1 · Proof: plugin/test/flow/override.test.mjs "a set into a status a park enters is refused before anything is read, naming the park that reaches it"
+  IF a status set names a status a park enters, or a retired name for one, THEN the CLI SHALL refuse
+  it before any read and name the park or drop that reaches that status, so a park is recorded with
+  one verb.
 
 ### UC-05-5 — Drop an issue
 
@@ -428,7 +432,7 @@ part of what a page could hold.
 - **AC-05-8-1** · Rev: 2 · Proof: none yet — ISS-2124
   IF the issue's comments exceed one page THEN the CLI SHALL refuse rather than judge a status on a
   partial record, for every status whose entry criteria that record holds.
-- **AC-05-8-2** · Rev: 3 · Proof: plugin/test/flow/advance/set-earned.test.mjs "a set naming a side status reads no record, whatever the record earns"
+- **AC-05-8-2** · Rev: 3 · Proof: plugin/test/flow/advance/set-earned.test.mjs "a set to a rung behind where the issue stands reads no record, whatever the record earns"
   WHERE a `--set` names a status no plain advance could have earned instead, the CLI SHALL fetch no
   comment page to judge it, the exemption being of the record a page carries and not of the
   project's own configuration, which no page carries either.

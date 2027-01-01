@@ -17,7 +17,7 @@ const ASKED_AT = ["open", HELD.plan];
 /* A move to `needs_info` says what it is stopped on, and the tracker refuses it otherwise
    (WAITING_KIND_REQUIRED): a question asks for an answer, and every other park there asks a person
    to decide. One that waited on a thing would need a row of its own. */
-export const waitsFor = (status, asking = false) => (status === NEEDS_INFO
+const waitsFor = (status, asking = false) => (status === NEEDS_INFO
   ? { waitingKind: asking ? "needs_answer" : "needs_decision" } : {});
 
 /* The one field of this payload the tracker mints an answer box from, where `reason` is why the work stopped: neither is ever written from the other, and a text over the endpoint's cap is refused here rather than sent to take the status write down with it — docs/cli/advance-what-it-sends.md. */

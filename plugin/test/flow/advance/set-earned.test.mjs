@@ -119,18 +119,10 @@ test("a set the record earns nothing against is written as it was, and says no c
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.deepEqual(sent("transition").map((one) => one.args.data.status), ["closed"]);
   assert.match(run.stdout, /no entry check/u, run.stdout);
-  assert.equal(listed(), 3, "one more than the two sets below spend: the view's own read, on top of what every set pays");
+  assert.equal(listed(), 3, "one more than the set below spends: the view's own read, on top of what every set pays");
 });
 
-test("a set naming a side status reads no record, whatever the record earns", async () => {
-  before();
-  const run = await advance("--set", "needs_info", "--why", WHY, "--needs", "which key landed it");
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.equal(listed(), 2, "what every set pays and no more: a side status is a park the caller chose, and no record earns one");
-  assert.deepEqual(sent("transition").map((one) => one.args.data.status), ["needs_info"]);
-});
-
-test("a set to a rung behind where the issue stands reads no record either", async () => {
+test("a set to a rung behind where the issue stands reads no record, whatever the record earns", async () => {
   before("in_progress:test");
   const run = await advance("--set", "approved", "--why", "the commit was reverted");
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);

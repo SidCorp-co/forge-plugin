@@ -44,20 +44,21 @@ are those two writes with three things added:
 - a correction goes on the record naming what was set and the reason, which is the payload every
   other after-the-fact change in this flow already uses.
 
-`--set` on a status reaches a side status with the payload the tracker demands of one — the reason,
-and the waiting kind where it wants one — so it is a park's transport without a park's entry checks.
-Into `needs_info` the correction goes up *first*, because any comment there is read as the reporter's
-answer and would put the issue straight back to `open`.
+`--set` on a status never reaches a status a park enters. It used to, with the park's payload and
+none of its record, which made it a second way to park: the status said parked, and nothing on the
+page said why or where the issue left (ISS-2279). A park is recorded with one verb, so the set is
+refused before any read and names the park or the drop that reaches the status asked for.
 
 A *field* set on an issue already waiting for an answer is refused outright, for the same reason read
 the other way round: the correction an override owes is a comment, so writing one there would move
 the status as a side effect and leave a record that mentions only the field. The refusal names the
 two moves in the open — the status first, the field after it.
 
-That order has one cost, and it is stated where it lands. A move refused after its record went up
-leaves a page reading as a status the issue does not hold, so both routes that write record-first ask
-for the tracker's refusal rather than exiting on it, and report the pair: the record that stands, the
-status that did not move, and the two commands that settle it.
+A park into `needs_info` writes its record first, and that order has one cost, stated where it lands.
+A move refused after its record went up leaves a page reading as a status the issue does not hold, so
+the route asks for the tracker's refusal rather than exiting on it, and reports the pair: the record
+that stands, the status that did not move, and the two commands that settle it — the park again, or a
+correction saying it did not move.
 
 The lease is read once more between the two writes, and it is a read. The record's own write was the
 renewal, so a second one would buy nothing and cost the one failure this route cannot report: a

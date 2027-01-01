@@ -6,7 +6,8 @@ import { refuse } from "../../refusal.mjs";
 import { unmetOf } from "../route/close.mjs";
 import { movedByRelease, releaseMovesSaid } from "../route/release-moves.mjs";
 import { ASKS_A_QUESTION, needsProblem } from "../park/compose.mjs";
-import { NEEDS_INFO, setForm } from "../earned.mjs";
+import { PARK_LANDINGS, parkForm } from "../earned.mjs";
+import { LEGACY_STATUSES } from "../../tracker/declared/issue-machine.mjs";
 import { reopenDefectForm } from "../route.mjs";
 import { nextLine } from "../lease.mjs";
 import { voidsChecked } from "../park/void-questions.mjs";
@@ -15,11 +16,10 @@ import { DRY_FLAG, dryRunChecked } from "./dry-run.mjs";
 /* Both names are in argv, so a --needs the tracker would mint nothing from is turned away in the parse — before an endpoint is resolved and before a credential is spent — rather than dropped on the way to a payload. */
 const needsChecked = (given, ref) => {
   if (given.needs === undefined) return null;
-  if (given.park !== ASKS_A_QUESTION && given.set !== NEEDS_INFO) {
-    refuse(`--needs is what would settle the question, and only a move to ${NEEDS_INFO} mints `
-      + `the answer box that carries it. The two calls that reach it:\n`
-      + `  forge advance ${ref} --park ${ASKS_A_QUESTION} --why "<why>" --needs "<what would settle it>"\n`
-      + `  ${setForm(ref, NEEDS_INFO)} --needs "<what would settle it>"`);
+  if (given.park !== ASKS_A_QUESTION) {
+    refuse(`--needs is what would settle the question, and only a ${ASKS_A_QUESTION} park mints `
+      + `the answer box that carries it:\n`
+      + `  forge advance ${ref} --park ${ASKS_A_QUESTION} --why "<why>" --needs "<what would settle it>"`);
   }
   const text = given.needs.trim();
   const bad = needsProblem(text);
@@ -61,6 +61,13 @@ export const readFlags = (rest, ref, usage) => {
   /* Before any read, as the --set below it: no issue standing anywhere earns this move from a run. */
   const handMove = [given.to, given.set].find((one) => one !== undefined && movedByRelease(one));
   if (handMove) refuse(releaseMovesSaid(ref, `${given.set ? "--set" : "--to"} ${handMove} names the move to it`));
+  /* A park is recorded with one verb, so a set into the status a park lands in is refused before any
+     read, a name core retired for one of those statuses included (ISS-2279 c58). */
+  const parks = given.set === undefined ? undefined : [given.set, LEGACY_STATUSES[given.set]].find((one) => PARK_LANDINGS.includes(one));
+  if (parks) {
+    refuse(`--set ${given.set} would put ${ref} in ${parks}, a status only a park enters: the park writes the record `
+      + `that says why and where the issue left, and a set would write the status without it. Nothing was sent:\n  ${parkForm(ref, parks)}`);
+  }
   if (writes && !given.why) refuse(`--${wrote} needs --why: `
     + "the reason is what the record carries about it.");
   if (given.why && !writes && given.to !== "closed") {

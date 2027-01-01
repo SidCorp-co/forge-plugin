@@ -17,8 +17,8 @@ import { Refused, refuse } from "../refusal.mjs";
 import { closeIsPlaced, releaseOwnsClose } from "./route/close.mjs";
 import { movedByRelease, releaseMovesSaid } from "./route/release-moves.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
-import { parkChecked, parkPayload, rehearsePark, waitsFor } from "./park/compose.mjs";
-import { NEEDS_INFO, LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, rungFieldsOf, sameLanding, setForm, viewFrom } from "./earned.mjs";
+import { parkChecked, parkPayload, rehearsePark } from "./park/compose.mjs";
+import { LADDER, SIDE, onNeedsInfo, atLeast, fixReport, namedIn, rungFieldsOf, sameLanding, setForm, viewFrom } from "./earned.mjs";
 import { finishes, parkLeft } from "./park/left.mjs";
 import { scopeFrom } from "./record/plan-scope.mjs";
 import { rungOf } from "../ladder.mjs";
@@ -59,10 +59,11 @@ export const USAGE = [
   "                          and its triage route where the work goes back to",
   "  --cause defect          with --reopen; one of --verdict/--attachment <id> or --live-read <read>",
   "  --unmet <json>          the close's unmet criteria placed: [{\"criterion\":2,\"to\":{\"issue\":\"ISS-9\"}}]",
-  "  --set <status> --why W [--needs N]  the status outright, no entry check read, said in the reply",
+  "  --set <status> --why W  a place of the flow outright, no entry check read, said in the reply",
   "                          and in a correction; refused where the record earns a place already.",
   "                          A place inside in_progress is named whole (in_progress:test);",
-  "                          never awaiting_release, which only a release enters",
+  "                          never a status a park enters, nor awaiting_release, which only a",
+  "                          release enters",
   `  ${VOID_FLAG} <why>  beside a move to closed or dropped, voids each open question`,
   "",
   "The ladder is core's; each in_progress:<step> is in_progress at that work step:",
@@ -70,8 +71,8 @@ export const USAGE = [
   "A move core does not serve from where the issue stands is refused before it is sent, and the",
   "last, to awaiting_release, is a release's alone.",
   "",
-  `Only a move to ${NEEDS_INFO} takes --needs, what would settle the question; --why is why the`,
-  "work stopped. A question park given no --needs carries its question record's readings.",
+  "Only a question park takes --needs, what would settle the question; --why is why the work",
+  "stopped. Given no --needs, it carries its question record's readings.",
   "",
   `A park kind: ${PARKS.join("|")}.`,
   "What a status is earned by: `forge advance <ref> --owed`, and `forge guide contract <status>`.",
@@ -81,7 +82,7 @@ export const USAGE = [
 const STATUS_CORRECTED = "issue:status";
 
 /* Which set could have been a record instead: a rung of the lane the issue has not already passed. A
-   side status is a park the caller is choosing and several refusals here send one there; a rung behind
+   status a park enters is refused before this is asked (`advance/given.mjs`); a rung behind
    where it stands is how a landing is walked back, and the drop's own refusal prints that walk. Neither
    is a status anything on the page earns, so neither is worth a page. An issue standing outside the lane
    sits at no rung, so every rung of it is ahead, which is what `atLeast` answers there (ISS-2125). A
@@ -175,14 +176,14 @@ export const transitionTo = async (view, status, ref, { note = "", next = null, 
    docs/cli/advance-what-it-sends.md). What that order costs, said by the one route both writers of
    it spend: a move refused after the record went up leaves a page reading as a status the issue does
    not hold, and the transition's own refusal says nothing about the record above it. */
-const movedAfterRecord = async (view, ref, status, move) => {
+const movedAfterRecord = async (view, ref, status, move, again = setForm(ref, status)) => {
   /* The record's write renewed the lease, so the move does not renew it again — but a handoff between the two is still a handoff, and the move must not be the write that learns it. Asked rather than asserted, and asked softly, because a read that exits here reports a transport and never the record standing above it. */
   const held = await anothersHold(view.documentId, ref);
   if (held) {
     refuse(`the record for ${status} went up and the move was not attempted. ${held.said}\n`
       + (held.unknown
         ? `Whether ${ref} is still this run's could not be read, so nothing was sent to the status. `
-          + `Read the lease and make the move, or say on the record that it did not happen:\n  ${setForm(ref, status)}\n`
+          + `Read the lease and make the move, or say on the record that it did not happen:\n  ${again}\n`
         : `${ref} changed hands between the two writes, so no write of yours may set its status. `
           + `Take the issue back and move it, or say on the record that it did not happen:\n  forge claim ${ref} --take\n`)
       + `  forge record correction ${ref} --corrects ${STATUS_CORRECTED} --moved "the record above claims ${status}, which was not `
@@ -200,12 +201,12 @@ const movedAfterRecord = async (view, ref, status, move) => {
     refuse(`the record for ${status} went up on ${ref}, ${aimSaid()}, and the move neither landed nor failed cleanly. ${refused}\n`
       + `Read ${ref}'s status before writing anything else — the record above claims ${status}, and `
       + `whether the issue holds it is what decides which of these two is owed:\n`
-      + `  forge issue ${ref} --fields status\n  ${setForm(ref, status)}`);
+      + `  forge issue ${ref} --fields status\n  ${again}`);
   }
   refuse(`${ref} on ${aimSaid()} is still ${view.issue.status}: the record for ${status} went up and the move was `
     + `refused. ${refused}\nThe page above now reads as a status this issue does not hold. `
     + `Move it with the command that was refused, or say on the record that it did not move:\n`
-    + `  ${setForm(ref, status)}\n  forge record correction ${ref} --corrects ${STATUS_CORRECTED} `
+    + `  ${again}\n  forge record correction ${ref} --corrects ${STATUS_CORRECTED} `
     + `--moved "the record above claims ${status}, which the move was refused" --why <w>`);
 };
 
@@ -224,7 +225,8 @@ export const parkAs = async (view, ref, kind, why, evidence = [], { left = null,
     moveTo(view, ref, status, { said, credit: "the park's transition" }, soft);
   if (onNeedsInfo(status)) {
     await post(view.documentId, body, { ref });
-    await movedAfterRecord(view, ref, status, move);
+    /* A park is the one write into its status, so the park is what a run types again (ISS-2279 c58). */
+    await movedAfterRecord(view, ref, status, move, `forge advance ${ref} --park ${kind} --why "<why it is parked>"`);
     return;
   }
   if (finishes(view, status, standing.at)) {
@@ -454,8 +456,8 @@ const settledAfter = async (view, ref, status, correction, answer) => {
     + `and ${stamp}`].filter(Boolean).join("\n\n"));
 };
 
-/* The status set with nothing earning it, its name judged against what `declaredValue` declares and the record against whether it already earns the move (`earnsInstead`), with the reply and the correction saying no entry check read it. A side status is reached with the payload the tracker demands of one, so `--set` writes what a park writes and skips only the entry checks. */
-const setStatus = async (view, ref, status, why, asked) => {
+/* The status set with nothing earning it, its name judged against what `declaredValue` declares and the record against whether it already earns the move (`earnsInstead`), with the reply and the correction saying no entry check read it. A status a park enters never reaches here (`advance/given.mjs`), a park being recorded with one verb (ISS-2279 c58). */
+const setStatus = async (view, ref, status, why) => {
   /* Declaring a name is what would otherwise let it through, `declaredValue` being the only check of the name a set passes, so the kind beside the name in that same table is what refuses — and each refusal names where the caller goes instead of what it may not write (ISS-1022, consult 8736c3 F1; ISS-1043). */
   const kind = statusKind(status);
   if (kind?.replacedBy) {
@@ -476,18 +478,11 @@ const setStatus = async (view, ref, status, why, asked) => {
   let answered = null;
   const move = async (soft = false) => {
     const refused = await moveTo(view, ref, status,
-      { note: "  (set, unearned)", said: { reason: said, ...waitsFor(status, Boolean(asked)), ...(asked ? { needs: asked } : {}) }, credit: "the set transition", heard: (answer) => { answered = answer; } }, soft);
+      { note: "  (set, unearned)", said: { reason: said }, credit: "the set transition", heard: (answer) => { answered = answer; } }, soft);
     if (refused) return refused;
     console.log(UNREAD);
     return null;
   };
-  /* The route that writes its record first is the one route no repair can follow: its status is
-     `needs_info`, which the lane does not hold, so `couldBeEarned` is false there and no stamp of it is
-     ever this verb's to read. */
-  if (onNeedsInfo(status)) {
-    await correctionFor(view.documentId, ref, moved, said, { done: false, corrects: STATUS_CORRECTED });
-    return movedAfterRecord(view, ref, status, move);
-  }
   await move();
   return settledAfter(view, ref, status,
     () => correctionFor(view.documentId, ref, moved, said, { corrects: STATUS_CORRECTED }), answered);
@@ -513,7 +508,7 @@ const run = async (typed, readAs, lifts) => {
   if (judging) console.log(judging);
   if (!view.whole) console.log(cutSays(view.cut, ref));
   if (view.counted) console.log(countSays(view.counted));
-  if (given.set) return setStatus(view, ref, given.set, given.why, given.needs);
+  if (given.set) return setStatus(view, ref, given.set, given.why);
   if (given.reopen) return reopenTo(view, ref, given.why, given.cause);
   if ((given.park || given.drop) && given.owed) {
     return rehearsePark(view, ref, given.park ?? "dropped", given.why, given.evidence, given.needs);

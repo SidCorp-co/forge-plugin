@@ -104,9 +104,9 @@ test("a record on an issue whose stored record holds a credential is sent, the l
 
 test("a status move on such an issue is sent as well", async () => {
   fresh();
-  const moved = await ask("advance", "ISS-1", "--set", "on_hold", "--why", "set down while the owner decides");
+  const moved = await ask("advance", "ISS-1", "--set", "approved", "--why", "the plan was agreed outside the tracker");
   assert.equal(moved.status, 0, moved.stderr);
-  assert.equal(held.status, "on_hold", "the status moved");
+  assert.equal(held.status, "approved", "the status moved");
   assert.ok(updates().some((one) => JSON.stringify(one.args.data.sessionContext ?? {}).includes(PASSWORD)),
     "through a renewal that re-sent the stored copy");
 });

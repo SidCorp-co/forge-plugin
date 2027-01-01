@@ -31,7 +31,6 @@ const ISSUE = {
   priority: "medium",
 };
 
-const ANNOUNCE = { needs_info: "❓ **Needs info**" };
 const state = {
   calls: [],
   config: { baseBranch: "master", releaseModel: "publish", pipelineConfig: { autoProdDeploy: false } },
@@ -40,16 +39,7 @@ const state = {
     forge_config: () => ({ config: state.config }),
     forge_issues: (args) => {
       if (args.action === "list") return { issues: [ISSUE], returned: 1, hasMore: false };
-      if (args.action === "get") {
-        /* The one read the case is about, named by what it meets rather than by its place in the order: a read made
-           when a record is already on the page. On the record-first path that is the lease read before the move and
-           nothing else — the renewal's own read and its read-back both happen before the record goes up. A `fields`
-           read cannot be told apart here: the projection is this CLI's and the request it sends is the whole issue's. */
-        if (state.losesLeaseRead && (state.comments[ISSUE.documentId] ?? []).length) {
-          return { refused: state.losesLeaseRead };
-        }
-        return ISSUE;
-      }
+      if (args.action === "get") return ISSUE;
       if (args.action === "update") {
         /* The tracker's own envelope for a name it has no column for, two reasons in one answer:
            the key, and then the precondition standing beside a payload with nothing left to write. */
@@ -68,16 +58,6 @@ const state = {
         return Object.assign(ISSUE, args.data);
       }
       if (args.action === "transition") {
-        if (state.refuses) return { refused: state.refuses };
-        const said = ANNOUNCE[args.data.status];
-        if (said) {
-          (state.comments[ISSUE.documentId] ??= []).push({
-            documentId: `a-${clock + 1}`,
-            createdAt: stamped(),
-            authorId: "agent",
-            body: `${said} — moved from \`${ISSUE.status}\`\n\n${args.data.reason ?? ""}`,
-          });
-        }
         ISSUE.status = args.data.status;
         return { ...ISSUE };
       }
@@ -85,15 +65,8 @@ const state = {
     },
     forge_comments: (args) => {
       if (args.action !== "list") {
-        if (state.dropsRecord) return { refused: state.dropsRecord };
         const one = { documentId: `c-${clock + 1}`, createdAt: stamped(), authorId: "agent", body: args.data.body };
         (state.comments[args.data.issue] ??= []).push(one);
-        /* Core moves no status on a posted comment, needs_info included (ISS-26, ISS-51): the status
-           is left where it stood. */
-        /* A run's own write is where it learns the issue changed hands, which is the window one case is about. */
-        if (state.takesLease) {
-          ISSUE.sessionContext = { lease: { holder: state.takesLease, agent: "another-agent", pid: "9", renewedAt: new Date().toISOString(), minutes: 30, next: null, history: [] } };
-        }
         return { documentId: one.documentId };
       }
       const held = state.comments[args.filters?.issue] ?? [];
@@ -104,7 +77,7 @@ const state = {
 const { tracker, env: ENV } = await trackerFor(state);
 test.after(() => tracker.close());
 await ranAsync(FORGE, ["claim", "ISS-96", "--unheld"], ENV);
-/* The claim above is this suite's lease, restored per case: one of them hands the issue to another run. */
+/* The claim above is this suite's lease, restored per case: one of them takes the issue with none. */
 const MINE = structuredClone(ISSUE.sessionContext);
 
 const before = (place = "in_progress:build") => {
@@ -112,12 +85,8 @@ const before = (place = "in_progress:build") => {
   Object.assign(ISSUE, { status, workState: step ? { step } : null, priority: "medium", complexity: "s" });
   ISSUE.sessionContext = structuredClone(MINE);
   state.calls = [];
-  state.refuses = null;
   state.ignores = null;
   state.drops = null;
-  state.dropsRecord = null;
-  state.takesLease = null;
-  state.losesLeaseRead = null;
   state.noColumnFor = null;
   state.comments[ISSUE.documentId] = [];
 };
@@ -340,14 +309,14 @@ test("a pair the verb cannot read is refused with the form it takes", async () =
 
 test("a status set by hand carries the reason the tracker demands, and says no check read it", async () => {
   before("awaiting_release");
-  const run = await setStatus("--set", "on_hold", "--why", WHY);
+  const run = await setStatus("--set", "approved", "--why", WHY);
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.match(run.stdout, /^ISS-96 {2}awaiting_release -> on_hold {2}\(set, unearned\)$/mu,
+  assert.match(run.stdout, /^ISS-96 {2}awaiting_release -> approved {2}\(set, unearned\)$/mu,
     "the move says it was set rather than earned, on the line a reader skims");
   assert.ok(run.stdout.includes(UNREAD));
-  assert.equal(sent("transition").reason, WHY, "the reason travels with the move, which a side status refuses without");
+  assert.equal(sent("transition").reason, WHY, "the reason travels with the move");
   const [correction] = posted();
-  assert.match(correction, /the status set to `on_hold` by `forge advance --set`, from `awaiting_release`[\s\S]*^corrects: issue:status$/mu,
+  assert.match(correction, /the status set to `approved` by `forge advance --set`, from `awaiting_release`[\s\S]*^corrects: issue:status$/mu,
     "and the correction says where it came from, which the status field no longer holds, naming the status as corrected");
 });
 
@@ -355,9 +324,9 @@ test("a status set by hand carries the reason the tracker demands, and says no c
 test("a status set on an issue nobody holds moves in the one call, the write taking the lease it was refused for", async () => {
   before("in_progress:plan");
   ISSUE.sessionContext = null;
-  const run = await setStatus("--set", "on_hold", "--why", WHY);
+  const run = await setStatus("--set", "open", "--why", WHY);
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.equal(ISSUE.status, "on_hold", "the move the caller asked for landed, with no claim typed before it");
+  assert.equal(ISSUE.status, "open", "the move the caller asked for landed, with no claim typed before it");
   assert.match(run.stderr, /ISS-96 carried no lease and this write took one/u, "and the take is on the caller's screen");
   const took = ISSUE.sessionContext.leaseLeft;
   assert.deepEqual(took.history.map((one) => one.how), ["write"], "under the word only a write's take writes");
@@ -367,119 +336,33 @@ test("a status set on an issue nobody holds moves in the one call, the write tak
   assert.equal(took.next, NOTHING_WORKED, "carrying the line the record owes");
 });
 
-test("a status that waits on a person carries the kind the tracker demands of one", async () => {
-  before("awaiting_release");
-  assert.match((await setStatus("--set", "waiting", "--why", WHY)).stderr, /ISSUE_STATUS_LEGACY, and `needs_info` is the place that took it over/u);
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.equal(sent("transition").waitingKind, "needs_decision", "set with no question, a wait on a decision");
+/* A park is recorded with one verb (ISS-2279 c58): a set into a status a park enters wrote the status
+   with no park record, a second way to park. Refused before any read, each landing naming the one
+   write that reaches it, and a name core retired for one of them refused the same way. */
+test("a set into a status a park enters is refused before anything is read, naming the park that reaches it", async () => {
+  for (const [typed, says] of [
+    ["needs_info", /would put ISS-96 in needs_info, a status only a park enters[\s\S]*forge advance ISS-96 --park <question\|screen-review\|destructive-migration\|release-decision\|code-review> --why/u],
+    ["on_hold", /would put ISS-96 in on_hold[\s\S]*forge advance ISS-96 --park <rolled-back\|no-way-back\|unshippable\|blocked\|paused\|crashed> --why/u],
+    ["dropped", /would put ISS-96 in dropped[\s\S]*forge advance ISS-96 --drop --why/u],
+    ["waiting", /--set waiting would put ISS-96 in needs_info/u],
+  ]) {
+    before("in_progress:plan");
+    const run = await setStatus("--set", typed, "--why", WHY);
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, says, run.stderr);
+    assert.match(run.stderr, /Nothing was sent/u);
+    assert.doesNotMatch(run.stderr, /^ {2}forge advance .*--set/mu, "and no route out is another set into it");
+    assert.deepEqual(state.calls, [], `no endpoint was resolved and no credential was spent for ${typed}`);
+    assert.equal(ISSUE.status, "in_progress");
+  }
 });
 
-/* The order this one is written in is not a preference: needs_info is off the ladder, so no stamp of
-   it can repair the record from the status afterwards, and the record is written against the status
-   it left before the move follows it. */
-test("into needs_info the correction goes first, so the move cannot be undone by it", async () => {
-  before("in_progress:plan");
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  const wrote = state.calls.findIndex((one) => one.name === "forge_comments" && one.args.action === "create");
-  const moved = state.calls.findIndex((one) => one.args.action === "transition");
-  assert.ok(wrote >= 0 && moved >= 0, `wrote ${wrote}, moved ${moved}`);
-  assert.ok(wrote < moved, "the record is written against the status it left, and the move follows it");
-  const leaseWrites = state.calls.filter((one) => one.args.action === "update" && one.args.data?.sessionContext !== undefined);
-  /* The other lease write is the mark the call's end owes a lease a record landed under (ISS-2531), and no renewal. */
-  assert.deepEqual(leaseWrites.map((one) => one.args.data.sessionContext?.lease?.wrote === true), [false, true], "one renewal for the pair, spent by the record that went first, then the mark");
-});
-
-/* The issue can change hands between the record and the move, and the move must not be the write
-   that learns it: the lease is read, not renewed a second time, because a renewal's own refusal
-   exits the process and would leave the correction claiming a status nothing was asked to set,
-   with only a lease sentence to read it by. */
-test("a lease taken under the correction stops the move, and the message names what the record claims", async () => {
-  before("in_progress:plan");
-  state.takesLease = "another-run";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
+test("a --set naming status on a park's landing sends the caller to the park, not to a set", async () => {
+  before();
+  const run = await setField("--set", "status=on_hold", "--why", WHY);
   assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /the record for needs_info went up and the move was not attempted/u,
-    "the record above is the subject, not the lease");
-  assert.match(run.stderr, /changed hands between the two writes/u, "and why nothing here may set the status");
-  assert.match(run.stderr, /forge record correction ISS-96 --corrects issue:status --moved/u, "with the way to say the record above is wrong");
-  assert.match(run.stderr, /forge claim ISS-96 --take/u, "and the way to take the issue back and finish it");
-  assert.equal(state.calls.some((one) => one.args.action === "transition"), false,
-    "no move was sent under another run's lease");
-  assert.equal(posted().length, 1, "and the correction that did go up is the one the message is about");
-});
-
-/* The same read can fail rather than answer, and it is asked softly for that: a read that exited
-   here would report a transport and never the record standing above it. Not knowing is not a
-   handoff, so it is said as not knowing, and the move to make is the one the run already typed. */
-test("a lease the transport would not read stops the move, and is reported as not knowing", async () => {
-  before("in_progress:plan");
-  state.losesLeaseRead = "Forge answered 503";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /the record for needs_info went up and the move was not attempted/u);
-  assert.match(run.stderr, /could not be read, so nothing was sent to the status/u,
-    "not knowing is said as not knowing, and never as a handoff");
-  assert.match(run.stderr, /forge advance ISS-96 --set needs_info --why/u, "with the move to make once it answers");
-  assert.match(run.stderr, /forge record correction ISS-96 --corrects issue:status --moved/u, "and the way to say the record above is wrong");
-  assert.equal(state.calls.some((one) => one.args.action === "transition"), false, "and nothing was sent to the status");
-});
-
-/* The cost of writing the record first, on the one route that has to: the record stands and the
-   status did not move, and only this message says so. The park spends the same route into the same
-   status, so a park refused after its record reports it too. */
-test("a move refused after the record went up is reported as the pair it left", async () => {
-  before("in_progress:plan");
-  state.refuses = "a status change needs a reason";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /is still in_progress:plan: the record for needs_info went up and the move was refused/u);
-  assert.match(run.stderr, /a status change needs a reason/u, "carrying what the tracker said, which is what to act on");
-  assert.match(run.stderr, /forge record correction ISS-96 --corrects issue:status --moved/u, "and the way to say the record above is wrong");
-  assert.equal(posted().length, 1, "the correction that did go up is the thing the message is about");
-});
-
-/* A dropped write is not a rejected one, and the transport says which it was. Told the issue is
-   still where it was, a run would correct a move that may have landed. */
-test("a move that neither landed nor failed sends the run to read the status first", async () => {
-  before("in_progress:plan");
-  state.refuses = "Forge did not answer POST /api/issues/x/transition: socket hang up\n"
-    + "This call may have been processed and is not sent again: idempotence is documented for the "
-    + "merged mark alone, so a repeat could write twice. Read the record first.";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /neither landed nor failed cleanly/u);
-  assert.match(run.stderr, /forge issue ISS-96 --fields status/u, "the read that settles it comes first");
-  assert.doesNotMatch(run.stderr, /is still in_progress:plan/u, "and nothing asserts a status nobody read back");
-});
-
-/* The record goes first here, so its own failure means nothing happened at all — and the body this
-   route offers to post by hand would claim a move that was never attempted. */
-test("a record refused before the move says nothing was sent, and offers no body to post", async () => {
-  before("in_progress:plan");
-  state.dropsRecord = "the comment route is not available";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /nothing was sent to ISS-96/u);
-  assert.match(run.stderr, /Run the same override again\./u);
-  assert.doesNotMatch(run.stderr, /FORGE_CORRECTION/u, "no body to post: there is no change for one to describe");
-  assert.equal(state.calls.some((one) => one.args.action === "transition"), false, "and the move was never attempted");
-});
-
-/* The same reading on the record's own write: a comment whose response dropped may be on the page,
-   and a run told it is not there posts the claim a second time. */
-test("a record whose write neither landed nor failed sends the run to the page", async () => {
-  before("in_progress:plan");
-  state.dropsRecord = "Forge did not answer POST /api/issues/x/comments: socket hang up\n"
-    + "This call may have been processed and is not sent again: idempotence is documented for the "
-    + "merged mark alone, so a repeat could write twice. Read the record first.";
-  const run = await setStatus("--set", "needs_info", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /may or may not have gone up/u);
-  assert.match(run.stderr, /forge resume ISS-96 --report/u, "the page is the read that settles it");
-  assert.doesNotMatch(run.stderr, /Run the same override again/u, "and a second override is what would duplicate it");
-  assert.equal(state.calls.some((one) => one.args.action === "transition"), false);
+  assert.match(run.stderr, /forge advance ISS-96 --park <rolled-back\|[^>]*> --why/u, run.stderr);
+  assert.equal(state.calls.length, 0);
 });
 
 test("a status the route table does not declare is refused with the set, and nothing is sent", async () => {
@@ -493,13 +376,13 @@ test("a status the route table does not declare is refused with the set, and not
 
 test("--set is refused beside the flags that say where a move goes, and without a reason", async () => {
   before();
-  const both = await setStatus("--set", "on_hold", "--park", "screen-review", "--why", WHY);
+  const both = await setStatus("--set", "open", "--park", "screen-review", "--why", WHY);
   assert.equal(both.status, 1, both.stdout);
   assert.match(both.stderr, /--set names the status outright; a park goes where its kind says\./u);
-  const bare = await setStatus("--set", "on_hold");
+  const bare = await setStatus("--set", "open");
   assert.equal(bare.status, 1, bare.stdout);
   assert.match(bare.stderr, /--set needs --why/u);
-  const asked = await setStatus("--set", "on_hold", "--why", WHY, "--owed");
+  const asked = await setStatus("--set", "open", "--why", WHY, "--owed");
   assert.equal(asked.status, 1, asked.stdout);
   assert.match(asked.stderr, /--owed moves nothing/u);
   assert.equal(state.calls.some((one) => one.args.action === "transition"), false);

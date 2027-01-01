@@ -86,6 +86,11 @@ const state = {
       if (args.action !== "list") {
         const one = comment(args.data.body.replace(/^⟦[^⟧]*⟧\n|\n⟦[^⟧]*⟧$/gu, ""));
         (state.comments[args.data.issue] ??= []).push(one);
+        /* A run's own write is where it learns the issue changed hands, which is the window one case is about. */
+        const onto = state.takesLease && state.issues.find((held) => held.documentId === args.data.issue);
+        if (onto) {
+          onto.sessionContext = { lease: { holder: state.takesLease, agent: "another-agent", pid: "9", renewedAt: new Date().toISOString(), minutes: 30, next: null, history: [] } };
+        }
         /* A comment on a `needs_info` issue moves nothing: the park resumes through the question row
            core transitions on when it is answered, never by a posted comment (ISS-26, ISS-51). */
         return { documentId: one.documentId };
@@ -137,6 +142,41 @@ test("a park landing in needs_info names the record it left above a move the tra
   assert.match(run.stderr, /the record for needs_info went up and the move was refused/u, run.stderr);
   assert.ok(state.comments["parking-uuid"].some((one) => /forge-record: park/u.test(one.body)),
     "and the record it names is on the page");
+  assert.match(run.stderr, /^ {2}forge advance ISS-97 --park screen-review --why "<why it is parked>"$/mu,
+    "the move is made again by the park that was refused");
+  assert.doesNotMatch(run.stderr, /--set needs_info/u, "and never by a set, a second way to park (ISS-2279 c58)");
+});
+
+/* The issue can change hands between the record and the move, and the move must not be the write that
+   learns it: a renewal's refusal exits, leaving the record claiming a status nothing was asked to set. */
+test("a lease taken under a needs_info park's record stops the move, and the message names what the record claims", async () => {
+  Object.assign(PARKING, { status: "awaiting_release" });
+  state.comments["parking-uuid"] = [];
+  const mine = structuredClone(PARKING.sessionContext);
+  state.takesLease = "another-run";
+  const run = await parked("ISS-97");
+  delete state.takesLease;
+  PARKING.sessionContext = mine;
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /the record for needs_info went up and the move was not attempted/u, run.stderr);
+  assert.match(run.stderr, /changed hands between the two writes/u, "and why nothing here may set the status");
+  assert.match(run.stderr, /forge claim ISS-97 --take/u, "and the way to take the issue back and finish it");
+  assert.equal(PARKING.status, "awaiting_release", "no move was sent under another run's lease");
+});
+
+/* A dropped write is not a rejected one: told the issue is still where it was, a run would correct a move that may have landed. */
+test("a needs_info park whose move neither landed nor failed sends the run to read the status, then to the park", async () => {
+  Object.assign(PARKING, { status: "awaiting_release" });
+  state.comments["parking-uuid"] = [];
+  state.refuse = { transition: "Forge did not answer POST /api/issues/x/transition: socket hang up\n"
+    + "This call may have been processed and is not sent again: idempotence is documented for the "
+    + "merged mark alone, so a repeat could write twice. Read the record first." };
+  const run = await parked("ISS-97");
+  delete state.refuse;
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /neither landed nor failed cleanly/u, run.stderr);
+  assert.match(run.stderr, /forge issue ISS-97 --fields status\n {2}forge advance ISS-97 --park screen-review --why/u,
+    "the read that settles it comes first, and the park is the move after it");
 });
 
 test("the move is the first of a park's two writes where the kind lands in on_hold", async () => {
@@ -364,22 +404,6 @@ test("the needs a question park derives is the readings', whatever the reason be
   assert.equal(sent("transition").needs, derived, "the record held, the reason varied, the field did not");
 });
 
-test("a set to needs_info sends the needs it was given, as the park does", async () => {
-  await readied();
-  const run = await ranAsync(FORGE, ["advance", "ISS-98", "--set", "needs_info", "--why",
-    "the reporter is the only one who can say", "--needs", "name the reading to take"], ENV);
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.equal(sent("transition").needs, "name the reading to take");
-});
-
-test("a set to needs_info given no needs sends no needs key, because a set reads no record", async () => {
-  await readied();
-  const run = await ranAsync(FORGE, ["advance", "ISS-98", "--set", "needs_info", "--why",
-    "the reporter is the only one who can say"], ENV);
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.equal(sent("transition").needs, undefined, "nothing derives a question a set never read");
-});
-
 test("a park landing anywhere but needs_info sends no needs key", async () => {
   Object.assign(PARKING, { status: "awaiting_release" });
   state.comments["parking-uuid"] = [];
@@ -397,7 +421,7 @@ test("needs on a call that mints no answer box is refused before a single call i
   assert.equal(run.status, 1, run.stdout);
   assert.deepEqual(state.calls, [], "no endpoint was resolved and no credential was spent");
   assert.match(run.stderr, /--park question --why "<why>" --needs/u, "the park that reaches it");
-  assert.match(run.stderr, /--set needs_info --why .* --needs/u, "and the set that reaches it");
+  assert.doesNotMatch(run.stderr, /--set/u, "and no set, a park being recorded with one verb (ISS-2279 c58)");
 });
 
 test("a needs blank after trim is refused with nothing sent", async () => {
@@ -432,7 +456,7 @@ test("advance's own help puts needs on the row of each call that takes it", asyn
   assert.equal(run.status, 0, run.stderr);
   const rows = run.stdout.split("\n");
   assert.ok(rows.some((line) => /^\s+--park <kind>.*--needs/u.test(line)), run.stdout);
-  assert.ok(rows.some((line) => /^\s+--set <status>.*--needs/u.test(line)), run.stdout);
+  assert.ok(!rows.some((line) => /^\s+--set <status>.*--needs/u.test(line)), "a set enters no status a park enters, so it takes no needs");
 });
 
 /* A needs_info park as the verb writes it, read back: the record stamped with the place it left,
@@ -519,18 +543,6 @@ test("a status outside the landing asked for is still refused", async () => {
   delete state.remap;
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /answered with status on_hold, not needs_info/u, run.stderr);
-});
-
-test("a set to a status of that landing writes its correction before its transition", async () => {
-  Object.assign(PARKING, { status: "awaiting_release" });
-  state.comments["parking-uuid"] = [];
-  state.calls.length = 0;
-  const run = await ranAsync(FORGE, ["advance", "ISS-97", "--set", "needs_info", "--why",
-    "the person who knows where it belongs put it here"], ENV);
-  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  const moved = state.calls.findIndex((one) => one.args.action === "transition");
-  const wrote = state.calls.findIndex((one) => one.name === "forge_comments" && one.args.action === "create");
-  assert.ok(wrote >= 0 && moved > wrote, `wrote ${wrote}, moved ${moved}`);
 });
 
 /* A record reachable above the announcement that a later entry did not write: reading it again

@@ -24,6 +24,17 @@ export const PARK_STATUS = {
 
 export const SIDE = [NEEDS_INFO, "on_hold"];
 
+/* Every status a park lands in. A park is recorded with one verb, so these are statuses no other
+   write puts an issue in: a set there was a park's transport without a park's record (ISS-2279). */
+export const PARK_LANDINGS = [...new Set(Object.values(PARK_STATUS))];
+
+/** The one write that reaches a park landing: the drop where it is `dropped`, else a park of a kind
+ *  that lands there. */
+export const parkForm = (ref, status) => (status === "dropped"
+  ? `forge advance ${ref} --drop --why "<why it is dropped>"`
+  : `forge advance ${ref} --park <${Object.keys(PARK_STATUS).filter((kind) => PARK_STATUS[kind] === status).join("|")}> `
+    + `--why "<why it is parked>"`);
+
 /* The two statuses an issue owes nothing further from. Named beside the park kind that reaches one
    of them, because both readers of the pair ask the same question of it: the plan scope a tree no
    longer holds, and the escapes whose promise ended when the owing did (ISS-2111). */

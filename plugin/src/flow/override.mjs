@@ -9,6 +9,7 @@ import { moduleDefinition, moduleNamed, primaryLabels } from "../tracker/modules
 import { AMBIGUOUS } from "../tracker/rest.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
 import { render } from "./record/page.mjs";
+import { PARK_LANDINGS, parkForm } from "./earned/park-status.mjs";
 
 export const UNREAD = "No entry check read this: the record does not say it was earned, and the "
   + "correction below is what says a run set it by hand.";
@@ -22,33 +23,30 @@ export const whyChecked = (verb, why) => {
   return String(why).trim();
 };
 
-/* Posted once the write it describes has happened, except on the one route that has to go first, and the two failures read differently. Where the write landed, a record that did not go up leaves a page with no reason on it, and the body is worth posting by hand. Where it has not, there is nothing to correct, and that same body would claim a change nobody made. */
 /** A soft refusal read for what it left behind: a dropped write may have landed, so neither route may say the record is not there — told it is, a run posts the body again or overrides again, and the page carries the same claim twice. */
 export const afterRefused = (refused) => {
   const unknown = refused.includes(AMBIGUOUS);
   return { unknown, said: unknown ? "may or may not have gone up" : "did not go up" };
 };
 
-/** `corrects` is what the correction names as corrected, as `forge record correction --corrects` takes it. */
-export const correctionFor = async (documentId, ref, moved, why, { done = true, corrects, finder = false } = {}) => {
+/** Posted once the write it describes has happened: a record that did not go up leaves a page with no
+ *  reason on it, and the body is worth posting by hand. `corrects` is what the correction names as
+ *  corrected, as `forge record correction --corrects` takes it. */
+export const correctionFor = async (documentId, ref, moved, why, { corrects, finder = false } = {}) => {
   const body = render("correction", { moved, why, corrects });
-  /* `done` is the write this describes having happened, whose own renewal of the lease stands; a
-     `finder` is a write that took no lease, whose record renews the caller's own and takes none. */
-  const answer = await post(documentId, body, { ref, soft: true, renewed: done && !finder, finder });
+  /* The write this describes has happened, and its own renewal of the lease stands; a `finder` is a
+     write that took no lease, whose record renews the caller's own and takes none. */
+  const answer = await post(documentId, body, { ref, soft: true, renewed: !finder, finder });
   if (!answer?.refused) return;
   const { unknown, said } = afterRefused(answer.refused);
-  const opened = done
-    ? `${moved}, and the correction that would say so ${said}: ${answer.refused}`
-    : `nothing was sent to ${ref}'s status, and the record this route writes first ${said}: ${answer.refused}`;
+  const opened = `${moved}, and the correction that would say so ${said}: ${answer.refused}`;
   if (unknown) {
     refuse(`${opened}\nRead the page before writing anything else — a record this route could not `
       + `see is one a second write would post twice:\n  forge resume ${ref} --report`);
   }
-  if (done) keepOnFailure(`The correction, so that nothing here loses it:\n\n${body}`);
-  refuse(done
-    ? `${opened}\nNothing on the page now says a run set it by hand. Put the body below up as it `
-      + `stands, on stdin:\n  forge comment ${documentId} -`
-    : `${opened}\nSo there is no move to correct and no record claiming one. Run the same override again.`);
+  keepOnFailure(`The correction, so that nothing here loses it:\n\n${body}`);
+  refuse(`${opened}\nNothing on the page now says a run set it by hand. Put the body below up as it `
+    + `stands, on stdin:\n  forge comment ${documentId} -`);
 };
 
 /* The fields whose value is a document and not a word. `plan` and `acceptanceCriteria` are refused
@@ -87,7 +85,9 @@ const setPair = (given, ref) => {
 };
 
 /* The tracker moves a status on a route of its own and refuses one sent to `update`. Refused by name here rather than by the tracker after the send, because the fields of one call go up together: one name the tracker will not take costs every name beside it. */
-const MOVED_ELSEWHERE = { status: (ref, value) => `forge advance ${ref} --set ${value} --why <w>` };
+const MOVED_ELSEWHERE = { status: (ref, value) => (PARK_LANDINGS.includes(value)
+  ? parkForm(ref, value)
+  : `forge advance ${ref} --set ${value} --why <w>`) };
 
 const pairsOf = (given, ref) => {
   const pairs = pairsFrom(given, "--set", { each: (one) => setPair(one, ref), refusing: refuse });
