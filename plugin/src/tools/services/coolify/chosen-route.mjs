@@ -123,7 +123,7 @@ export const ENV_USAGE = [
    off a table of its own (`tracker/resources.mjs`), and each stands here for its name, line and usage,
    whose flags are what the parser takes. */
 const INTEGRATION = "  --integration I  which binding, where the project has more than one";
-export const TEMPLATE_USAGE = [
+const TEMPLATE_USAGE = [
   "Usage: forge coolify template create --name N --domains D [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
   "A new application made from one the binding deploys, on its server: the platform copies its build",
   "pack, variables and health check; it takes its own name and domains and joins the binding undeployed.",
@@ -141,7 +141,7 @@ export const TEMPLATE_USAGE = [
   DRY_RUN,
 ].join("\n");
 
-export const SETTINGS_USAGE = [
+const SETTINGS_USAGE = [
   "Usage: forge coolify settings <get | set> [--resource R] [--health on|off] [--health-path P] [--health-port N] [--health-interval N] [--drain N] [--stop-grace N] [--integration I] [--yes] [--dry-run]",
   "A bound application's health check and rolling replace; `rolling.blockers` in the answer names",
   "what still stops a replace without downtime.",
@@ -160,7 +160,7 @@ export const SETTINGS_USAGE = [
   DRY_RUN,
 ].join("\n");
 
-export const BACKUP_USAGE = [
+const BACKUP_USAGE = [
   "Usage: forge coolify backup <list | create | run | runs> --database D [--frequency F] [--backup B] [--keep N] [--now] [--integration I] [--yes] [--dry-run]",
   "Scheduled backups of a database the binding names under its databases, and each run's result.",
   "",
@@ -175,7 +175,7 @@ export const BACKUP_USAGE = [
   DRY_RUN,
 ].join("\n");
 
-export const RESTORE_USAGE = [
+const RESTORE_USAGE = [
   "Usage: forge coolify restore <start | status> --into S [--database D] [--backup B] [--run X] [--pg-database N] [--create-database] [--activity A] [--integration I] [--yes] [--dry-run]",
   "One backup run restored into a scratch database the binding names, never the database it was",
   "taken of, and whether that restore succeeded.",
