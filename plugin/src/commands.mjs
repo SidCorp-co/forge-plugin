@@ -548,6 +548,7 @@ export const commands = {
   coolify: loads("./tools/services/coolify/coolify.mjs", "coolify"),
   "release-batch": loads("./tools/release-batch/verb.mjs", "releaseBatch"),
   google: loads("./tools/services/google/google.mjs", "google"),
+  sheet: loads("./tools/services/google/linked-sheet.mjs", "sheet"),
   feedback: loads("./tools/feedback.mjs", "feedback"),
   "product-feedback": loads("./tools/product-feedback/verb.mjs", "productFeedback"),
   codex: loads("./codex/codex.mjs", "codex"),

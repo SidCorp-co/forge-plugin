@@ -253,6 +253,7 @@ const TOOLS = [
   "forge_projects.unarchive", "forge_coolify", "forge_release_batch", "forge_labels", "forge_questions", "forge_feedback", "forge_project_feedback",
   "forge_issues.criteria", "forge_issues.design", "forge_issues.record_design",
   "forge_issues.verdicts", "forge_issues.review", "forge_install.plugin", "forge_auth.me", "forge_issues.judged_build",
+  "forge_sheet.read",
 ];
 
 const failing = (answer) => Object.fromEntries(TOOLS.map((name) => [name, () => ({ ...answer })]));
@@ -290,6 +291,7 @@ const PROBES = [
   ["GET", "/api/projects/p1/knowledge"],
   ["POST", "/api/memory/search"],
   ["POST", "/api/projects/p1/find"],
+  ["POST", "/api/projects/p1/integrations/google/sheet-reads"],
   ["POST", "/api/questions"],
   ["GET", "/api/guides/g1"],
   ["GET", "/api/guides"],

@@ -92,6 +92,8 @@ const RAW_ROWS = ["forge_issues.link", "forge_issues.unlink_edge", "forge_config
   /* Core's question row, the same reason again: `forge record question` reads its id, its status and
      its options' labels off the row and nothing else (ISS-2317). */
   "forge_questions.list", "forge_questions.ask",
+  /* Core's sheet read, which `forge sheet` prints whole and nothing reads a field of (forge ISS-2397). */
+  "forge_sheet.read",
   /* Core's standing of one issue, read for its `moves` alone, core's own feedback door, read for the
      item key it filed, and core's criteria and design, read raw for which criterion carries a verdict
      and whether the design gate's check passes (`flow/earned/core-*.mjs`): a projection over any of

@@ -7,6 +7,7 @@ import { COLLECTIONS, DECLARES, FILTERS, declaredFor } from "./declared/declares
 import { coolifyRoutes } from "./rows/coolify-routes.mjs";
 import { releaseBatchRoutes } from "./rows/release-batch-routes.mjs";
 import { searchRoutes } from "./rows/search-routes.mjs";
+import { sheetRoutes } from "./rows/sheet-routes.mjs";
 import { treeRoutes } from "./rows/tree-routes.mjs";
 import { ISSUE_STATUSES, LEGACY_STATUSES, statusOfPlace } from "./declared/issue-machine.mjs";
 import { refuse } from "../refusal.mjs";
@@ -334,6 +335,7 @@ export const ROUTES = {
   },
   ...coolifyRoutes({ one, query }),
   ...searchRoutes({ one }),
+  ...sheetRoutes({ one }),
   ...treeRoutes({ one }),
   ...releaseBatchRoutes({ one, filled }),
   "forge_config.get": {

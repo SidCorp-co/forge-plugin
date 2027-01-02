@@ -228,6 +228,7 @@ const FIELDS_OF = {
   coolify: "activityId, backup, createDatabase, database, deploymentUuid, domains, drainSeconds, frequency, from, healthEnabled, healthInterval, healthPath, healthPort, integrationId, into, issueId, keepAmount, key, label, name, pipelineRunId, postgresDatabase, redeploy, resourceUuid, run, runNow, server, stopGraceSeconds, value",
   "release-batch": "runId",
   google: null,
+  sheet: null,
   codex: null,
   chatgpt: null,
   hooks: null,

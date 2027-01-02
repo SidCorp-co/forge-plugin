@@ -466,6 +466,7 @@ export const fakeTracker = async (state) => {
       : answered("forge_questions", { action: "list", issueId: q.get("issueId") }))],
     [/^\/api\/memory\/search$/u, (q, sent) => answered("forge_memory.search", sent)],
     [/^\/api\/projects\/[^/]+\/find$/u, (q, sent) => answered("forge_find.issues", sent)],
+    [/^\/api\/projects\/[^/]+\/integrations\/google\/sheet-reads$/u, (q, sent) => answered("forge_sheet.read", sent)],
     [/^\/api\/guides\/([^/]+)$/u, (q, sent, method, [slug]) => answered("forge_guide", { action: "get", slug })],
     [/^\/api\/guides$/u, () => answered("forge_guide", { action: "list" })],
     [/^\/api\/projects\/[^/]+\/pm\/([a-z-]+)$/u, (q, sent, method, [what]) =>
