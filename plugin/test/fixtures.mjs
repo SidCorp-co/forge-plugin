@@ -566,6 +566,7 @@ export const fakeTracker = async (state) => {
       slug: SLUGS.get(url.pathname.split("/")[3]) ?? null,
       run: request.headers["x-forge-run"] ?? null,
       job: request.headers["x-forge-job"] ?? null,
+      seat: request.headers["x-forge-seat"] ?? null,
       plugin: request.headers["x-forge-plugin"] ?? null,
     };
     mine.call = pending;

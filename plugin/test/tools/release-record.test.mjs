@@ -229,6 +229,32 @@ test("13d. start forwards --bump, prints the step the cut chose and why, and nam
   assert.match(again.stdout, /^already\s+this roster's release is already at work, so nothing was cut$/mu);
 });
 
+/* Core takes a master's cut while a builder run is open under it only from the seat its pane's gate
+   exports, as `forge-runner api` sends it (forge ISS-2095); a cut naming none was refused (ISS-2435). */
+test("13e. start from a master pane with a builder run open sends the pane's seat, and cuts where forge-runner api cuts (forge ISS-2435)", async () => {
+  const cut = { runId: RUN_ID, jobId: "j", issueIds: [ONE], gateStatus: "awaiting_release", version: "1.5.1" };
+  state.release.create = () => (state.calls.at(-1).seat === "lead" ? cut
+    : { refused: "a call on the master's checkout credential naming no seat in x-forge-seat while 1 run(s) are open",
+      status: 403, code: "PERMISSION_FORBIDDEN" });
+  const from = async (seat) => {
+    state.calls = [];
+    const answer = await ranAsync(FORGE, ["release-batch", "start", "ISS-1"], { ...tracker.env, FORGE_SEAT: seat }, room);
+    const sent = state.calls.find((one) => one.path.endsWith("/release-batches"));
+    return { ...answer, seat: sent?.seat };
+  };
+  const lead = await from("lead");
+  assert.equal(lead.status, 0, lead.stderr);
+  assert.equal(lead.seat, "lead");
+  assert.match(lead.stdout, new RegExp(`^runId\\s+${RUN_ID}$`, "mu"));
+  assert.equal((await from(" subagent ")).seat, "subagent", "the seat is read trimmed, as the runner reads it");
+  for (const unseated of ["", "master"]) {
+    const run = await from(unseated);
+    assert.equal(run.seat, null, `FORGE_SEAT=${unseated} sent a seat`);
+    assert.notEqual(run.status, 0, `FORGE_SEAT=${unseated} cut`);
+    assert.match(run.stderr, /PERMISSION_FORBIDDEN|naming no seat/u, run.stderr);
+  }
+});
+
 test("14. finish sends the commit to that run's finish route and prints the state the tracker answered", async () => {
   state.release.finish = { runId: RUN_ID, finish: { state: "verifying", commit: SHA } };
   const run = await ran("finish", RUN_ID, "--commit", SHA);

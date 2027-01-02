@@ -112,7 +112,14 @@ const declaredJob = () => {
   return /^\S+$/u.test(job) ? { "x-forge-job": job } : {};
 };
 
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/u;
+// cm:edge contract -> core repo's runner, pane_seat::seat_of — a placed pane's gate exports FORGE_SEAT=lead|subagent before each command, and core takes a master's write while builder runs are open only from seat lead (forge ISS-2095, ISS-2435)
+const PANE_SEATS = new Set(["lead", "subagent"]);
+const declaredSeat = () => {
+  const seat = String(process.env.FORGE_SEAT ?? "").trim();
+  return PANE_SEATS.has(seat) ? { "x-forge-seat": seat } : {};
+};
+
+const SEMVER =/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/u;
 const MANIFEST = join(PLUGIN_ROOT, ".claude-plugin", "plugin.json");
 
 // cm:guard core refuses a malformed x-forge-plugin 400 PLUGIN_VERSION_MALFORMED, so a version off this shape is not sent (forge ISS-1104)
@@ -129,7 +136,7 @@ const versioned = () => {
 const authorized = (json) => {
   const { token } = settings();
   return {
-    Authorization: token, ...versioned(), ...declaredRun(), ...declaredJob(), ...(json ? { "Content-Type": "application/json" } : {}),
+    Authorization: token, ...versioned(), ...declaredRun(), ...declaredJob(), ...declaredSeat(), ...(json ? { "Content-Type": "application/json" } : {}),
   };
 };
 
