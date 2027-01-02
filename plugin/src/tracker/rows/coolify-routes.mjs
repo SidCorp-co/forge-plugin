@@ -69,4 +69,93 @@ export const coolifyRoutes = ({ one, query }) => ({
       filled({ integrationId: args.integrationId, resourceUuid: args.resourceUuid, redeploy: args.redeploy })),
     sends: ["key", "integrationId", "resourceUuid", "redeploy"],
   },
+  ...resourceRoutes({ one, query }),
+});
+
+/* A number typed as a flag arrives a string, and core's strict bodies take a number. */
+const num = (value) => (value === undefined ? undefined : Number(value));
+const some = (held) => (Object.keys(filled(held)).length ? filled(held) : undefined);
+const health = (args) => some({
+  enabled: args.healthEnabled === undefined ? (args.healthPath === undefined ? undefined : true)
+    : args.healthEnabled === "on",
+  path: args.healthPath, port: num(args.healthPort), intervalSeconds: num(args.healthInterval),
+});
+const rolling = (args) => some({ drainSeconds: num(args.drainSeconds), stopGraceSeconds: num(args.stopGraceSeconds) });
+const at = (project, tail) => `/projects/${project}/integrations/coolify/${tail}`;
+const seg = (value) => encodeURIComponent(value ?? "");
+
+/* Core's ISS-2427 doors past an existing target: an application made from a bound one, a bound
+   application's health check and rolling replace, a bound database's backups and a restore into a
+   scratch one. CLI-only groups like env, so not MCP actions; the rows that act declare `writes`. */
+const resourceRoutes = ({ one, query }) => ({
+  "forge_coolify.template_create": {
+    project: true,
+    writes: true,
+    requests: (args, project) => one(at(project, "applications/templated"), "POST", filled({
+      integrationId: args.integrationId, from: args.from, name: args.name, label: args.label,
+      domains: args.domains?.split(",").map((one) => one.trim()).filter(Boolean), server: args.server,
+      healthCheck: health(args), rolling: rolling(args),
+    })),
+    sends: ["integrationId", "from", "name", "label", "domains", "server", "healthPath", "healthPort",
+      "drainSeconds"],
+  },
+  "forge_coolify.settings_get": {
+    project: true,
+    requests: (args, project) => one(at(project, "settings")
+      + query({ integrationId: args.integrationId, resourceUuid: args.resourceUuid })),
+    sends: ["integrationId", "resourceUuid"],
+  },
+  "forge_coolify.settings_set": {
+    project: true,
+    writes: true,
+    requests: (args, project) => one(at(project, "settings"), "PATCH", filled({
+      integrationId: args.integrationId, resourceUuid: args.resourceUuid, healthCheck: health(args),
+      rolling: rolling(args),
+    })),
+    sends: ["integrationId", "resourceUuid", "healthEnabled", "healthPath", "healthPort", "healthInterval",
+      "drainSeconds", "stopGraceSeconds"],
+  },
+  "forge_coolify.backup_list": {
+    project: true,
+    requests: (args, project) => one(at(project, "backups")
+      + query({ integrationId: args.integrationId, database: args.database })),
+    sends: ["integrationId", "database"],
+  },
+  "forge_coolify.backup_create": {
+    project: true,
+    writes: true,
+    requests: (args, project) => one(at(project, "backups"), "POST", filled({
+      integrationId: args.integrationId, database: args.database, frequency: args.frequency,
+      runNow: args.runNow, keepLocally: some({ amount: num(args.keepAmount) }),
+    })),
+    sends: ["integrationId", "database", "frequency", "runNow", "keepAmount"],
+  },
+  "forge_coolify.backup_run": {
+    project: true,
+    writes: true,
+    requests: (args, project) => one(at(project, `backups/${seg(args.backup)}/run`), "POST",
+      filled({ integrationId: args.integrationId, database: args.database })),
+    sends: ["integrationId", "database", "backup"],
+  },
+  "forge_coolify.backup_runs": {
+    project: true,
+    requests: (args, project) => one(at(project, `backups/${seg(args.backup)}/runs`)
+      + query({ integrationId: args.integrationId, database: args.database })),
+    sends: ["integrationId", "database", "backup"],
+  },
+  "forge_coolify.restore_start": {
+    project: true,
+    writes: true,
+    requests: (args, project) => one(at(project, "restores"), "POST", filled({
+      integrationId: args.integrationId, database: args.database, backup: args.backup, run: args.run,
+      into: args.into, postgresDatabase: args.postgresDatabase, createDatabase: args.createDatabase,
+    })),
+    sends: ["integrationId", "database", "backup", "run", "into", "postgresDatabase", "createDatabase"],
+  },
+  "forge_coolify.restore_status": {
+    project: true,
+    requests: (args, project) => one(at(project, `restores/${seg(args.activityId)}`)
+      + query({ integrationId: args.integrationId, into: args.into })),
+    sends: ["integrationId", "into", "activityId"],
+  },
 });

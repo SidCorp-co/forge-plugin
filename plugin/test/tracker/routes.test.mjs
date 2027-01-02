@@ -79,6 +79,10 @@ const RAW_ROWS = ["forge_issues.link", "forge_issues.unlink_edge", "forge_config
   /* The env door's three, CLI-only and read nowhere this CLI reprojects: the same reason the five
      above declare no projection (ISS-47). */
   "forge_coolify.env_list", "forge_coolify.env_set", "forge_coolify.env_delete",
+  /* The four ISS-2427 groups, CLI-only and read raw for the same reason. */
+  "forge_coolify.template_create", "forge_coolify.settings_get", "forge_coolify.settings_set",
+  "forge_coolify.backup_list", "forge_coolify.backup_create", "forge_coolify.backup_run",
+  "forge_coolify.backup_runs", "forge_coolify.restore_start", "forge_coolify.restore_status",
   /* The tracker's own release-batch record, the same reason: `forge release-batch` reads named
      fields off the row it gets rather than pinning a transport-level shape (ISS-1484). */
   "forge_release_batch.active", "forge_release_batch.state", "forge_release_batch.abort",

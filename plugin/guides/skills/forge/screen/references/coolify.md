@@ -35,6 +35,15 @@ it; the instance route's scope guard still runs while nothing is being sent.
 names what did not go and what would release it. Act on that; sending the same call again does not
 change what held it.
 
+**Past an existing target, the tracker's route makes and keeps what the binding covers.** `template
+create` makes a new application from one the binding deploys, on its server, with its own name and
+domains, and binds it; `settings` sets its health check and rolling replace and names what still
+blocks a replace without downtime. `backup` schedules, runs and reads a bound database's backups, and
+`restore start` puts one successful run into a database the binding marks scratch, never the one it
+was taken of; `restore status` says whether it succeeded. An application, server or database outside
+the binding is refused by name: have a project admin add it to the binding rather than reaching it
+another way.
+
 **A status has already been read for you.** On the instance's route the platform calls a container
 unhealthy whenever it has no healthcheck configured, so that word is dropped before you see it and
 `running` here means running. Never report a service as broken on the strength of a word this verb

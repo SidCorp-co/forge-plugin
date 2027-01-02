@@ -119,9 +119,87 @@ export const ENV_USAGE = [
   "  --dry-run        print the request that would be sent, its value masked, and send nothing",
 ].join("\n");
 
+/* Four more groups over core's ISS-2427 doors, past an existing target: one module dispatches them
+   off a table of its own (`tracker/resources.mjs`), and each stands here for its name, line and usage,
+   whose flags are what the parser takes. */
+const INTEGRATION = "  --integration I  which binding, where the project has more than one";
+export const TEMPLATE_USAGE = [
+  "Usage: forge coolify template create --name N --domains D [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
+  "A new application made from one the binding deploys, on its server: the platform copies its build",
+  "pack, variables and health check; it takes its own name and domains and joins the binding undeployed.",
+  "",
+  "  --name N         the new application's name",
+  "  --domains D      its own domains, comma-separated URLs; never the template's",
+  "  --from R         the bound application copied, where the binding deploys more than one",
+  "  --label L        its label in the binding; its name where not given",
+  "  --server S       refused unless it is the server the template runs on",
+  "  --health-path P  turn its health check on at path P",
+  "  --health-port N  the port the health check asks",
+  "  --drain N        seconds the old container serves once the new one is healthy",
+  INTEGRATION,
+  YES,
+  DRY_RUN,
+].join("\n");
+
+export const SETTINGS_USAGE = [
+  "Usage: forge coolify settings <get | set> [--resource R] [--health on|off] [--health-path P] [--health-port N] [--health-interval N] [--drain N] [--stop-grace N] [--integration I] [--yes] [--dry-run]",
+  "A bound application's health check and rolling replace; `rolling.blockers` in the answer names",
+  "what still stops a replace without downtime.",
+  "",
+  "  get              what it reads at now",
+  "  set              change only the fields given, then read them back",
+  "  --resource R     which application, where the binding deploys more than one",
+  "  --health on|off  the health check on or off",
+  "  --health-path P  the path it asks, as /health",
+  "  --health-port N  the port it asks",
+  "  --health-interval N  seconds between two checks",
+  "  --drain N        seconds the old container serves once the new one is healthy",
+  "  --stop-grace N   seconds the old container is given to stop",
+  INTEGRATION,
+  "  --yes            carry out a set; without it a set is refused",
+  DRY_RUN,
+].join("\n");
+
+export const BACKUP_USAGE = [
+  "Usage: forge coolify backup <list | create | run | runs> --database D [--frequency F] [--backup B] [--keep N] [--now] [--integration I] [--yes] [--dry-run]",
+  "Scheduled backups of a database the binding names under its databases, and each run's result.",
+  "",
+  "  list             every schedule of the database, each with its runs",
+  "  create           schedule one: --frequency daily, hourly or a cron line; --now takes one at once",
+  "  run              take one backup of schedule --backup now",
+  "  runs             the runs of schedule --backup, newest first, each with its status and file",
+  "  --database D     the bound database, by label or uuid",
+  "  --keep N         how many backups it keeps on the server",
+  INTEGRATION,
+  "  --yes            carry out a create or run; without it they are refused",
+  DRY_RUN,
+].join("\n");
+
+export const RESTORE_USAGE = [
+  "Usage: forge coolify restore <start | status> --into S [--database D] [--backup B] [--run X] [--pg-database N] [--create-database] [--activity A] [--integration I] [--yes] [--dry-run]",
+  "One backup run restored into a scratch database the binding names, never the database it was",
+  "taken of, and whether that restore succeeded.",
+  "",
+  "  start            restore run --run of --backup of --database into --into",
+  "  status           read restore --activity: succeeded is true, false, or null while it runs",
+  "  --into S         a database bound with scratch: true, on the backup's server",
+  "  --pg-database N  the database inside it to restore into; --create-database makes it",
+  INTEGRATION,
+  "  --yes            carry out a start; without it a start is refused",
+  DRY_RUN,
+].join("\n");
+
 export const TRACKER_GROUPS = [
   { name: "env", actions: ["list", "set", "delete"],
     line: `the env of ${ENV_ONE_TARGET}: list, set KEY, delete KEY`, usage: ENV_USAGE },
+  { name: "template", actions: ["create"],
+    line: "a new application made from a bound one, bound at once", usage: TEMPLATE_USAGE },
+  { name: "settings", actions: ["get", "set"],
+    line: "a bound application's health check and rolling replace", usage: SETTINGS_USAGE },
+  { name: "backup", actions: ["list", "create", "run", "runs"],
+    line: "a bound database's scheduled backups and their runs", usage: BACKUP_USAGE },
+  { name: "restore", actions: ["start", "status"],
+    line: "a backup run restored into a scratch database", usage: RESTORE_USAGE },
 ];
 
 /* A group's own routes, keyed as the transport holds them and named as the CLI reaches them, so the

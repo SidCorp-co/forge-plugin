@@ -60,6 +60,13 @@ is no flag here to unmask it. The group is reached only from this CLI and carrie
 its own: env delivery is REST, which `MCP_DELIVERY_IS_REST` names the env route for, so a raw call to
 it is redirected to `forge coolify env` rather than answered.
 
+**Past an existing target, four groups reach core's doors and nothing else** (forge ISS-2427):
+`template create`, `settings get|set`, `backup list|create|run|runs` and `restore start|status`. Each
+is one core route on the tracker route alone; the binding is their scope, so an application, server
+or database it does not cover is core's refusal by name, and a restore writes only into a database
+the binding marks scratch. They are CLI groups like `env`, not MCP actions, and each write needs
+`--yes` like every other here.
+
 **The mask stays where a token still travels.** The instance route carries one and the rules below
 are its. The tracker route carries none of this platform's credentials, so there is nothing there to
 strike; what the tracker's own log routes return is redacted at its end, and would be neither

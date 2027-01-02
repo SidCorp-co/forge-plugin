@@ -476,6 +476,11 @@ export const fakeTracker = async (state) => {
     [/^\/api\/projects\/[^/]+\/integrations\/coolify\/env\/([^/]+)$/u, (q, sent, method, [key]) =>
       answered("forge_coolify", { action: method === "PUT" ? "env_set" : "env_delete",
         key: decodeURIComponent(key), ...Object.fromEntries(q), ...sent })],
+    /* Core's ISS-2427 doors whose path runs past one segment: a template, a backup's run and runs,
+       a restore's status, named by that tail. */
+    [/^\/api\/projects\/[^/]+\/integrations\/coolify\/((?:applications|backups|restores)\/.+)$/u,
+      (q, sent, method, [what]) =>
+        answered("forge_coolify", { action: decodeURIComponent(what), ...Object.fromEntries(q), ...sent })],
     [/^\/api\/projects\/[^/]+\/integrations\/coolify\/([a-z-]+)$/u, (q, sent, method, [what]) =>
       answered("forge_coolify", { action: what, ...Object.fromEntries(q), ...sent })],
     [/^\/api\/projects\/[^/]+\/integrations\/coolify$/u, () =>

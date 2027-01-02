@@ -204,6 +204,7 @@ const answerOverTracker = async ([sub, ...rest]) => {
   const found = trackerName(sub);
   if (found.kind === BOTH_KIND) return BUILTIN[sub](rest);
   if (found.kind === GROUP_KIND) {
+    if (sub !== "env") return (await import("./tracker/resources.mjs")).runResource(sub, rest);
     const { runEnv } = await import("./tracker/env.mjs");
     return runEnv(rest);
   }
