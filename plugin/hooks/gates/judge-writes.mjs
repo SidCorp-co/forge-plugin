@@ -88,13 +88,32 @@ const REQUIREMENT_VERDICTS = /(?:^|\/)requirements\/[^/]+\/verdicts\/?$/u;
 // cm:why the issue's own verdict door is the one route that takes a release identity, so a judge's raw POST there is its verdict write as the verb is (FB-64)
 const ISSUE_VERDICTS = /(?:^|\/)issues\/[^/]+\/verdicts\/?$/u;
 
+/* A Forge Box is how a judge witnesses a screen (the boxes guide, FB-1937): it opens one for the
+   criterion and drives, signs in, marks, records, shoots and closes it. Those doors write only the
+   box's own record, never the issue's, so they are the judge's as its verdicts are. A box's device
+   report and a person's take and release stay refused. */
+const BOX_OPEN = /(?:^|\/)projects\/[^/]+\/boxes\/?$/u;
+const BOX_ACT = /(?:^|\/)boxes\/[^/]+\/(?:acts(?:\/[^/]+\/(?:shot|redact))?|close|attach|sign-in|recording|spans(?:\/[^/]+\/clip)?|ticket)\/?$/u;
+/* Two lookups sent as a POST, which write nothing: the capability check and a memory search. */
+const POST_READS = /(?:^|\/)(?:projects\/[^/]+\/capabilities\/check|memory\/search)\/?$/u;
+/* Evidence goes to the issue judged, through the address the judging guide names; the issue is the one
+   its brief names, so an upload to any other issue is still refused. */
+const ATTACHMENT = /(?:^|\/)issues\/([^/]+)\/attachments\/?$/u;
+const judgedUpload = (path, brief) => {
+  const id = ATTACHMENT.exec(path)?.[1] ?? "";
+  return /^[\w-]+$/u.test(id) && new RegExp(`(?:^|[^\\w-])${id}(?![\\w-])`, "iu").test(brief);
+};
+const judgesMay = (path, brief) =>
+  REQUIREMENT_VERDICTS.test(path) || ISSUE_VERDICTS.test(path) || BOX_OPEN.test(path)
+  || BOX_ACT.test(path) || POST_READS.test(path) || judgedUpload(path, brief);
+
 /* The first positional after `api` is the path; a value-taking flag's own value never precedes it, so
    the first token with no leading dash is it. */
 const apiPath = (rest) => rest.slice(rest.indexOf("api") + 1).find((one) => !one.startsWith("-")) ?? null;
 
 /* `forge-runner api <path>` with a mutating method, written curl's way: `-X POST`, `-XPOST`, or
    `--request POST`. A bare GET names no method and writes nothing. */
-const runnerBreaks = (rest) => {
+const runnerBreaks = (rest, brief) => {
   if (firstWord(rest) !== "api") return null;
   let mutates = false;
   for (let at = 0; at < rest.length && !mutates; at += 1) {
@@ -107,17 +126,17 @@ const runnerBreaks = (rest) => {
     }
   }
   if (!mutates) return null;
-  const path = apiPath(rest);
-  if (path && (REQUIREMENT_VERDICTS.test(path) || ISSUE_VERDICTS.test(path))) return null;
+  const path = apiPath(rest)?.replace(/[?#].*$/u, "");
+  if (path && judgesMay(path, brief)) return null;
   return "api";
 };
 
-const breaksFor = (said) => {
+const breaksFor = (said, brief) => {
   const tokens = tokensOf(said);
   if (!tokens.length) return null;
   const verb = base(tokens[0]);
   if (verb === "forge") return forgeBreaks(tokens.slice(1));
-  if (verb === "forge-runner") return runnerBreaks(tokens.slice(1));
+  if (verb === "forge-runner") return runnerBreaks(tokens.slice(1), brief);
   return null;
 };
 
@@ -134,8 +153,8 @@ const BROKE = {
 
 const ROUTE = "Record this criterion `skipped` with `--why` naming what would settle it, and leave every "
   + "other record and status move for the run that owns the change, which gets it through your report.";
-const STANDS = "A qa judge writes only its verdicts (`forge record verdict`) and its report comment "
-  + "(`forge comment`).";
+const STANDS = "A qa judge writes only its verdicts (`forge record verdict`), its report comment "
+  + "(`forge comment`), the Forge Box it judges a screen in, and evidence attached to the issue it judges.";
 
 // cm:why kernel: a judge writing past its verdicts moves a status, claims a lease or writes evidence it has not earned
 export const run = (ev) => {
@@ -143,8 +162,9 @@ export const run = (ev) => {
   if (!judgeSession(ev)) done();
   const drop = () => "";
   const text = unwrapped(bodiless(String((ev.tool_input ?? {}).command ?? ""), drop), drop);
+  const brief = firstPrompt(ownTranscript(ev));
   for (const { said } of startsAt(text)) {
-    const cause = breaksFor(said);
+    const cause = breaksFor(said, brief);
     if (cause) deny(`Refused — ${ROUTE}\n\n${STANDS} Here ${BROKE[cause]}.${how("judge-writes")}`);
   }
   done();

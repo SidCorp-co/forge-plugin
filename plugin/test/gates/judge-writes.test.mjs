@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,6 +59,12 @@ const REFUSED = [
   ["forge advance ISS-45 --set open --why x", "advance", /moves the issue's status/u],
   ["forge new 'a probe issue'", "new", /creates a tracker record/u],
   ["forge claim ISS-45", "claim", /claims a lease/u],
+  ["forge-runner api issues/ISS-45 -X PATCH -d '{\"priority\":\"low\"}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/dependencies -X POST -d '{}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api boxes/b1/take -X POST", "api", /raw tracker or configuration write/u],
+  ["forge-runner api boxes/b1/report -X POST -d '{}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-46/attachments -X POST -F file=@shot.png", "api", /raw tracker or configuration write/u],
+  ["forge-runner api projects/p1/knowledge/x -X PUT -d '{}'", "api", /raw tracker or configuration write/u],
 ];
 
 for (const [command, label, cause] of REFUSED) {
@@ -86,6 +92,18 @@ const ALLOWED = [
   "forge record verdict ISS-45 --criterion 1 --verdict pass --release 1.2.3 --judged-by qa --evidence x.webm",
   "FORGE_SESSION_ID=the-run forge record verdict ISS-45 --criterion 2 --verdict pass --why ok",
   "grep -rn probe plugin/src",
+  "forge-runner api projects/932d2e55/boxes -X POST -d '{\"mode\":\"browser\",\"issueId\":\"ISS-45\",\"criterion\":1}'",
+  "forge-runner api boxes/b1/acts -X POST -d '{\"command\":[\"open\",\"https://x.example\"]}'",
+  "forge-runner api boxes/b1/sign-in -X POST -d '{\"actor\":\"member\"}'",
+  "forge-runner api boxes/b1/acts/a1/shot -X POST",
+  "forge-runner api boxes/b1/attach --request POST",
+  "forge-runner api boxes/b1/spans -X POST -d '{\"criterion\":1}'",
+  "forge-runner api boxes/b1/spans/s1/clip -X POST",
+  "forge-runner api boxes/b1/recording -X POST -d '{\"on\":true}'",
+  "forge-runner api boxes/b1/close -X POST -d '{}'",
+  "forge-runner api projects/932d2e55/capabilities/check -X POST -d '{\"want\":\"a browser\"}'",
+  "forge-runner api memory/search -X POST -d '{\"query\":\"box\"}'",
+  "forge-runner api issues/ISS-45/attachments -X POST -F file=@shot.png",
 ];
 
 for (const command of ALLOWED) {
@@ -119,4 +137,12 @@ test("a refused write in one invocation of a command refuses the whole", () => {
 
 test("the name of a write in a quoted argument is data, not a command", () => {
   assert.equal(ask("echo 'forge record plan ISS-45'").allowed, true, "a quoted write is read as a command");
+});
+
+test("a builder opening a box is allowed as before, and a judge's box calls are what the explanation names", () => {
+  assert.equal(ask("forge-runner api projects/p1/boxes -X POST -d '{}'", { brief: BUILDER }).allowed, true);
+  const how = readFileSync(join(PLUGIN, "hooks", "how", "judge-writes.md"), "utf8");
+  for (const door of ["projects/<id>/boxes", "acts/<act>/shot", "sign-in", "spans/<span>/clip", "recording", "close", "capabilities/check", "memory/search", "/attachments"]) {
+    assert.ok(how.includes(door), `the explanation does not name ${door}`);
+  }
 });
