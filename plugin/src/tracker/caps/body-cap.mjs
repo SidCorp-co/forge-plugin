@@ -29,7 +29,8 @@ export const ATTACH_WHOLE = "Output too long to read in a comment is uploaded wh
   + "file and its total count.";
 
 /** A comment body over the declared cap, refused before it is sent, or null where it fits. */
-export const commentBodyRefusal = (text, cap = bodyCap()) => {
+export const commentBodyRefusal = (text) => {
+  const cap = bodyCap();
   const held = bodyLength(text);
   if (cap === null || held <= cap) return null;
   return `the body is capped at ${cap} ${bodyUnit()} and this one is ${held}. ${ATTACH_WHOLE} Nothing was sent.`;
