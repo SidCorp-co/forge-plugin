@@ -569,8 +569,8 @@ export const renew = async (documentId, ref, next = undefined, patch = null, { f
   if (decided.act === "refused") fail(decided.said);
   if (decided.act === "none") return false;
   if (decided.act === "take") {
-    const { over = null, why, settled = null, read = null } = decided;
-    return takenByWriting(documentId, ref, context, next, patch, over, { gone: why === "gone", settled, read });
+    const { why, settled = null, read = null } = decided;
+    return takenByWriting(documentId, ref, context, next, patch, decided.lease, { gone: why === "gone", settled, read });
   }
   const { state, lease } = decided;
   let sent = null;

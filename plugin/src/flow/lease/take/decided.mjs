@@ -3,7 +3,7 @@ import { NO_LONGER_OWES } from "../../earned/park-status.mjs";
 import { HOLDING, freeRefusal, issueFor, lapseUnproven, leaseOf, stateOf, takeableFree, writeRefusal } from "../../lease.mjs";
 import { workUnder } from "../holder.mjs";
 
-/** What a payload write does to the lease `context` holds, written nowhere: `renew` acts on it and `forge advance --dry-run` prints it, so neither answers otherwise. `act`: `renew`, `take` (`why` the rung, `over` the lease taken off, `read` the issue), `none` (a finder), `refused`. */
+/** What a payload write does to the lease `context` holds, written nowhere: `renew` acts on it and `forge advance --dry-run` prints it, so neither answers otherwise. `act`: `renew`, `take` (`why` the rung, `lease` the one taken off, `read` the issue), `none` (a finder), `refused`. */
 export const leaseDecided = async (documentId, context, ref, { finder = false } = {}) => {
   const lease = leaseOf(context);
   const state = stateOf(lease, sessionOf());
@@ -18,13 +18,13 @@ export const leaseDecided = async (documentId, context, ref, { finder = false } 
   }
   /* The second rung of the same reading: a lease the record proves dead is as free as no lease at all, and the round the refusal charged bought nothing the caller had not already read off it. A lapse the record cannot vouch for keeps the refusal below, which is `forge claim`'s own answer at that age — one seam, read from `lapseUnproven`, so no write takes a lease that claim would refuse (ISS-1660). */
   /* And the same reading the typed claim makes, on the one route that takes a lease with no refusal in front of it: a write taking what the claim refuses is the seam this closes, and `gone` needs none, having been reached through it (ISS-1903). */
-  if (state === "gone") return { act: "take", why: "gone", state, lease, over: lease };
+  if (state === "gone") return { act: "take", why: "gone", state, lease };
   if (state === "expired" && !lapseUnproven(lease) && !(workUnder(lease) ?? []).length) {
-    return { act: "take", why: "lapse", state, lease, over: lease };
+    return { act: "take", why: "lapse", state, lease };
   }
   /* The third rung, read only where the write would otherwise be refused, so no write the lease already admits pays the round trip: an issue nothing moves on from has no work in progress for a lease to protect, so the holder's window guards nothing and a correction to a settled record is not made to wait it out (ISS-491). */
   const read = await issueFor(documentId);
   const settled = NO_LONGER_OWES.find((one) => one === String(read?.status ?? ""));
-  if (settled) return { act: "take", why: "settled", state, lease, over: lease, settled, read };
+  if (settled) return { act: "take", why: "settled", state, lease, settled, read };
   return { act: "refused", state, lease, said: writeRefusal(state, ref, lease) };
 };

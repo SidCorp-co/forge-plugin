@@ -57,9 +57,9 @@ export const movePlan = async (view, status, said = null) => {
 
 const TAKES = {
   free: () => "take the lease, which nothing holds",
-  gone: ({ over }) => `take the lease from ${describe(over)}, whose run is gone`,
-  lapse: ({ over }) => `take the lease from ${describe(over)}, whose lapse the record proves`,
-  settled: ({ over, settled }) => `take the lease from ${describe(over)}, which guards no work at \`${settled}\``,
+  gone: ({ lease }) => `take the lease from ${describe(lease)}, whose run is gone`,
+  lapse: ({ lease }) => `take the lease from ${describe(lease)}, whose lapse the record proves`,
+  settled: ({ lease, settled }) => `take the lease from ${describe(lease)}, which guards no work at \`${settled}\``,
 };
 
 /* `renew`'s own decision, on the lease the view already read. */
