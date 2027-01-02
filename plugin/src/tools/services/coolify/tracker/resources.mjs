@@ -1,6 +1,3 @@
-/* Dispatch for `template`, `settings`, `backup` and `restore`, whose names and usage are the rows in
-   chosen-route.mjs: per action, its transport key, the flags mapped onto that key's arguments, its
-   switches and the flags it cannot go without. docs/cli/coolify.md. */
 import { fail } from "../../../../resolve/settings.mjs";
 import { flags, partition, firstLine } from "../../../../resolve/flags.mjs";
 import { HELP_WORDS } from "../../../../resolve/help-word.mjs";
@@ -9,37 +6,7 @@ import { callTool } from "../../../../tracker/rest.mjs";
 import { rowFor } from "../../../../tracker/routes.mjs";
 import { keysOf, rendered, wrapper } from "../shape.mjs";
 import { preview } from "./tracker.mjs";
-import { TRACKER_GROUPS, TRACKER_SCOPE, consentRefusal, trackerRouteLines } from "../chosen-route.mjs";
-
-const integration = { integration: "integrationId" };
-const health = { "health-path": "healthPath", "health-port": "healthPort" };
-
-/* `group action` → its row. A switch maps onto an argument sent as true; `needs` is refused here, by
-   flag, before anything is sent, since core would refuse the same call one round trip later. */
-const ACTIONS = {
-  "template create": { key: "forge_coolify.template_create", needs: ["name", "domains"],
-    takes: { ...integration, from: "from", name: "name", label: "label", domains: "domains", server: "server",
-      ...health, drain: "drainSeconds" } },
-  "settings get": { key: "forge_coolify.settings_get", takes: { ...integration, resource: "resourceUuid" } },
-  "settings set": { key: "forge_coolify.settings_set",
-    takes: { ...integration, resource: "resourceUuid", health: "healthEnabled", ...health,
-      "health-interval": "healthInterval", drain: "drainSeconds", "stop-grace": "stopGraceSeconds" } },
-  "backup list": { key: "forge_coolify.backup_list", needs: ["database"],
-    takes: { ...integration, database: "database" } },
-  "backup create": { key: "forge_coolify.backup_create", needs: ["database", "frequency"],
-    takes: { ...integration, database: "database", frequency: "frequency", keep: "keepAmount" },
-    switches: { "--now": "runNow" } },
-  "backup run": { key: "forge_coolify.backup_run", needs: ["database", "backup"],
-    takes: { ...integration, database: "database", backup: "backup" } },
-  "backup runs": { key: "forge_coolify.backup_runs", needs: ["database", "backup"],
-    takes: { ...integration, database: "database", backup: "backup" } },
-  "restore start": { key: "forge_coolify.restore_start", needs: ["database", "backup", "run", "scratch"],
-    takes: { ...integration, database: "database", backup: "backup", run: "run", scratch: "into",
-      "pg-database": "postgresDatabase" },
-    switches: { "--create-database": "createDatabase" } },
-  "restore status": { key: "forge_coolify.restore_status", needs: ["scratch", "activity"],
-    takes: { ...integration, scratch: "into", activity: "activityId" } },
-};
+import { GROUP_ACTIONS, TRACKER_GROUPS, TRACKER_SCOPE, consentRefusal, trackerRouteLines } from "../chosen-route.mjs";
 
 const SWITCHES = ["--yes", "--dry-run", "--json", "--table"];
 
@@ -49,8 +16,21 @@ const bodyOf = (answer) => {
   return named ? answer[named] : answer;
 };
 
-/** One action of one of the four groups, end to end; its refusals end naming the route, as every
- *  refusal on this route does (`overTracker`). */
+const listedFlags = (names, joint) => names.map((flag) => `--${flag}`).join(joint);
+
+const argsOf = (row, given, said, usage) => {
+  const stray = Object.keys(given).filter((flag) => !SWITCHES.includes(`--${flag}`)
+    && !row.takes.some((one) => one.flag === flag));
+  if (stray.length) {
+    fail(`${said}: it does not take ${listedFlags(stray, " or ")}, which another action does; it takes `
+      + `${listedFlags(row.takes.map((one) => one.flag), ", ")}. Nothing was sent.\n${firstLine(usage)}`);
+  }
+  const missing = row.needs.filter((flag) => given[flag] === undefined);
+  if (missing.length) fail(`${said}: it needs ${listedFlags(missing, " and ")}. Nothing was sent.\n${firstLine(usage)}`);
+  return Object.fromEntries(row.takes.flatMap((one) => (given[one.flag] === undefined ? []
+    : [[one.field, one.switch ? true : given[one.flag]]])));
+};
+
 export const runResource = async (name, argv) => {
   const group = TRACKER_GROUPS.find((one) => one.name === name);
   const verb = `coolify ${name}`;
@@ -58,29 +38,21 @@ export const runResource = async (name, argv) => {
     console.log(group.usage);
     return;
   }
-  const switches = [...SWITCHES, ...new Set(group.actions.flatMap((action) =>
-    Object.keys(ACTIONS[`${name} ${action}`].switches ?? {})))];
+  const switches = [...SWITCHES, ...group.flags.filter((one) => one.switch).map((one) => `--${one.flag}`)];
   const { positionals, flagArgv } = partition(argv, switches, { verb, usage: group.usage });
   const [action, ...more] = positionals;
   if (action === undefined) fail(group.usage);
   if (!group.actions.includes(action)) fail(`${verb}: ${didYouMean("subcommand", action, group.actions)}\n${firstLine(group.usage)}`);
   if (more.length) fail(`${verb} ${action}: \`${more[0]}\` is extra; every value here is a flag's.\n${firstLine(group.usage)}`);
-  const row = ACTIONS[`${name} ${action}`];
+  const key = `forge_coolify.${name}_${action}`;
   const given = flags(flagArgv, `${verb} ${action}`, switches, { usage: group.usage });
-  const missing = (row.needs ?? []).filter((flag) => given[flag] === undefined);
-  if (missing.length) {
-    fail(`${verb} ${action}: it needs ${missing.map((flag) => `--${flag}`).join(" and ")}. Nothing was sent.\n${firstLine(group.usage)}`);
-  }
-  const args = Object.fromEntries([
-    ...Object.entries(row.takes).flatMap(([flag, field]) => (given[flag] === undefined ? [] : [[field, given[flag]]])),
-    ...Object.entries(row.switches ?? {}).flatMap(([flag, field]) => (given[flag.slice(2)] ? [[field, true]] : [])),
-  ]);
-  if (rowFor(row.key, args).writes && !given.yes && !given["dry-run"]) fail(consentRefusal(`${name} ${action}`, TRACKER_SCOPE));
+  const args = argsOf(GROUP_ACTIONS[key], given, `${verb} ${action}`, group.usage);
+  if (rowFor(key, args).writes && !given.yes && !given["dry-run"]) fail(consentRefusal(`${name} ${action}`, TRACKER_SCOPE));
   if (given["dry-run"]) {
-    preview(row.key, args);
+    preview(key, args);
     return;
   }
-  const answered = await callTool(row.key, args);
+  const answered = await callTool(key, args);
   const body = bodyOf(answered);
   console.log(rendered(body, given.table || (process.stdout.isTTY && !given.json), keysOf));
   if (Array.isArray(body) && !body.length) {

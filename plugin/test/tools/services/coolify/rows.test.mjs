@@ -20,7 +20,7 @@ const { userConfig } = await import("../../../../src/resolve/config.mjs");
 const route = await import("../../../../src/tools/services/coolify/chosen-route.mjs");
 const rows = route;
 const { TRACKER_SAYS, TRACKER_USAGE } = await import("../../../../src/tools/services/coolify/tracker/tracker.mjs");
-const { SAYS, USAGE } = await import("../../../../src/tools/services/coolify/coolify.mjs");
+const { GROUP_RUNNERS, SAYS, USAGE } = await import("../../../../src/tools/services/coolify/coolify.mjs");
 const { usageOf } = await import("../../../../src/resolve/visibility.mjs");
 const { ROUTES } = await import("../../../../src/tracker/routes.mjs");
 
@@ -52,6 +52,20 @@ test("each tracker row names a route the table holds, and the served map is the 
     assert.ok(ROUTES[row.key], `${row.name} names ${row.key}, which the route table does not hold`);
     assert.deepEqual(Object.values(row.takes).filter((field) => !ROUTES[row.key].sends.includes(field)), [],
       `${row.name} maps a flag onto an argument its route does not send`);
+  }
+});
+
+test("a group action's row sends the fields its declared flags carry, and its request reads each", () => {
+  assert.deepEqual(Object.keys(route.GROUP_ACTIONS).sort(),
+    Object.keys(route.TRACKER_GROUP_SERVED).filter((key) => !key.startsWith("forge_coolify.env_")).sort());
+  for (const [key, act] of Object.entries(route.GROUP_ACTIONS)) {
+    assert.deepEqual(ROUTES[key].sends, act.takes.map((one) => one.field), `${key} sends what its flags do not carry`);
+    const read = new Set();
+    ROUTES[key].requests(new Proxy({}, { get: (held, field) => read.add(field) && undefined }), "p");
+    assert.deepEqual(act.sends.filter((field) => !read.has(field)), [], `${key} is given a field its request never reads`);
+  }
+  for (const group of rows.TRACKER_GROUPS) {
+    assert.ok(Object.hasOwn(GROUP_RUNNERS, group.runner), `${group.name} names no runner the verb holds`);
   }
 });
 

@@ -123,85 +123,118 @@ export const ENV_USAGE = [
   "  --dry-run        print the request that would be sent, its value masked, and send nothing",
 ].join("\n");
 
-/* ISS-2427's groups: each row's name, line and usage, whose flags are what the parser takes. */
-const TEMPLATE_USAGE = [
-  "Usage: forge coolify template create [--name N] [--domains D] [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
-  "A new application made from one the binding deploys, on its server: the platform copies its build",
-  "pack, variables and health check; it takes its own name and domains and joins the binding undeployed.",
-  "",
-  "  --name N         the new application's name; it needs this and --domains",
-  "  --domains D      its own domains, comma-separated URLs; never the template's",
-  "  --from R         the bound application copied, where the binding deploys more than one",
-  "  --label L        its label in the binding; its name where not given",
-  "  --server S       refused unless it is the server the template runs on",
-  "  --health-path P  turn its health check on at path P",
-  "  --health-port N  the port the health check asks",
-  "  --drain N        seconds the old container serves once the new one is healthy",
-  INTEGRATION,
-  YES,
-  DRY_RUN,
-].join("\n");
+const INTEGRATION_FLAG = { flag: "integration", field: "integrationId", shown: "I", line: INTEGRATION };
+const DRAIN = { flag: "drain", field: "drainSeconds", shown: "N",
+  line: "  --drain N        seconds the old container serves once the new one is healthy" };
+const DATABASE = { flag: "database", field: "database", shown: "D" };
+const BACKUP = { flag: "backup", field: "backup", shown: "B" };
 
-const SETTINGS_USAGE = [
-  "Usage: forge coolify settings <get | set> [--resource R] [--health on|off] [--health-path P] [--health-port N] [--health-interval N] [--drain N] [--stop-grace N] [--integration I] [--yes] [--dry-run]",
-  "A bound application's health check and rolling replace; `rolling.blockers` in the answer names",
-  "what still stops a replace without downtime.",
-  "",
-  "  get              what it reads at now",
-  "  set              change only the fields given, then read them back",
-  "  --resource R     which application, where the binding deploys more than one",
-  "  --health on|off  the health check on or off",
-  "  --health-path P  the path it asks, as /health",
-  "  --health-port N  the port it asks",
-  "  --health-interval N  seconds between two checks",
-  "  --drain N        seconds the old container serves once the new one is healthy",
-  "  --stop-grace N   seconds the old container is given to stop",
-  INTEGRATION,
-  "  --yes            carry out a set; without it a set is refused",
-  DRY_RUN,
-].join("\n");
+// cm:why one declaration per group: its usage, the parser in tracker/resources.mjs and each route row's `sends` in tracker/rows/coolify-routes.mjs are all read off it, so a flag added in one place and missed in another can no longer reach the transport and be refused there (ISS-191)
+const RESOURCE_GROUPS = [
+  { name: "template", runner: "resource", line: "a new application made from a bound one, bound at once",
+    says: ["A new application made from one the binding deploys, on its server: the platform copies its build",
+      "pack, variables and health check; it takes its own name and domains and joins the binding undeployed."],
+    flags: [
+      { flag: "name", field: "name", shown: "N", line: "  --name N         the new application's name; it needs this and --domains" },
+      { flag: "domains", field: "domains", shown: "D",
+        line: "  --domains D      its own domains, comma-separated URLs; never the template's" },
+      { flag: "from", field: "from", shown: "R",
+        line: "  --from R         the bound application copied, where the binding deploys more than one" },
+      { flag: "label", field: "label", shown: "L", line: "  --label L        its label in the binding; its name where not given" },
+      { flag: "server", field: "server", shown: "S", line: "  --server S       refused unless it is the server the template runs on" },
+      { flag: "health-path", field: "healthPath", shown: "P", line: "  --health-path P  turn its health check on at path P" },
+      { flag: "health-port", field: "healthPort", shown: "N", line: "  --health-port N  the port the health check asks" },
+      DRAIN, INTEGRATION_FLAG,
+    ],
+    acts: [{ name: "create", needs: ["name", "domains"],
+      takes: ["integration", "from", "name", "label", "domains", "server", "health-path", "health-port", "drain"] }],
+    yes: YES },
+  { name: "settings", runner: "resource", line: "a bound application's health check and rolling replace",
+    says: ["A bound application's health check and rolling replace; `rolling.blockers` in the answer names",
+      "what still stops a replace without downtime."],
+    flags: [
+      { flag: "resource", field: "resourceUuid", shown: "R",
+        line: "  --resource R     which application, where the binding deploys more than one" },
+      { flag: "health", field: "healthEnabled", shown: "on|off", line: "  --health on|off  the health check on or off" },
+      { flag: "health-path", field: "healthPath", shown: "P", line: "  --health-path P  the path it asks, as /health" },
+      { flag: "health-port", field: "healthPort", shown: "N", line: "  --health-port N  the port it asks" },
+      { flag: "health-interval", field: "healthInterval", shown: "N",
+        line: "  --health-interval N  seconds between two checks" },
+      DRAIN,
+      { flag: "stop-grace", field: "stopGraceSeconds", shown: "N",
+        line: "  --stop-grace N   seconds the old container is given to stop" },
+      INTEGRATION_FLAG,
+    ],
+    acts: [
+      { name: "get", line: "  get              what it reads at now", takes: ["integration", "resource"] },
+      { name: "set", line: "  set              change only the fields given, then read them back",
+        takes: ["integration", "resource", "health", "health-path", "health-port", "health-interval", "drain", "stop-grace"] },
+    ],
+    yes: "  --yes            carry out a set; without it a set is refused" },
+  { name: "backup", runner: "resource", line: "a bound database's scheduled backups and their runs",
+    says: ["Scheduled backups of a database the binding names under its databases, and each run's result."],
+    flags: [
+      { ...DATABASE, line: "  --database D     the bound database, by label or uuid; every action needs it" },
+      { flag: "frequency", field: "frequency", shown: "F" },
+      BACKUP,
+      { flag: "keep", field: "keepAmount", shown: "N", line: "  --keep N         how many backups it keeps on the server" },
+      { flag: "now", field: "runNow", switch: true },
+      INTEGRATION_FLAG,
+    ],
+    acts: [
+      { name: "list", line: "  list             every schedule of the database, each with its runs",
+        needs: ["database"], takes: ["integration", "database"] },
+      { name: "create", line: "  create           schedule one: --frequency daily, hourly or a cron line; --now takes one at once",
+        needs: ["database", "frequency"], takes: ["integration", "database", "frequency", "now", "keep"] },
+      { name: "run", line: "  run              take one backup of schedule --backup now",
+        needs: ["database", "backup"], takes: ["integration", "database", "backup"] },
+      { name: "runs", line: "  runs             the runs of schedule --backup, newest first, each with its status and file",
+        needs: ["database", "backup"], takes: ["integration", "database", "backup"] },
+    ],
+    yes: "  --yes            carry out a create or run; without it they are refused" },
+  { name: "restore", runner: "resource", line: "a backup run restored into a scratch database",
+    says: ["One backup run restored into a scratch database the binding names, never the database it was",
+      "taken of, and whether that restore succeeded."],
+    flags: [
+      { flag: "scratch", field: "into", shown: "S", line: "  --scratch S      a database bound with scratch: true, on the backup's server" },
+      DATABASE, BACKUP,
+      { flag: "run", field: "run", shown: "X" },
+      { flag: "pg-database", field: "postgresDatabase", shown: "N",
+        line: "  --pg-database N  the database inside it to restore into; --create-database makes it" },
+      { flag: "create-database", field: "createDatabase", switch: true },
+      { flag: "activity", field: "activityId", shown: "A" },
+      INTEGRATION_FLAG,
+    ],
+    acts: [
+      { name: "start", line: "  start            restore run --run of --backup of --database into --scratch",
+        needs: ["database", "backup", "run", "scratch"],
+        takes: ["integration", "database", "backup", "run", "scratch", "pg-database", "create-database"] },
+      { name: "status", line: "  status           read restore --activity: succeeded is true, false, or null while it runs",
+        needs: ["scratch", "activity"], takes: ["integration", "scratch", "activity"] },
+    ],
+    yes: "  --yes            carry out a start; without it a start is refused" },
+];
 
-const BACKUP_USAGE = [
-  "Usage: forge coolify backup <list | create | run | runs> [--database D] [--frequency F] [--backup B] [--keep N] [--now] [--integration I] [--yes] [--dry-run]",
-  "Scheduled backups of a database the binding names under its databases, and each run's result.",
-  "",
-  "  list             every schedule of the database, each with its runs",
-  "  create           schedule one: --frequency daily, hourly or a cron line; --now takes one at once",
-  "  run              take one backup of schedule --backup now",
-  "  runs             the runs of schedule --backup, newest first, each with its status and file",
-  "  --database D     the bound database, by label or uuid; every action needs it",
-  "  --keep N         how many backups it keeps on the server",
-  INTEGRATION,
-  "  --yes            carry out a create or run; without it they are refused",
-  DRY_RUN,
-].join("\n");
+const shownOf = ({ flag, shown }) => `[--${flag}${shown ? ` ${shown}` : ""}]`;
+const rowsOf = (held) => held.flatMap((one) => (one.line ? [one.line] : []));
 
-const RESTORE_USAGE = [
-  "Usage: forge coolify restore <start | status> [--scratch S] [--database D] [--backup B] [--run X] [--pg-database N] [--create-database] [--activity A] [--integration I] [--yes] [--dry-run]",
-  "One backup run restored into a scratch database the binding names, never the database it was",
-  "taken of, and whether that restore succeeded.",
-  "",
-  "  start            restore run --run of --backup of --database into --scratch",
-  "  status           read restore --activity: succeeded is true, false, or null while it runs",
-  "  --scratch S      a database bound with scratch: true, on the backup's server",
-  "  --pg-database N  the database inside it to restore into; --create-database makes it",
-  INTEGRATION,
-  "  --yes            carry out a start; without it a start is refused",
-  DRY_RUN,
+const groupUsage = ({ name, says, flags, acts, yes }) => [
+  `Usage: forge coolify ${name} ${acts.length === 1 ? acts[0].name : `<${acts.map((act) => act.name).join(" | ")}>`} `
+    + [...flags.map(shownOf), "[--yes]", "[--dry-run]"].join(" "),
+  ...says, "", ...rowsOf(acts), ...rowsOf(flags), yes, DRY_RUN,
 ].join("\n");
 
 export const TRACKER_GROUPS = [
-  { name: "env", actions: ["list", "set", "delete"],
+  { name: "env", runner: "env", actions: ["list", "set", "delete"],
     line: `the env of ${ENV_ONE_TARGET}: list, set KEY, delete KEY`, usage: ENV_USAGE },
-  { name: "template", actions: ["create"],
-    line: "a new application made from a bound one, bound at once", usage: TEMPLATE_USAGE },
-  { name: "settings", actions: ["get", "set"],
-    line: "a bound application's health check and rolling replace", usage: SETTINGS_USAGE },
-  { name: "backup", actions: ["list", "create", "run", "runs"],
-    line: "a bound database's scheduled backups and their runs", usage: BACKUP_USAGE },
-  { name: "restore", actions: ["start", "status"],
-    line: "a backup run restored into a scratch database", usage: RESTORE_USAGE },
+  ...RESOURCE_GROUPS.map((group) => ({ ...group, actions: group.acts.map((act) => act.name), usage: groupUsage(group) })),
 ];
+
+export const GROUP_ACTIONS = Object.fromEntries(RESOURCE_GROUPS.flatMap((group) => group.acts.map((act) => {
+  const takes = act.takes.map((flag) => group.flags.find((one) => one.flag === flag));
+  return [`forge_coolify.${group.name}_${act.name}`,
+    { group: group.name, action: act.name, needs: act.needs ?? [], takes, sends: takes.map((one) => one.field) }];
+})));
 
 /* A group's own routes, keyed as the transport holds them and named as the CLI reaches them, so the
    coolify verb owns them and a raw call to one is redirected to the CLI rather than left a route no
@@ -364,7 +397,7 @@ const ELSEWHERE_KIND = "elsewhere";
  *  to the saved instance. */
 export const trackerName = (name) => {
   if (BOTH_WAYS.includes(name)) return { kind: BOTH_KIND, name };
-  if (Object.hasOwn(GROUPS, name)) return { kind: GROUP_KIND, name };
+  if (Object.hasOwn(GROUPS, name)) return { kind: GROUP_KIND, name, runner: GROUPS[name].runner };
   if (Object.hasOwn(TRACKER_SERVED, name)) return { kind: SERVED_KIND, name };
   if (Object.hasOwn(ROUTELESS, name)) return { kind: ROUTELESS_KIND, name, key: ROUTELESS[name] };
   if (Object.hasOwn(NOT_KEPT, name)) return { kind: NOT_KEPT_KIND, name, ...NOT_KEPT[name] };

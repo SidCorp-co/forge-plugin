@@ -193,6 +193,11 @@ const refuseOffTracker = (found) => {
     + `route answering here.\n  what this route takes: ${TAKEN_HERE.join(", ")}`);
 };
 
+export const GROUP_RUNNERS = {
+  env: async (name, argv) => (await import("./tracker/env.mjs")).runEnv(argv),
+  resource: async (name, argv) => (await import("./tracker/resources.mjs")).runResource(name, argv),
+};
+
 const answerOverTracker = async ([sub, ...rest]) => {
   const { TRACKER_SAYS, TRACKER_USAGE, runTracker } = await import("./tracker/tracker.mjs");
   const help = helpAskedOf([sub, ...rest], TAKEN_HERE);
@@ -203,11 +208,7 @@ const answerOverTracker = async ([sub, ...rest]) => {
   if (sub === undefined) fail(TRACKER_USAGE);
   const found = trackerName(sub);
   if (found.kind === BOTH_KIND) return BUILTIN[sub](rest);
-  if (found.kind === GROUP_KIND) {
-    if (sub !== "env") return (await import("./tracker/resources.mjs")).runResource(sub, rest);
-    const { runEnv } = await import("./tracker/env.mjs");
-    return runEnv(rest);
-  }
+  if (found.kind === GROUP_KIND) return GROUP_RUNNERS[found.runner](sub, rest);
   if (found.kind !== SERVED_KIND) refuseOffTracker(found);
   await runTracker(found.name, rest);
 };

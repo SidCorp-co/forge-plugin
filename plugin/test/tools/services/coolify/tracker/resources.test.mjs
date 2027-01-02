@@ -82,6 +82,10 @@ test("every write is refused without --yes and a missing flag by name, with noth
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /it needs --backup and --run and --scratch\. Nothing was sent\./u);
   assert.deepEqual(missing.calls, []);
+  const stray = await ran(["settings", "get", "--health", "on"]);
+  assert.equal(stray.status, 1);
+  assert.match(stray.stderr, /settings get: it does not take --health, which another action does; it takes --integration, --resource\. Nothing was sent\./u);
+  assert.deepEqual(stray.calls, []);
 });
 
 test("--dry-run prints the request a restore would send and sends nothing", async () => {
