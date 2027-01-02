@@ -13,8 +13,9 @@ const SITE_NOT_SHIPPED_ROUTE = "A site production counts has not shipped, so thi
    refused read is about the read, and is pointed nowhere else. */
 const RELEASING = new Set(["start", "finish", "record"]);
 
-/** One reason the tracker gave, as `<code>: <sentence>`, whichever field its sentence came in. */
-export const reasonSaid = (code, said) => `${code ?? "UNNAMED"}: ${said ?? "(the tracker gave no sentence)"}`;
+/** One reason the tracker gave, as `<code>: <sentence>`, whichever field its sentence came in, or `<code> at <step>: <sentence>` where it names the step it stopped at. */
+export const reasonSaid = (code, said, step = null) =>
+  `${code ?? "UNNAMED"}${step ? ` at ${step}` : ""}: ${said ?? "(the tracker gave no sentence)"}`;
 
 const reasonLine = (one) => `  ${reasonSaid(one?.code, one?.message)}`;
 

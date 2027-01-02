@@ -252,12 +252,22 @@ test("status of a run cancelled with no abort on record says so by the tracker's
   assert.match(unread.stdout, /^aborted\s+unread: the tracker's answer carries no abort record$/mu, unread.stdout);
 });
 
-test("status of a run whose close failed prints the failure's code, step and sentence, and a running run prints neither", async () => {
+test("status of a run whose close failed prints the failure's code, step and sentence, never undefined for one it lacks, and a running run prints neither", async () => {
   state.runState = { runId: RUN_ID, projectId: "p", runStatus: "failed", abort: null,
     failure: { code: "RELEASE_DEPLOY_DOWN", detail: "the deploy never answered its health check", step: "deploy" } };
   const failed = await ran("status", RUN_ID);
   assert.match(failed.stdout, /^failure\s+RELEASE_DEPLOY_DOWN at deploy: the deploy never answered its health check$/mu, failed.stdout);
   assert.doesNotMatch(failed.stdout, /^aborted/mu);
+  /* ISS-194: a close that recorded no sentence, or no code, printed `undefined` in their place. */
+  for (const [failure, says] of [
+    [{ code: "RELEASE_DEPLOY_DOWN", step: "deploy" }, /^failure\s+RELEASE_DEPLOY_DOWN at deploy: \(the tracker gave no sentence\)$/mu],
+    [{ detail: "the deploy never answered its health check" }, /^failure\s+UNNAMED: the deploy never answered its health check$/mu],
+  ]) {
+    state.runState = { runId: RUN_ID, projectId: "p", runStatus: "failed", abort: null, failure };
+    const bare = await ran("status", RUN_ID);
+    assert.match(bare.stdout, says, bare.stdout);
+    assert.doesNotMatch(bare.stdout, /undefined/u, bare.stdout);
+  }
   state.runState = { runId: RUN_ID, projectId: "p", runStatus: "running", abort: null, failure: null, bounds: boundsOf(false) };
   const running = await ran("status", RUN_ID);
   assert.doesNotMatch(running.stdout, /^(aborted|failure|why)\s/mu, running.stdout);

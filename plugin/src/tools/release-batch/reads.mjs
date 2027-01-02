@@ -79,7 +79,7 @@ export const endedLines = (state) => {
     lines.push("aborted    unread: the tracker's answer carries no abort record");
   }
   const failure = state?.failure;
-  if (failure) lines.push(`failure    ${failure.code}${failure.step ? ` at ${failure.step}` : ""}: ${failure.detail}`);
+  if (failure) lines.push(`failure    ${reasonSaid(failure.code, failure.detail, failure.step)}`);
   return lines;
 };
 
