@@ -1,6 +1,6 @@
 /* A park before it writes anything. Apart from `../advance.mjs`, which spends it, so the rehearsal that
    prints it and the move that writes it read the one composition (ISS-12). */
-import { lengthOf } from "../../tracker/field-write.mjs";
+import { lengthOf } from "../../tracker/caps/body-cap.mjs";
 import { attachmentNames, evidenceProblem } from "../../tracker/evidence.mjs";
 import { SHOWS_EVIDENCE, commandAt } from "../machine.mjs";
 import { Refused, refuse } from "../../refusal.mjs";

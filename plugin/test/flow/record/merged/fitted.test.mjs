@@ -10,7 +10,7 @@ import { trackerFor } from "../../../fixtures/own-project.mjs";
 process.env.XDG_CONFIG_HOME = tempHome("record-merged-fitted").path;
 const { markNote } = await import("../../../../src/flow/record/merged.mjs");
 const { landingMoved, landingWrote, markedCommit } = await import("../../../../src/flow/record/judged/mark-read.mjs");
-const { capsOf, lengthOf } = await import("../../../../src/tracker/field-write.mjs");
+const { capsOf, lengthOf } = await import("../../../../src/tracker/caps/body-cap.mjs");
 
 const FORGE = new URL("../../../../bin/forge", import.meta.url).pathname;
 const AT = "a".repeat(40);

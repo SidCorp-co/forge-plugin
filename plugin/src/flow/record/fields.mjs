@@ -21,7 +21,7 @@ import { RUN_FLAGS } from "./rung.mjs";
 import { NOTE_PROSE, fieldChecked } from "./prose-route.mjs";
 import { supersedingOf } from "./corrections/superseding.mjs";
 import { REPLACE, criteriaSetChecked, planChanged } from "./corrections/criteria-set.mjs";
-import { capsOf, lengthOf } from "../../tracker/field-write.mjs";
+import { capsOf, lengthOf } from "../../tracker/caps/body-cap.mjs";
 import { NOTE_TITLE_WORDS } from "../../tracker/declared/declares.mjs";
 
 const NUMBERED = /^(\d+)\.\s+(.*)$/u;

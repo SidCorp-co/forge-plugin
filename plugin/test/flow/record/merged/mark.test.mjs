@@ -15,7 +15,7 @@ process.env.XDG_CONFIG_HOME = tempHome("record-merged").path;
 const { markNote } = await import("../../../../src/flow/record/merged.mjs");
 const { judgedHead, landingMoved, landingWrote, lastMark, markedCommit, reviewedHead } =
   await import("../../../../src/flow/record/judged/mark-read.mjs");
-const { capsOf, lengthOf } = await import("../../../../src/tracker/field-write.mjs");
+const { capsOf, lengthOf } = await import("../../../../src/tracker/caps/body-cap.mjs");
 const { render } = await import("../../../../src/flow/record/page.mjs");
 const { judgedOwed, viewFrom } = await import("../../../../src/flow/earned.mjs");
 

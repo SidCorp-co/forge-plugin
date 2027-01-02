@@ -1,7 +1,7 @@
 /* A question record asks a person on the issue's own screen, through the tracker's ask route, once its
    comment is up: a comment alone reached nobody (ISS-2317), and an ask with no record beside it is a
    live question nobody can read the reason for (ISS-153). docs/cli/record-question.md. */
-import { capsOf } from "../../tracker/field-write.mjs";
+import { capsOf } from "../../tracker/caps/body-cap.mjs";
 import { scoped, write } from "../../tracker/rest.mjs";
 import { refuse } from "../../refusal.mjs";
 import { ONE_READ } from "../../brief/waived.mjs";

@@ -6,7 +6,7 @@ import { didYouMean } from "../suggest.mjs";
 import { exclusive, flags, pairOf, pairsFrom, partition, pullRepeated, shortOfAsk, wantsHelp } from "../resolve/flags.mjs";
 import { fieldReplaced, routeIn, routeRefusal } from "../resolve/payload.mjs";
 import { projectIdOf, scoped, write } from "../tracker/rest.mjs";
-import { lengthOf } from "../tracker/field-write.mjs";
+import { lengthOf } from "../tracker/caps/body-cap.mjs";
 import { fail } from "../resolve/settings.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
 import { SLUG_WIDTH } from "../tracker/knowledge/store.mjs";

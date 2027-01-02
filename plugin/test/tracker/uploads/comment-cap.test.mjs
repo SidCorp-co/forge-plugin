@@ -13,7 +13,7 @@ import { trackerFor } from "../../fixtures/own-project.mjs";
 process.env.XDG_CONFIG_HOME = tempHome("comment-cap").path;
 const { bodyCap } = await import("../../../src/tracker/caps/body-cap.mjs");
 const { bodyUnit, commentBodyRefusal } = await import("../../../src/tracker/caps/body-cap.mjs");
-const { lengthOf } = await import("../../../src/tracker/field-write.mjs");
+const { lengthOf } = await import("../../../src/tracker/caps/body-cap.mjs");
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";

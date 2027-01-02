@@ -10,7 +10,7 @@ import { flags } from "../../resolve/flags.mjs";
 import { shipMode } from "../../resolve/settings.mjs";
 import { commentPage, creditAfter } from "../../tracker/comments.mjs";
 import { isCommit, sameCommit, shortSha } from "../../tracker/evidence.mjs";
-import { capsOf, lengthOf } from "../../tracker/field-write.mjs";
+import { capsOf, lengthOf } from "../../tracker/caps/body-cap.mjs";
 import { recordFieldCap } from "../../tracker/caps/comment-cap.mjs";
 import { reasonRefusal } from "../../tracker/caps/reason-cap.mjs";
 import { commandAt } from "../machine/owed.mjs";

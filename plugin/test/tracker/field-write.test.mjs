@@ -62,7 +62,8 @@ globalThis.fetch = async (address, init = {}) => {
   return answer({ id: ISSUE, ...stored, sessionContext: readBack ? readBack(held) : held });
 };
 
-const { capChecked, capRefusal, capsOf, lengthOf, rowOf, writeField, writeFields } = await import("../../src/tracker/field-write.mjs");
+const { capChecked, capRefusal, rowOf, writeField, writeFields } = await import("../../src/tracker/field-write.mjs");
+const { capsOf, lengthOf } = await import("../../src/tracker/caps/body-cap.mjs");
 const { pullRepeated } = await import("../../src/resolve/flags.mjs");
 
 class Refused extends Error {}

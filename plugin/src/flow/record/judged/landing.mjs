@@ -5,7 +5,7 @@
    the project's other keys or parses the place back out of a comment's prose (ISS-2402). */
 import { typed } from "../../../hooks/shell-spans.mjs";
 import { isCommit } from "../../../tracker/evidence.mjs";
-import { lengthOf } from "../../../tracker/field-write.mjs";
+import { lengthOf } from "../../../tracker/caps/body-cap.mjs";
 
 const OUTSIDE_GIT = "outside_git";
 

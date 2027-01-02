@@ -31,7 +31,7 @@ import { releaseLine, releasePolicy } from "../../tracker/project-config.mjs";
 import { briefGoals } from "../../tracker/knowledge/brief.mjs";
 import { NONE_STATED, SERVES_FLAG, servesRefusal } from "../../goals.mjs";
 import { belowTop, climbForm, rungClaimed } from "../../ladder.mjs";
-import { capsOf } from "../../tracker/field-write.mjs";
+import { capsOf } from "../../tracker/caps/body-cap.mjs";
 import { refuseIfGated } from "../../resolve/visibility.mjs";
 import { FIELD as SESSION, oweRelease, writtenBy } from "../lease.mjs";
 import { judgedPast, judgedSaid, moveHeld } from "../lease/judged.mjs";

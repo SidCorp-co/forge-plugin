@@ -88,8 +88,6 @@ const mismatch = (row, field, ref, back) =>
   row.said?.(ref, back)
   ?? `The update answered success but ${field} did not read back as written. Nothing to rely on.`;
 
-export { capsOf, lengthOf };
-
 /* Both lengths where a rewrite moved it, the tracker measuring what it was sent (ISS-430). */
 const NOTHING_SENT = " Nothing was sent.";
 
