@@ -19,7 +19,7 @@ import { issueOf } from "../thread/posting.mjs";
 import { claimsSaid, criteriaOf, markMerged, moduleMapSaid } from "../merged.mjs";
 import { FIELD, HOLDING, MINUTES, claimed, describe, freeRefusal, leaseOf, oweRelease, readContext, releaseOwed, renew,
   setLease, stateOf, takeableFree } from "../../lease.mjs";
-import { sessionOf } from "../../../resolve/config.mjs";
+import { sessionHeld, sessionOf } from "../../../resolve/config.mjs";
 import { DRAFT } from "../../../rank/weights.mjs";
 
 export const LANDED = "landed";
@@ -45,9 +45,9 @@ const ROAD = Object.freeze({
 /* What the lease step does, read the way `renew` reads it, so the plan says what the call meets: the
    take at a draft is this verb's own, the caller recording the landing being the word that no other
    run is on it — the judgement `forge claim --unheld` asks of a person anywhere else. */
-const leaseStep = (ref, status, context) => {
+const leaseStep = (ref, status, context, holder) => {
   const lease = leaseOf(context);
-  const state = stateOf(lease, sessionOf());
+  const state = stateOf(lease, holder);
   if (HOLDING.includes(state)) return { act: "renew", said: "renewed: this run holds it" };
   if (state === "free" && status === DRAFT) {
     return { act: DRAFT, said: `taken at ${DRAFT}: nothing holds it, and this call recording the landing is the word that no run is on it` };
@@ -147,7 +147,7 @@ const MOVE_SAID = {
 const plan = (ref, documentId, issue, { sha, base, criteria }) => {
   const at = `/api/issues/${documentId}`;
   const road = roadOf(ref, issue.status);
-  const lease = leaseStep(ref, issue.status, issue?.[FIELD]);
+  const lease = leaseStep(ref, issue.status, issue?.[FIELD], sessionHeld());
   if (lease.act === "refused") {
     return fail(`record landed ${ref} --dry-run: nothing is sent, and the call would stop at its first step, `
       + `the lease, writing nothing:\n${lease.said}`);
@@ -166,7 +166,7 @@ const plan = (ref, documentId, issue, { sha, base, criteria }) => {
 
 /* Each step, in its order: a refusal stops the call naming what stands. */
 const run = async (ref, given) => {
-  const { documentId, body: issue } = await issueOf(ref);
+  const { documentId, body: issue } = await issueOf(ref, { dryRun: given.dryRun });
   const base = (await releasePolicy())?.staging ?? null;
   if (!base) fail(`record ${LANDED} reads the remote base branch the sha must be on, and this project names none: its base branch is set on the tracker's project settings. Nothing was sent.`);
   const facts = { sha: given.sha, base, reason: given.reason ?? null, criteria: given.criteria };
@@ -181,7 +181,7 @@ const run = async (ref, given) => {
     }
   };
   const road = roadOf(ref, issue.status);
-  const lease = leaseStep(ref, issue.status, issue?.[FIELD]);
+  const lease = leaseStep(ref, issue.status, issue?.[FIELD], sessionOf());
   if (lease.act === "refused") stopped(ref, "1, the lease", lease.said, done);
   await step("1, the lease", () => (lease.act === DRAFT ? takeAtDraft(documentId, ref) : renew(documentId, ref)));
   done.push("the lease is this run's");

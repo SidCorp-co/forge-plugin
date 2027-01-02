@@ -71,7 +71,7 @@ const leaseTried = (decided) => {
 /** The move tried to its last check and printed as the calls it would send. `said` is the payload a
  *  close carries; `routed` the park a triage decided, which the move would write instead. */
 export const dryRunMove = async (view, ref, status, { said = null, routed = null } = {}) => {
-  const [decided, plan] = await Promise.all([leaseDecided(view.documentId, view.issue?.[FIELD] ?? null, ref),
+  const [decided, plan] = await Promise.all([leaseDecided(view.documentId, view.issue?.[FIELD] ?? null, ref, { read: view.issue }),
     routed ? null : movePlan(view, status, said)]);
   const lines = [`advance ${ref} ${DRY_FLAG}: every check passed and nothing was written. The call would:`,
     `  1. ${leaseTried(decided)}`];

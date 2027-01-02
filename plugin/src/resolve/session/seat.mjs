@@ -4,45 +4,58 @@
    so a process that never asked, a hook, reads the holder the writer wrote; the asking itself is
    `flow/lease/seat-asked.mjs`, which a module the resolver imports may not reach. */
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { runnerConfigDir } from "../config.mjs";
+import { QUIET_HOLDER_MS, readJson, runnerConfigDir, writeJsonPrivate } from "../config.mjs";
+import { underLock } from "../machine/file-lock.mjs";
 
 const FILE = "lease-seat.json";
 
-/** Core's own answer, kept for good: a token's box or account never changes under it. */
+/** Core's own answer; a seat it names is kept for good, a token's box or account never changing under it. */
 export const DOOR = "door";
-/** What an older core with no door takes from this caller, asked again by the next writing process. */
+/** What an older core with no door takes from this caller. */
 export const NO_DOOR = "no-door";
+
+// cm:why every answer but a seat core placed is kept this long and no longer, so a core that gains the door, or places a seat it did not, is asked again (ISS-187)
+export const NEGATIVE_MS = 15 * 60_000;
+
+const lasting = (entry, now) =>
+  Boolean(entry) && ((entry.from === DOOR && entry.seat) || Number(entry.at) + NEGATIVE_MS > now);
 
 const seatPath = (dir) => join(dir, FILE);
 
 /* A fingerprint, never the token: the file says which token an answer was for and nothing a reader
    could present. */
+const keys = new Map();
+
 export const seatKey = (config) => {
   const url = String(config?.url ?? "");
   const token = String(config?.token ?? "").replace(/^Bearer /u, "");
   if (!url || !token) return null;
-  return createHash("sha256").update(`${url}\n${token}`).digest("hex").slice(0, 16);
+  const whole = `${url}\n${token}`;
+  if (!keys.has(whole)) keys.set(whole, createHash("sha256").update(whole).digest("hex").slice(0, 16));
+  return keys.get(whole);
 };
 
 const kept = new Map();
 
+const saved = new Map();
+
 const seatsSaved = (dir) => {
-  try {
-    const held = JSON.parse(readFileSync(seatPath(dir), "utf8"));
-    return held && typeof held === "object" ? held : {};
-  } catch {
-    return {};
+  if (!saved.has(dir)) {
+    const held = readJson(seatPath(dir));
+    saved.set(dir, held && typeof held === "object" && !Array.isArray(held) ? held : {});
   }
+  return saved.get(dir);
 };
 
-/** This process's answer first, then the file's. */
-export const seatEntry = (dir, config) => {
+/** This process's answer first, then the file's, either only while it lasts. */
+export const seatEntry = (dir, config, now = Date.now()) => {
   const key = seatKey(config);
   if (!key) return null;
-  return kept.get(key) ?? seatsSaved(dir)[key] ?? null;
+  const held = kept.get(key) ?? seatsSaved(dir)[key] ?? null;
+  return lasting(held, now) ? held : null;
 };
 
 export const seatHeld = (dir, config) => {
@@ -50,21 +63,24 @@ export const seatHeld = (dir, config) => {
   return typeof seat === "string" && seat ? seat : null;
 };
 
-/** Kept for this process, and in the file where it names a seat: a null answered under one call's run
- *  header is that call's, and a file keeping it would hand the next call no seat at all. A file that
- *  cannot be written is a seat asked again, never a failed write. */
-export const keepSeat = (dir, key, entry) => {
-  kept.set(key, entry);
-  if (!entry.seat) return;
+/** Kept for this process, and in the file unless `own` says the answer was this call's alone: a null
+ *  answered under one call's run header is that call's, and a file keeping it would hand the next call
+ *  no seat at all. A file that cannot be written is a seat asked again, never a failed write. */
+export const keepSeat = (dir, key, entry, { own = false, now = Date.now() } = {}) => {
+  const stamped = { ...entry, at: now };
+  kept.set(key, stamped);
+  if (own) return false;
   const path = seatPath(dir);
-  const temporary = `${path}.${process.pid}.tmp`;
   try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(temporary, `${JSON.stringify({ ...seatsSaved(dir), [key]: entry }, null, 2)}\n`, { mode: 0o600 });
-    renameSync(temporary, path);
+    underLock(`${path}.lock`, () => {
+      const merged = { ...(readJson(path) ?? {}), [key]: stamped };
+      writeJsonPrivate(path, merged);
+      saved.set(dir, merged);
+    }, { waits: QUIET_HOLDER_MS });
   } catch {
-    /* Nothing kept on disk: the next process asks core itself. */
+    return false;
   }
+  return true;
 };
 
 export const seatSaid = (dir) =>

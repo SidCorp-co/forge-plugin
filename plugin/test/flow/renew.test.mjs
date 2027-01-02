@@ -247,7 +247,10 @@ test("a lease cleared between the two reads is free, and refuses", async () => {
 test("an issue nobody holds is taken by the payload write itself, for the duration a write with no work under it is owed", async () => {
   field = null;
   status = "open";
+  sent.length = 0;
   const { answer, lines } = await said(() => renew(ISSUE, "ISS-1260"));
+  assert.deepEqual(sent.filter((one) => one.endsWith(":get")), ["forge_issues:get", "forge_issues:get"],
+    "the take's rung reuses the read the decision was made on: that read and the write's read-back, no third (ISS-187)");
   const took = leaseOf(field);
   assert.ok(took, "the write left a lease where there was none, which is the whole of the change");
   assert.equal(took.holder, "this-run");

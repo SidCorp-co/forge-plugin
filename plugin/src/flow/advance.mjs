@@ -95,7 +95,7 @@ const couldBeEarned = (body, status) => atLeast(status, body.status);
 const readsTheRecord = (body, given) => (given.set ? couldBeEarned(body, given.set) : true);
 
 const viewOf = async (reference, given) => {
-  const { documentId, body: raw } = await issueOf(reference);
+  const { documentId, body: raw } = await issueOf(reference, { dryRun: given.dryRun });
   const body = placedAt(raw);
   const cited = () => citedClauses(body);
   if (!readsTheRecord(body, given)) return { ...viewFrom(documentId, body, [], null, null, cited), unread: true };

@@ -109,7 +109,7 @@ export const writeJsonPrivate = (path, value) => {
    (ISS-2207). The lock is not strict, because a strict one never takes a dead holder's and one writer
    killed mid-write would then refuse every config write on the machine; it waits out the window a
    quiet holder is given instead, and only past it writes unguarded, leaving the trace that says so. */
-const QUIET_HOLDER_MS = 5_000;
+export const QUIET_HOLDER_MS = 5_000;
 
 /** `values` is what the write sets, or a function of the file as it stands under the lock returning
  *  that: a value built from what a key holds is built there, because built off this process's first

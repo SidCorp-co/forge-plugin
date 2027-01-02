@@ -8,9 +8,10 @@ import { documentIdOf } from "../../../tracker/issues.mjs";
 import { refuseIfGated } from "../../../resolve/visibility.mjs";
 import { finderSaid, issueLeased, renew } from "../../lease.mjs";
 
-export const issueOf = async (reference) => {
+// cm:why a dry run reads the seat kept and asks none, so it sends no request and writes no file its plan does not need (ISS-187)
+export const issueOf = async (reference, { dryRun = false } = {}) => {
   const documentId = await documentIdOf(reference);
-  const body = await issueLeased({ documentId });
+  const body = await issueLeased({ documentId }, false, !dryRun);
   return { documentId, body };
 };
 

@@ -4,12 +4,13 @@
    writer that sends the session id. */
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fakeTracker, projectRoom, ranAsync, tempHome, tempRoom } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
 import { sharedHolder, sharedHolderSaid } from "../../../src/flow/lease/dispatched.mjs";
+import { DOOR, NEGATIVE_MS, seatHeld, seatKey } from "../../../src/resolve/session/seat.mjs";
 
 const FORGE = new URL("../../../bin/forge", import.meta.url).pathname;
 const ISSUE = "55555555-5555-4555-8555-555555555555";
@@ -33,13 +34,13 @@ after(() => closing.forEach((close) => close()));
  *  the door answers, null for a core without it, and `accepts` the holders core places. */
 const UPLOADS = { forge_uploads: () => ({ id: "up-1", url: "/api/attachments/up/download" }) };
 
-const paneOn = async (seat, accepts, extra = {}, { held = null, answers = UPLOADS } = {}) => {
+const paneOn = async (seat, accepts, extra = {}, { held = null, answers = UPLOADS, shown = issue } = {}) => {
   let context = held;
   const written = [];
-  const state = { issues: [issue], comments: {}, answer: {}, seat };
+  const state = { issues: [shown], comments: {}, answer: {}, seat };
   state.answer.forge_issues = (args) => {
-    if (args.action === "list") return { issues: [issue], returned: 1, hasMore: false };
-    if (args.action !== "update") return { ...issue, sessionContext: context };
+    if (args.action === "list") return { issues: [shown], returned: 1, hasMore: false };
+    if (args.action !== "update") return { ...shown, sessionContext: context };
     const holder = args.data?.sessionContext?.lease?.holder;
     if (holder && !accepts.includes(holder)) {
       return { refused: `the lease's holder \`${holder}\` names no declared open run, no open session and no `
@@ -77,6 +78,7 @@ test("against a core with no door, a box pane writes the seat that core takes, r
   const pane = await paneOn(null, [BOX, `${BOX}-dev`], { FORGE_RUNNER_CONFIG_DIR: runner });
   await pane.attach();
   assert.deepEqual(pane.holders(), [BOX]);
+  assert.equal(pane.state.seatAsked, 1, "the no-door answer is kept for the next process, not asked again (ISS-187)");
 });
 
 test("off FORGE_RUNNER_CONFIG_DIR, the runner's seat is read from its default directory, as its bindings are (ISS-186)", async () => {
@@ -106,6 +108,56 @@ test("against a core with no door and off a box, the session id stays the holder
   const pane = await paneOn(null, [SESSION]);
   await pane.attach();
   assert.deepEqual(pane.holders(), [SESSION]);
+  assert.equal(pane.state.seatAsked, 1, "a machine that is no runner box is asked about once, not by each process (ISS-187)");
+});
+
+test("a negative answer is kept for its window and asked again after it, so a core that gains the door is heard (ISS-187)", async () => {
+  const pane = await paneOn(null, [SESSION]);
+  await pane.attach();
+  assert.equal(pane.state.seatAsked, 1);
+  const file = join(pane.home, "forge", "lease-seat.json");
+  const kept = JSON.parse(readFileSync(file, "utf8"));
+  for (const entry of Object.values(kept)) entry.at -= NEGATIVE_MS + 1000;
+  writeFileSync(file, JSON.stringify(kept));
+  pane.state.seat = { seat: ACCOUNT, box: false, seats: [ACCOUNT] };
+  const report = await pane.run("doctor");
+  assert.equal(pane.state.seatAsked, 2, "the window passed, so the next process asked again");
+  assert.match(report.stdout, new RegExp(`lease holder\\s+${ACCOUNT}`, "u"), report.stdout);
+});
+
+test("record landed --dry-run sends no seat request and writes no seat file (ISS-187)", async () => {
+  const lease = { holder: SESSION, agent: "a-test-agent", pid: 1, renewedAt: new Date().toISOString(), minutes: 60 };
+  const pane = await paneOn({ seat: null, box: true, seats: [BOX] }, [BOX], {}, {
+    held: { lease },
+    answers: { forge_config: () => ({ config: { baseBranch: "master" } }) },
+    shown: { ...issue, status: "open" },
+  });
+  const dry = await pane.run("record", "landed", "ISS-698", "--sha", "a".repeat(40), "--dry-run");
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /renewed: this run holds it/u, "the plan read the lease under the holder it holds");
+  assert.equal(pane.state.seatAsked ?? 0, 0);
+  assert.equal(existsSync(join(pane.home, "forge", "lease-seat.json")), false);
+});
+
+test("the seat file is written through the shared private writer, which sweeps a stranded temp file (ISS-187)", async () => {
+  const pane = await paneOn({ seat: ACCOUNT, box: false, seats: [ACCOUNT] }, [ACCOUNT]);
+  const stranded = join(pane.home, "forge", "lease-seat.json.424242.tmp");
+  writeFileSync(stranded, "{}");
+  const old = new Date(Date.now() - 10 * 60_000);
+  utimesSync(stranded, old, old);
+  await pane.attach();
+  assert.equal(existsSync(stranded), false, "the writer's sweep took the stranded temp file");
+  assert.equal(statSync(join(pane.home, "forge", "lease-seat.json")).mode & 0o777, 0o600);
+});
+
+test("a process reads the seat file once, however many holder reads it makes (ISS-187)", () => {
+  const dir = tempRoom("seat-read-once-");
+  const config = { url: "https://forge.example.test/mcp", token: "t-read-once" };
+  const key = seatKey(config);
+  writeFileSync(join(dir, "lease-seat.json"), JSON.stringify({ [key]: { seat: BOX, from: DOOR, at: Date.now() } }));
+  assert.equal(seatHeld(dir, config), BOX);
+  writeFileSync(join(dir, "lease-seat.json"), JSON.stringify({ [key]: { seat: ACCOUNT, from: DOOR, at: Date.now() } }));
+  assert.equal(seatHeld(dir, config), BOX, "the second read is this process's first, not the file again");
 });
 
 test("a run that named itself writes its own id and asks no seat", async () => {

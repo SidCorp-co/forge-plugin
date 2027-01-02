@@ -450,10 +450,8 @@ export const canonical = (value) => {
 };
 
 // cm:why every lease read passes here and every lease write through setLease, so the seat is asked before any holder is read, whichever verb reaches a lease first (ISS-186)
-export const issueLeased = async (args, soft = false) => {
-  const [issue] = await Promise.all([(soft ? tried : scoped)("forge_issues", { action: "get", ...args }), seatAsked()]);
-  return issue;
-};
+export const issueLeased = async (args, soft = false, asking = true) =>
+  (await Promise.all([(soft ? tried : scoped)("forge_issues", { action: "get", ...args }), asking && seatAsked()]))[0];
 
 /* Where the lease is read from, in one place. Softly, the transport's own refusal comes back in place of the context: a caller that asks for it has a record up already, and every failure it meets owes a message naming that record. */
 export const readContext = async (documentId, soft = false) => {
@@ -570,9 +568,10 @@ export const releaseOwed = async (say = console.error) => {
 
 /* Every payload write renews the lease; another run's is refused, a read needs none, and `finder` is the one conditional renewal, answered by the return, which is the `sessionContext` this call SENT — the object the write after it is conditional on, and the one the tracker certainly holds, a reply having passed the transport's fence strip (ISS-1219): asked for by the two writes a finder may make, a comment and an edge, and inherited by nobody, because the field writer awaits this and reads none of it, and a `false` handed back unasked would license a write on another run's issue. What it answers nothing about is whether a LIVE lease may be written past: a comment is additive and is posted anyway, an edge moves what a dispatch may take and is not, so the caller that cares reads `notAnothers` or `anothersHold` for itself — after this call, so that nothing is written having read another run's lease. The lapsed reread below is outside the option — a handoff mid-write is a handoff whoever is writing. */
 export const renew = async (documentId, ref, next = undefined, patch = null, { finder = false } = {}) => {
-  const context = await readContext(documentId);
+  const issue = await issueFor(documentId);
+  const context = issue?.[FIELD] ?? null;
   const holder = sessionOf();
-  const decided = await leaseDecided(documentId, context, ref, { finder });
+  const decided = await leaseDecided(documentId, context, ref, { finder, read: issue });
   if (decided.act === "refused") fail(decided.said);
   if (decided.act === "none") return false;
   if (decided.act === "take") {

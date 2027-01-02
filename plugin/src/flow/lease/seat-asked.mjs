@@ -5,18 +5,18 @@
 import { DECLARED_SOURCES, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
 import { DOOR, NO_DOOR, keepSeat, runnerSeat, seatAnswered, seatEntry, seatKey } from "../../resolve/session/seat.mjs";
 import { routeAbsent } from "../../tracker/declared/no-route.mjs";
-import { tried } from "../../tracker/rest.mjs";
+import { RUN_VAR, tried } from "../../tracker/rest.mjs";
 
 const asking = new Map();
 
 // cm:why only a route absent is an older core; any other refusal, an unknown project's 404 among them, places and keeps nothing, and the write it precedes meets the same tracker and says why (ISS-186)
-const asked = async (dir, key, held) => {
+const asked = async (dir, key) => {
   const answer = await tried("forge_issues.lease_seat", {});
-  if (answer?.refused && !routeAbsent(answer.refused)) return held?.seat ?? null;
+  if (answer?.refused && !routeAbsent(answer.refused)) return null;
   const entry = answer?.refused
     ? { seat: runnerSeat(), from: NO_DOOR }
     : { seat: seatAnswered(answer), from: DOOR };
-  keepSeat(dir, key, entry);
+  keepSeat(dir, key, entry, { own: entry.from === DOOR && !entry.seat && Boolean(process.env[RUN_VAR]) });
   return entry.seat;
 };
 
@@ -29,7 +29,7 @@ export const seatAsked = () => {
   const key = seatKey(config);
   if (!key) return Promise.resolve(null);
   const held = seatEntry(dir, config);
-  if (held?.from === DOOR) return Promise.resolve(held.seat ?? null);
-  if (!asking.has(key)) asking.set(key, asked(dir, key, held));
+  if (held) return Promise.resolve(held.seat ?? null);
+  if (!asking.has(key)) asking.set(key, asked(dir, key));
   return asking.get(key);
 };
