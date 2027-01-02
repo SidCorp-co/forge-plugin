@@ -5,7 +5,7 @@
 import { DECLARED_SOURCES, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
 import { DOOR, NO_DOOR, keepSeat, runnerSeat, seatAnswered, seatEntry, seatKey } from "../../resolve/session/seat.mjs";
 import { routeAbsent } from "../../tracker/declared/no-route.mjs";
-import { RUN_VAR, tried } from "../../tracker/rest.mjs";
+import { tried } from "../../tracker/rest.mjs";
 
 const asking = new Map();
 
@@ -16,7 +16,7 @@ const asked = async (dir, key) => {
   const entry = answer?.refused
     ? { seat: runnerSeat(), from: NO_DOOR }
     : { seat: seatAnswered(answer), from: DOOR };
-  keepSeat(dir, key, entry, { own: entry.from === DOOR && !entry.seat && Boolean(process.env[RUN_VAR]) });
+  keepSeat(dir, key, entry, { own: entry.from === DOOR && !entry.seat && Boolean(process.env.FORGE_RUN) });
   return entry.seat;
 };
 
