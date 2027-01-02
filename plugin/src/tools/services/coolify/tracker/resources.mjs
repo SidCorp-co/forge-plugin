@@ -8,6 +8,7 @@ import { didYouMean } from "../../../../suggest.mjs";
 import { callTool } from "../../../../tracker/rest.mjs";
 import { rowFor } from "../../../../tracker/routes.mjs";
 import { keysOf, rendered, wrapper } from "../shape.mjs";
+import { preview } from "./tracker.mjs";
 import { TRACKER_GROUPS, TRACKER_SCOPE, consentRefusal, trackerRouteLines } from "../chosen-route.mjs";
 
 const integration = { integration: "integrationId" };
@@ -41,18 +42,11 @@ const ACTIONS = {
 };
 
 const SWITCHES = ["--yes", "--dry-run", "--json", "--table"];
-const AIMED = "<projectId>";
 
 const LISTING = ["backups", "runs"];
 const bodyOf = (answer) => {
   const named = wrapper(answer, LISTING);
   return named ? answer[named] : answer;
-};
-
-const preview = (key, args) => {
-  const { page } = rowFor(key, args).requests(args, AIMED);
-  console.log(`${page.method ?? "GET"} /api${page.path}`);
-  if (page.body) console.log(JSON.stringify(page.body, null, 2));
 };
 
 /** One action of one of the four groups, end to end; its refusals end naming the route, as every

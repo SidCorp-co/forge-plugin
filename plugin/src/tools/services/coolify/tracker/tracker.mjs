@@ -48,7 +48,7 @@ const AIMED = "<projectId>";
 
 /* Off the row that would make the request rather than off a second description of it: a preview
    built here would be the one thing no captured pair judges. */
-const preview = (key, args) => {
+export const preview = (key, args) => {
   const { page } = rowFor(key, args).requests(args, AIMED);
   console.log(`${page.method ?? "GET"} /api${page.path}`);
   if (page.body) console.log(JSON.stringify(page.body, null, 2));
