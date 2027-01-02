@@ -32,12 +32,12 @@ const ACTIONS = {
     takes: { ...integration, database: "database", backup: "backup" } },
   "backup runs": { key: "forge_coolify.backup_runs", needs: ["database", "backup"],
     takes: { ...integration, database: "database", backup: "backup" } },
-  "restore start": { key: "forge_coolify.restore_start", needs: ["database", "backup", "run", "into"],
-    takes: { ...integration, database: "database", backup: "backup", run: "run", into: "into",
+  "restore start": { key: "forge_coolify.restore_start", needs: ["database", "backup", "run", "scratch"],
+    takes: { ...integration, database: "database", backup: "backup", run: "run", scratch: "into",
       "pg-database": "postgresDatabase" },
     switches: { "--create-database": "createDatabase" } },
-  "restore status": { key: "forge_coolify.restore_status", needs: ["into", "activity"],
-    takes: { ...integration, into: "into", activity: "activityId" } },
+  "restore status": { key: "forge_coolify.restore_status", needs: ["scratch", "activity"],
+    takes: { ...integration, scratch: "into", activity: "activityId" } },
 };
 
 const SWITCHES = ["--yes", "--dry-run", "--json", "--table"];

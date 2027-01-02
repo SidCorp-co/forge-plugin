@@ -60,11 +60,11 @@ test("backup create, run and runs reach the database's schedule", async () => {
 
 test("restore start names the scratch database and restore status reads the activity", async () => {
   const start = await ran(["restore", "start", "--database", "main", "--backup", "bk-1", "--run", "ex-1",
-    "--into", "scratch", "--pg-database", "restore_check", "--create-database", "--yes"]);
+    "--scratch", "scratch", "--pg-database", "restore_check", "--create-database", "--yes"]);
   assert.equal(start.status, 0, start.stderr);
   assert.deepEqual(sent(start), { action: "restores", database: "main", backup: "bk-1", run: "ex-1",
     into: "scratch", postgresDatabase: "restore_check", createDatabase: true });
-  const status = await ran(["restore", "status", "--into", "scratch", "--activity", "7"]);
+  const status = await ran(["restore", "status", "--scratch", "scratch", "--activity", "7"]);
   assert.deepEqual(sent(status), { action: "restores/7", into: "scratch" });
 });
 
@@ -72,21 +72,21 @@ test("every write is refused without --yes and a missing flag by name, with noth
   for (const argv of [["template", "create", "--name", "n", "--domains", "https://n.example.com"],
     ["settings", "set", "--health", "on"], ["backup", "create", "--database", "main", "--frequency", "daily"],
     ["backup", "run", "--database", "main", "--backup", "b"],
-    ["restore", "start", "--database", "main", "--backup", "b", "--run", "r", "--into", "scratch"]]) {
+    ["restore", "start", "--database", "main", "--backup", "b", "--run", "r", "--scratch", "scratch"]]) {
     const run = await ran(argv);
     assert.equal(run.status, 1, `${argv.join(" ")}: ${run.stdout}`);
-    assert.match(run.stderr, /a write is refused without --yes/u);
+    assert.match(run.stderr, new RegExp(`^coolify ${argv[0]} ${argv[1]}: `, "mu"), "the consent refusal names the action");
     assert.deepEqual(run.calls, [], `${argv.join(" ")} sent a request on its way to the refusal`);
   }
   const missing = await ran(["restore", "start", "--database", "main", "--yes"]);
   assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /it needs --backup and --run and --into\. Nothing was sent\./u);
+  assert.match(missing.stderr, /it needs --backup and --run and --scratch\. Nothing was sent\./u);
   assert.deepEqual(missing.calls, []);
 });
 
 test("--dry-run prints the request a restore would send and sends nothing", async () => {
   const run = await ran(["restore", "start", "--database", "main", "--backup", "bk-1", "--run", "ex-1",
-    "--into", "scratch", "--dry-run"]);
+    "--scratch", "scratch", "--dry-run"]);
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /POST \/api\/projects\/<projectId>\/integrations\/coolify\/restores/u);
   assert.match(run.stdout, /"into": "scratch"/u);

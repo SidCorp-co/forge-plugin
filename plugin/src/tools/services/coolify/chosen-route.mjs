@@ -122,11 +122,11 @@ export const ENV_USAGE = [
 /* ISS-2427's groups: each row's name, line and usage, whose flags are what the parser takes. */
 const INTEGRATION = "  --integration I  which binding, where the project has more than one";
 const TEMPLATE_USAGE = [
-  "Usage: forge coolify template create --name N --domains D [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
+  "Usage: forge coolify template create [--name N] [--domains D] [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
   "A new application made from one the binding deploys, on its server: the platform copies its build",
   "pack, variables and health check; it takes its own name and domains and joins the binding undeployed.",
   "",
-  "  --name N         the new application's name",
+  "  --name N         the new application's name; it needs this and --domains",
   "  --domains D      its own domains, comma-separated URLs; never the template's",
   "  --from R         the bound application copied, where the binding deploys more than one",
   "  --label L        its label in the binding; its name where not given",
@@ -159,14 +159,14 @@ const SETTINGS_USAGE = [
 ].join("\n");
 
 const BACKUP_USAGE = [
-  "Usage: forge coolify backup <list | create | run | runs> --database D [--frequency F] [--backup B] [--keep N] [--now] [--integration I] [--yes] [--dry-run]",
+  "Usage: forge coolify backup <list | create | run | runs> [--database D] [--frequency F] [--backup B] [--keep N] [--now] [--integration I] [--yes] [--dry-run]",
   "Scheduled backups of a database the binding names under its databases, and each run's result.",
   "",
   "  list             every schedule of the database, each with its runs",
   "  create           schedule one: --frequency daily, hourly or a cron line; --now takes one at once",
   "  run              take one backup of schedule --backup now",
   "  runs             the runs of schedule --backup, newest first, each with its status and file",
-  "  --database D     the bound database, by label or uuid",
+  "  --database D     the bound database, by label or uuid; every action needs it",
   "  --keep N         how many backups it keeps on the server",
   INTEGRATION,
   "  --yes            carry out a create or run; without it they are refused",
@@ -174,13 +174,13 @@ const BACKUP_USAGE = [
 ].join("\n");
 
 const RESTORE_USAGE = [
-  "Usage: forge coolify restore <start | status> --into S [--database D] [--backup B] [--run X] [--pg-database N] [--create-database] [--activity A] [--integration I] [--yes] [--dry-run]",
+  "Usage: forge coolify restore <start | status> [--scratch S] [--database D] [--backup B] [--run X] [--pg-database N] [--create-database] [--activity A] [--integration I] [--yes] [--dry-run]",
   "One backup run restored into a scratch database the binding names, never the database it was",
   "taken of, and whether that restore succeeded.",
   "",
-  "  start            restore run --run of --backup of --database into --into",
+  "  start            restore run --run of --backup of --database into --scratch",
   "  status           read restore --activity: succeeded is true, false, or null while it runs",
-  "  --into S         a database bound with scratch: true, on the backup's server",
+  "  --scratch S      a database bound with scratch: true, on the backup's server",
   "  --pg-database N  the database inside it to restore into; --create-database makes it",
   INTEGRATION,
   "  --yes            carry out a start; without it a start is refused",
