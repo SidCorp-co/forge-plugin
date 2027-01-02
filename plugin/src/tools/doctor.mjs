@@ -76,7 +76,7 @@ const checkSession = () => {
   return line(source === INHERITED ? NOTE : OK, "session id", `${id}  ← ${said}`);
 };
 
-// cm:why the holder is its own row because a lease is written under the seat core places where no run id was handed in, which the session row never names (ISS-186)
+// cm:why the session row says which run this is and this row whose a lease is, two answers that part wherever core placed a seat (ISS-186)
 const checkHolder = () => {
   const { id, source, said } = holderSourced();
   if (!id) {
