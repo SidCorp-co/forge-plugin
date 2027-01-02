@@ -83,7 +83,7 @@ export const endedLines = (state) => {
   return lines;
 };
 
-export const verifiedLine =(verification, identity) => (verification === "unverified"
+export const verifiedLine = (verification, identity) => (verification === "unverified"
   ? "unverified: the project declares no live verify probe, so only the account says this commit is serving"
   : `probed: the deployment's probes read ${identity ?? "(no identity returned)"}`);
 
