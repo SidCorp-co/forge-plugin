@@ -74,18 +74,15 @@ export const coolifyRoutes = ({ one, query }) => ({
   ...resourceRoutes({ one, query }),
 });
 
-/* A number typed as a flag arrives a string, and core's strict bodies take a number. */
-const num = (value) => (value === undefined ? undefined : Number(value));
 const some = (held) => {
   const kept = filled(held);
   return Object.keys(kept).length ? kept : undefined;
 };
 const health = (args) => some({
-  enabled: args.healthEnabled === undefined ? (args.healthPath === undefined ? undefined : true)
-    : args.healthEnabled === "on",
-  path: args.healthPath, port: num(args.healthPort), intervalSeconds: num(args.healthInterval),
+  enabled: args.healthEnabled ?? (args.healthPath === undefined ? undefined : true),
+  path: args.healthPath, port: args.healthPort, intervalSeconds: args.healthInterval,
 });
-const rolling = (args) => some({ drainSeconds: num(args.drainSeconds), stopGraceSeconds: num(args.stopGraceSeconds) });
+const rolling = (args) => some({ drainSeconds: args.drainSeconds, stopGraceSeconds: args.stopGraceSeconds });
 const root = (project) => `/projects/${project}/integrations/coolify`;
 const at = (project, tail) => `${root(project)}/${tail}`;
 const seg = (value) => encodeURIComponent(value ?? "");
@@ -98,7 +95,7 @@ const resourceRoutes = ({ one, query }) => declared({
     writes: true,
     requests: (args, project) => one(at(project, "applications/templated"), "POST", filled({
       integrationId: args.integrationId, from: args.from, name: args.name, label: args.label,
-      domains: args.domains?.split(",").map((one) => one.trim()).filter(Boolean), server: args.server,
+      domains: args.domains, server: args.server,
       healthCheck: health(args), rolling: rolling(args),
     })),
   },
@@ -121,7 +118,7 @@ const resourceRoutes = ({ one, query }) => declared({
     writes: true,
     requests: (args, project) => one(at(project, "backups"), "POST", filled({
       integrationId: args.integrationId, database: args.database, frequency: args.frequency,
-      runNow: args.runNow, keepLocally: some({ amount: num(args.keepAmount) }),
+      runNow: args.runNow, keepLocally: some({ amount: args.keepAmount }),
     })),
   },
   "forge_coolify.backup_run": {

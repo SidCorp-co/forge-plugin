@@ -88,6 +88,27 @@ test("every write is refused without --yes and a missing flag by name, with noth
   assert.deepEqual(stray.calls, []);
 });
 
+test("a value the flag's type cannot take is refused by flag, value and type, with nothing sent", async () => {
+  for (const [argv, flag, word, takes] of [
+    [["settings", "set", "--health", "yes"], "--health", "yes", "on or off"],
+    [["settings", "set", "--health", "true"], "--health", "true", "on or off"],
+    [["settings", "set", "--drain", "abc"], "--drain", "abc", "a whole number"],
+    [["settings", "set", "--health-port", "x"], "--health-port", "x", "a whole number"],
+    [["settings", "set", "--stop-grace", "1.5"], "--stop-grace", "1.5", "a whole number"],
+    [["backup", "create", "--database", "main", "--frequency", "daily", "--keep", "many"], "--keep", "many", "a whole number"],
+    [["template", "create", "--name", "n", "--domains", " , "], "--domains", " , ", "comma-separated values"],
+  ]) {
+    const run = await ran([...argv, "--yes"]);
+    assert.equal(run.status, 1, `${argv.join(" ")}: ${run.stdout}`);
+    assert.ok(run.stderr.includes(`coolify ${argv[0]} ${argv[1]} ${flag}: it takes ${takes}, not \`${word}\`. Nothing was sent.`),
+      run.stderr);
+    assert.deepEqual(run.calls, [], `${argv.join(" ")} sent a request on its way to the refusal`);
+  }
+  const on = await ran(["settings", "set", "--health", "on", "--health-interval", "5", "--yes"]);
+  assert.equal(on.status, 0, on.stderr);
+  assert.deepEqual(sent(on), { action: "settings", healthCheck: { enabled: true, intervalSeconds: 5 } });
+});
+
 test("--dry-run prints the request a restore would send and sends nothing", async () => {
   const run = await ran(["restore", "start", "--database", "main", "--backup", "bk-1", "--run", "ex-1",
     "--scratch", "scratch", "--dry-run"]);

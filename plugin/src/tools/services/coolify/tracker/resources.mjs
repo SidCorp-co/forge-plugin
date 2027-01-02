@@ -18,6 +18,16 @@ const bodyOf = (answer) => {
 
 const listedFlags = (names, joint) => names.map((flag) => `--${flag}`).join(joint);
 
+const valueOf = (one, word, said, usage) => {
+  if (one.switch) return true;
+  if (!one.type) return word;
+  const value = one.type.read(word);
+  if (value === undefined) {
+    fail(`${said} --${one.flag}: it takes ${one.type.takes}, not \`${word}\`. Nothing was sent.\n${firstLine(usage)}`);
+  }
+  return value;
+};
+
 const argsOf = (row, given, said, usage) => {
   const stray = Object.keys(given).filter((flag) => !SWITCHES.includes(`--${flag}`)
     && !row.takes.some((one) => one.flag === flag));
@@ -28,7 +38,7 @@ const argsOf = (row, given, said, usage) => {
   const missing = row.needs.filter((flag) => given[flag] === undefined);
   if (missing.length) fail(`${said}: it needs ${listedFlags(missing, " and ")}. Nothing was sent.\n${firstLine(usage)}`);
   return Object.fromEntries(row.takes.flatMap((one) => (given[one.flag] === undefined ? []
-    : [[one.field, one.switch ? true : given[one.flag]]])));
+    : [[one.field, valueOf(one, given[one.flag], said, usage)]])));
 };
 
 export const runResource = async (name, argv) => {

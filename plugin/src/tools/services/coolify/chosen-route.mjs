@@ -123,8 +123,18 @@ export const ENV_USAGE = [
   "  --dry-run        print the request that would be sent, its value masked, and send nothing",
 ].join("\n");
 
+// cm:why a group flag's value is read to its type here, once, so the route rows convert nothing: `--health yes` went out as off and `--drain abc` as null (ISS-190)
+const WHOLE = { takes: "a whole number",
+  read: (word) => (/^\d+$/u.test(word) && Number.isSafeInteger(Number(word)) ? Number(word) : undefined) };
+const ON_OFF = { takes: "on or off", read: (word) => (word === "on" ? true : word === "off" ? false : undefined) };
+const LIST = { takes: "comma-separated values",
+  read: (word) => {
+    const held = word.split(",").map((one) => one.trim()).filter(Boolean);
+    return held.length ? held : undefined;
+  } };
+
 const INTEGRATION_FLAG = { flag: "integration", field: "integrationId", shown: "I", line: INTEGRATION };
-const DRAIN = { flag: "drain", field: "drainSeconds", shown: "N",
+const DRAIN = { flag: "drain", field: "drainSeconds", shown: "N", type: WHOLE,
   line: "  --drain N        seconds the old container serves once the new one is healthy" };
 const DATABASE = { flag: "database", field: "database", shown: "D" };
 const BACKUP = { flag: "backup", field: "backup", shown: "B" };
@@ -136,14 +146,14 @@ const RESOURCE_GROUPS = [
       "pack, variables and health check; it takes its own name and domains and joins the binding undeployed."],
     flags: [
       { flag: "name", field: "name", shown: "N", line: "  --name N         the new application's name; it needs this and --domains" },
-      { flag: "domains", field: "domains", shown: "D",
+      { flag: "domains", field: "domains", shown: "D", type: LIST,
         line: "  --domains D      its own domains, comma-separated URLs; never the template's" },
       { flag: "from", field: "from", shown: "R",
         line: "  --from R         the bound application copied, where the binding deploys more than one" },
       { flag: "label", field: "label", shown: "L", line: "  --label L        its label in the binding; its name where not given" },
       { flag: "server", field: "server", shown: "S", line: "  --server S       refused unless it is the server the template runs on" },
       { flag: "health-path", field: "healthPath", shown: "P", line: "  --health-path P  turn its health check on at path P" },
-      { flag: "health-port", field: "healthPort", shown: "N", line: "  --health-port N  the port the health check asks" },
+      { flag: "health-port", field: "healthPort", shown: "N", type: WHOLE, line: "  --health-port N  the port the health check asks" },
       DRAIN, INTEGRATION_FLAG,
     ],
     acts: [{ name: "create", needs: ["name", "domains"],
@@ -155,13 +165,13 @@ const RESOURCE_GROUPS = [
     flags: [
       { flag: "resource", field: "resourceUuid", shown: "R",
         line: "  --resource R     which application, where the binding deploys more than one" },
-      { flag: "health", field: "healthEnabled", shown: "on|off", line: "  --health on|off  the health check on or off" },
+      { flag: "health", field: "healthEnabled", shown: "on|off", type: ON_OFF, line: "  --health on|off  the health check on or off" },
       { flag: "health-path", field: "healthPath", shown: "P", line: "  --health-path P  the path it asks, as /health" },
-      { flag: "health-port", field: "healthPort", shown: "N", line: "  --health-port N  the port it asks" },
-      { flag: "health-interval", field: "healthInterval", shown: "N",
+      { flag: "health-port", field: "healthPort", shown: "N", type: WHOLE, line: "  --health-port N  the port it asks" },
+      { flag: "health-interval", field: "healthInterval", shown: "N", type: WHOLE,
         line: "  --health-interval N  seconds between two checks" },
       DRAIN,
-      { flag: "stop-grace", field: "stopGraceSeconds", shown: "N",
+      { flag: "stop-grace", field: "stopGraceSeconds", shown: "N", type: WHOLE,
         line: "  --stop-grace N   seconds the old container is given to stop" },
       INTEGRATION_FLAG,
     ],
@@ -177,7 +187,7 @@ const RESOURCE_GROUPS = [
       { ...DATABASE, line: "  --database D     the bound database, by label or uuid; every action needs it" },
       { flag: "frequency", field: "frequency", shown: "F" },
       BACKUP,
-      { flag: "keep", field: "keepAmount", shown: "N", line: "  --keep N         how many backups it keeps on the server" },
+      { flag: "keep", field: "keepAmount", shown: "N", type: WHOLE, line: "  --keep N         how many backups it keeps on the server" },
       { flag: "now", field: "runNow", switch: true },
       INTEGRATION_FLAG,
     ],
