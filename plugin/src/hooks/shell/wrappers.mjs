@@ -1,12 +1,15 @@
-// What stands between sudo, env, exec, time, command, nohup, timeout or nice and the program it runs, spelled as the pattern `STARTS` and the stage verb finder in shell-spans.mjs both splice in.
+// What stands between a wrapper and the program it runs, spelled as the pattern `STARTS` and the stage verb finder in shell-spans.mjs both splice in, and which wrappers those readers read through at all.
 
 import { BLANKS, shellWord } from "./word.mjs";
 
 /* Each wrapper's row lists what of its own takes an argument, and the cluster rule is getopt's, as options.mjs states it for the write verbs. Whatever a row leaves out is read as bare, and a long one may still carry an `=value` of its own, which is how `sudo --preserve-env=PATH` and `env --ignore-signal=INT` spell theirs.
    sudo's are those its manual lists as taking an argument; `-h` is left off, since its host is attached only and a bare `-h` is the help. env's are GNU's and uutils'; `-S` is left off, its value being the command line itself, so reading it as taking none keeps the verb it carries in view; a quoted one is `SPLITS`'s. exec's `-a` names the program's zeroth argument; GNU time's `-f` and `-o` take a format and a file, `--output` being only a prefix of the name its table holds. `command` and `nohup` take none. timeout's `-k` and `-s` take a duration and a signal, and its `positional` is the duration every call names before its program; nice's `-n` takes the adjustment, and its old `-N` spelling is a bare cluster of digits.
-   `others` is the rest of a program's long options, sudo's from sudo.ws and env's from GNU and uutils alike: none takes a value here, and each is listed because a prefix it shares is no option's. */
+   `others` is the rest of a program's long options, sudo's from sudo.ws and env's from GNU and uutils alike: none takes a value here, and each is listed because a prefix it shares is no option's.
+   setsid's options take nothing; ionice's `-c`, `-n`, `-p`, `-P` and `-u` take a class, a level or an id, util-linux's; stdbuf's `-i`, `-o` and `-e` take a mode, GNU's.
+   `prefix` marks a word the shell reader reads through to the program after it, every reading of what stands before a verb being built from those rows (`WRAPPING`). `exec` carries none, counting only where a start stands before it; `xargs` and `npx` carry none, being read only by the word walk that asks what program a launcher runs. */
 const OPTIONS = {
   sudo: {
+    prefix: true,
     takes: "CDgpRrTtUu",
     chdir: ["D", "chdir"],
     long: ["chdir", "chroot", "close-from", "command-timeout", "group", "other-user", "prompt", "role", "type", "user"],
@@ -15,6 +18,7 @@ const OPTIONS = {
       "validate", "version"],
   },
   env: {
+    prefix: true,
     takes: "Cafu",
     chdir: ["C", "chdir"],
     long: ["argv0", "chdir", "file", "unset"],
@@ -22,21 +26,22 @@ const OPTIONS = {
       "split-string", "version"],
   },
   exec: { takes: "a", long: [] },
-  time: { takes: "fo", long: ["format", "output-file"], others: ["append", "help", "portability", "quiet", "verbose", "version"] },
-  command: { takes: "", long: [] },
-  nohup: { takes: "", long: [] },
-  nice: { takes: "n", long: ["adjustment"], others: ["help", "version"] },
-  timeout: { takes: "ks", long: ["kill-after", "signal"], others: ["foreground", "help", "preserve-status", "verbose", "version"], positional: 1 },
-  /* Read only by the word walk below, which asks what program a launcher runs; the shell reader's
-     patterns are built for its own prefix list and never reach these rows. */
-  setsid: { takes: "", long: [] },
-  ionice: { takes: "cnpPu", long: ["class", "classdata", "pid", "pgid", "uid"] },
-  stdbuf: { takes: "ioe", long: ["input", "output", "error"] },
+  time: { prefix: true, takes: "fo", long: ["format", "output-file"], others: ["append", "help", "portability", "quiet", "verbose", "version"] },
+  command: { prefix: true, takes: "", long: [] },
+  nohup: { prefix: true, takes: "", long: [] },
+  nice: { prefix: true, takes: "n", long: ["adjustment"], others: ["help", "version"] },
+  timeout: { prefix: true, takes: "ks", long: ["kill-after", "signal"], others: ["foreground", "help", "preserve-status", "verbose", "version"], positional: 1 },
+  setsid: { prefix: true, takes: "", long: [] },
+  ionice: { prefix: true, takes: "cnpPu", long: ["class", "classdata", "pid", "pgid", "uid"] },
+  stdbuf: { prefix: true, takes: "ioe", long: ["input", "output", "error"] },
   xargs: { takes: "adEILnPs", long: ["arg-file", "delimiter", "eof", "replace", "max-lines", "max-args", "max-procs", "max-chars"] },
   npx: { takes: "pc", long: ["package", "call"] },
 };
 
 const VALUE = shellWord(";&|()<>");
+
+/** The wrappers the shell reader reads through, off their rows. */
+export const WRAPPING = Object.keys(OPTIONS).filter((name) => OPTIONS[name].prefix);
 
 /** Whether the table names this wrapper. */
 export const wraps = (name) => Object.hasOwn(OPTIONS, name);

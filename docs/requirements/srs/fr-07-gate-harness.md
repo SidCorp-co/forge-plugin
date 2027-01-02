@@ -78,7 +78,7 @@ the moment they were asked for.
 - **AC-07-2-2** · Rev: 1 · Proof: plugin/test/gates/bash-guard.test.mjs "a literal inside a program is data, and the line that ran it is not"
   IF a write verb appears where a command starts THEN it SHALL count as a write, and one inside a
   data body SHALL not.
-- **AC-07-2-3** · Rev: 1 · Proof: plugin/test/gates/bash-guard.test.mjs "git's globals before the verb are read as git reads them"
+- **AC-07-2-3** · Rev: 1 · Proof: plugin/test/gates/bash-guard.test.mjs "a kill by name behind timeout, nice, setsid, ionice or stdbuf is refused in the words a bare one is"
   WHEN a wrapper or a prefix stands before a verb THEN the gates SHALL read the verb it runs.
 - **AC-07-2-4** · Rev: 1 · Proof: none yet — ISS-2123
   IF a call wrote a file under a name the command never spells THEN the gates SHALL either see that

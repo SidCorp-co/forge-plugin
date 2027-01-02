@@ -6,7 +6,7 @@ import { basename, isAbsolute, resolve } from "node:path";
 import { WRITE_CALLS } from "./program/writers.mjs";
 import { NAMED, known, optionsIn, targets, writes, writingOption } from "./shell/options.mjs";
 import { ESCAPED_IN_DOUBLE, handedOn, quotedOver, quoting, respelled, spans, ticksOpened, underOf, withinOf } from "./shell/walk.mjs";
-import { SPLITS, optionsAfter, wraps } from "./shell/wrappers.mjs";
+import { SPLITS, WRAPPING, optionsAfter, wraps } from "./shell/wrappers.mjs";
 import { BLANKS, shellWord } from "./shell/word.mjs";
 import { RUNNER, SHELL_OPTION, SHELL_WORD, literalWord, placeable, spacedSpans, worded } from "./shell/words.mjs";
 
@@ -14,8 +14,7 @@ export { BLANKS, ESCAPED_IN_DOUBLE, RUNNER, SHELL_OPTION, SHELL_WORD, SPLITS, pl
 
 /* What may precede a move and still leave it to this shell: a group, or a keyword whose condition or body runs here — never a `!`, which inverts. The destination is one optional shell word, `popd` has none, a `-n` moves the stack and not the shell so it is no move at all, and past a `--` a word beginning with one is the destination. */
 const KEYWORDS = "if|elif|while|until|then|else|do";
-/* The words that run the command after them rather than being it: the keywords, and the wrappers that hand the rest of the line to the program it names. Every reading of what stands before a verb is built from these two lists, so a word gained here is gained by all of them. `exec` is kept off the wrappers: as the argument of `docker`, `podman` or `kubectl` it names a subcommand whose command runs inside a container, so it counts only where a start stands before it (ISS-2877). */
-const WRAPPING = ["sudo", "command", "nohup", "time", "env", "timeout", "nice"];
+/* The words that run the command after them rather than being it: the keywords, and the wrappers that hand the rest of the line to the program it names, each marked on its row of the wrappers' table (`WRAPPING`). Every reading of what stands before a verb is built from these two lists, so a word gained there is gained by all of them. `exec` is kept off the wrappers: as the argument of `docker`, `podman` or `kubectl` it names a subcommand whose command runs inside a container, so it counts only where a start stands before it (ISS-2877). */
 const PREFIXES = `${WRAPPING.join("|")}|${KEYWORDS}|exec`;
 /* A wrapper's word with the options it may carry before its command, by its row of the wrappers' table. */
 const wrapped = (name) => `${name}${optionsAfter(name)}`;
