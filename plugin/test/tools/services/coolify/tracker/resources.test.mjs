@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 
-import { fakeTracker, projectRoom, ranAsync, tempRoom } from "../../../fixtures.mjs";
-import { OWN } from "../../../fixtures/own-keys.mjs";
+import { fakeTracker, projectRoom, ranAsync, tempRoom } from "../../../../fixtures.mjs";
+import { OWN } from "../../../../fixtures/own-keys.mjs";
 
-const FORGE = new URL("../../../../bin/forge", import.meta.url).pathname;
+const FORGE = new URL("../../../../../bin/forge", import.meta.url).pathname;
 
 const state = { answer: { forge_coolify: (args) => (args.action === "backups" ? { backups: [] } : { ok: true }) } };
 const tracker = await fakeTracker(state);

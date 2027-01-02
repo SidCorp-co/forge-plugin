@@ -7,10 +7,10 @@ import test, { after } from "node:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { fakeTracker, projectRoom, ranAsync, tempRoom } from "../../../fixtures.mjs";
-import { OWN } from "../../../fixtures/own-keys.mjs";
+import { fakeTracker, projectRoom, ranAsync, tempRoom } from "../../../../fixtures.mjs";
+import { OWN } from "../../../../fixtures/own-keys.mjs";
 
-const FORGE = new URL("../../../../bin/forge", import.meta.url).pathname;
+const FORGE = new URL("../../../../../bin/forge", import.meta.url).pathname;
 
 const ENV_ROWS = [{ key: "DATABASE_URL", value: "********" }, { key: "API_KEY", value: "********" }];
 
