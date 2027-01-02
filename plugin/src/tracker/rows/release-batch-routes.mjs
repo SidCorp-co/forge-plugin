@@ -6,7 +6,9 @@
    release has to be able to say so (ISS-1992). `record` is the route for a release performed
    outside a batch, and the only one here that closes issues: the tracker closes them on its own
    sanctioned path, so this CLI sends no status move of its own. Handed `one`, as coolify's rows are. */
-export const releaseBatchRoutes = ({ one, filled }) => ({
+import { filled } from "../answers/projections.mjs";
+
+export const releaseBatchRoutes = ({ one }) => ({
   "forge_release_batch.readiness": {
     project: true,
     requests: (args, project) => one(`/projects/${project}/release-readiness`),

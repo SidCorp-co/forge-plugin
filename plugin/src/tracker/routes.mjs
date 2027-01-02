@@ -337,7 +337,7 @@ export const ROUTES = {
   ...searchRoutes({ one }),
   ...sheetRoutes({ one }),
   ...treeRoutes({ one }),
-  ...releaseBatchRoutes({ one, filled }),
+  ...releaseBatchRoutes({ one }),
   "forge_config.get": {
     project: true,
     requests: (args, project) => one(`/projects/${project}`),
