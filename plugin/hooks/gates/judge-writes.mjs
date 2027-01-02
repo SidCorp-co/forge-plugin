@@ -107,27 +107,46 @@ const judgesMay = (path, brief) =>
   REQUIREMENT_VERDICTS.test(path) || ISSUE_VERDICTS.test(path) || BOX_OPEN.test(path)
   || BOX_ACT.test(path) || POST_READS.test(path) || judgedUpload(path, brief);
 
-/* The first positional after `api` is the path; a value-taking flag's own value never precedes it, so
-   the first token with no leading dash is it. */
-const apiPath = (rest) => rest.slice(rest.indexOf("api") + 1).find((one) => !one.startsWith("-")) ?? null;
+/* `forge-runner api`'s flags read as clap reads them (the runner's `cmd/api.rs:Args`): a short cluster
+   runs until a value-taking letter, whose value is the rest of the token or the next one. Its method is
+   `-X`/`--method` where given, else POST where a body is (`-d`, `-f`, `-F`, stdin `-` included), else
+   GET — so a body flag is a write unless the call names a reading method itself (forge ISS-2284). */
+const SHORT_VALUED = new Set(["X", "d", "f", "F", "H"]);
+const LONG_VALUED = new Set(["--method", "--request", "--data", "--field", "--form", "--header", "--project"]);
+const METHOD_FLAGS = new Set(["X", "--method", "--request"]);
+const BODY_FLAGS = new Set(["d", "f", "F", "--data", "--field", "--form"]);
+const apiCall = (rest) => {
+  const call = { path: null, method: null, body: false };
+  const take = (flag, value) => {
+    if (METHOD_FLAGS.has(flag) && value !== undefined) call.method = value;
+    if (BODY_FLAGS.has(flag)) call.body = true;
+  };
+  const args = rest.slice(rest.indexOf("api") + 1);
+  for (let at = 0; at < args.length; at += 1) {
+    const token = args[at];
+    if (token.startsWith("--")) {
+      const name = flagName(token);
+      if (!LONG_VALUED.has(name)) continue;
+      if (token.includes("=")) take(name, token.slice(name.length + 1));
+      else take(name, args[(at += 1)]);
+    } else if (token.startsWith("-") && token.length > 1) {
+      for (let one = 1; one < token.length; one += 1) {
+        const letter = token[one];
+        if (!SHORT_VALUED.has(letter)) continue;
+        take(letter, one + 1 < token.length ? token.slice(one + 1) : args[(at += 1)]);
+        break;
+      }
+    } else if (call.path === null) call.path = token;
+  }
+  return call;
+};
 
-/* `forge-runner api <path>` with a mutating method, written curl's way: `-X POST`, `-XPOST`, or
-   `--request POST`. A bare GET names no method and writes nothing. */
 const runnerBreaks = (rest, brief) => {
   if (firstWord(rest) !== "api") return null;
-  let mutates = false;
-  for (let at = 0; at < rest.length && !mutates; at += 1) {
-    const token = rest[at];
-    if (/^-X(?:POST|PUT|PATCH|DELETE)$/iu.test(token)) mutates = true;
-    const name = flagName(token);
-    if (name === "-X" || name === "--request") {
-      const value = token.includes("=") ? token.split("=")[1] : rest[at + 1];
-      if (value && METHOD.test(value)) mutates = true;
-    }
-  }
-  if (!mutates) return null;
-  const path = apiPath(rest)?.replace(/[?#].*$/u, "");
-  if (path && judgesMay(path, brief)) return null;
+  const { path, method, body } = apiCall(rest);
+  if (method === null ? !body : !METHOD.test(method)) return null;
+  const route = path?.replace(/[?#].*$/u, "");
+  if (route && judgesMay(route, brief)) return null;
   return "api";
 };
 

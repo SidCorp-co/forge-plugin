@@ -65,6 +65,19 @@ const REFUSED = [
   ["forge-runner api boxes/b1/report -X POST -d '{}'", "api", /raw tracker or configuration write/u],
   ["forge-runner api issues/ISS-46/attachments -X POST -F file=@shot.png", "api", /raw tracker or configuration write/u],
   ["forge-runner api projects/p1/knowledge/x -X PUT -d '{}'", "api", /raw tracker or configuration write/u],
+  /* forge-runner api sends POST whenever a body flag is given, with no -X (forge ISS-2284 c131-c133). */
+  ["forge-runner api issues/ISS-45/transition -f status=open", "api", /raw tracker or configuration write/u],
+  ["forge-runner api projects/p1/issues -F title=x", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-46/attachments -F file=@shot.png", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition -d '{\"status\":\"open\"}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition --data='{}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition --field status=open", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition -d - < body.json", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition -f status=@-", "api", /raw tracker or configuration write/u],
+  ["forge-runner api -d '{}' issues/ISS-45/transition", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition -fstatus=open", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45/transition -id '{}'", "api", /raw tracker or configuration write/u],
+  ["forge-runner api issues/ISS-45 --method PATCH -d '{}'", "api", /raw tracker or configuration write/u],
 ];
 
 for (const [command, label, cause] of REFUSED) {
@@ -104,6 +117,14 @@ const ALLOWED = [
   "forge-runner api projects/932d2e55/capabilities/check -X POST -d '{\"want\":\"a browser\"}'",
   "forge-runner api memory/search -X POST -d '{\"query\":\"box\"}'",
   "forge-runner api issues/ISS-45/attachments -X POST -F file=@shot.png",
+  "forge-runner api issues/ISS-45 -X GET -f fields=title",
+  "forge-runner api issues/ISS-45 --method=GET -d '{}'",
+  "forge-runner api issues/ISS-45 -i -H 'accept: application/json'",
+  "forge-runner api memory/search -d '{\"query\":\"box\"}'",
+  "forge-runner api projects/932d2e55/capabilities/check -f want=browser",
+  "forge-runner api issues/ISS-45/attachments -F file=@shot.png",
+  "forge-runner api boxes/b1/acts -d '{\"command\":[\"open\",\"https://x.example\"]}'",
+  "forge-runner api issues/ISS-45/verdicts -d '{\"criterion\":1,\"verdict\":\"pass\"}'",
 ];
 
 for (const command of ALLOWED) {
