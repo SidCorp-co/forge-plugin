@@ -148,6 +148,38 @@ test("a process that has already ended does not refuse the stop", async () => {
     "a pid no longer in the process table was still read as standing there");
 });
 
+/* The harness starts every Stop hook together, each a child of its own process: this suite stands in
+   for the harness (CLAUDE_PID), starting a stand-in for the box's `forge-runner hook --event Stop` in
+   the worktree at the moment it fires the stop check (forge ISS-2396 c2). */
+const besideTheStop = (wt, env) => {
+  const hook = spawn("sleep", ["5"], { cwd: wt, stdio: "ignore" });
+  return { hook: hook.pid, said: stopped({ ...env, CLAUDE_PID: String(process.pid) }, { transcript_path: transcript(), cwd: wt }) };
+};
+
+test("a Stop hook the harness started beside the stop check is no process the turn left standing", () => {
+  const { wt } = freshWorktree();
+  const { hook, said } = besideTheStop(wt, room());
+  try {
+    assert.equal(said, null, `the box's own Stop hook held the turn: ${said?.reason}`);
+  } finally {
+    stopStanding(hook);
+  }
+});
+
+test("a real leftover in the same worktree still holds the turn, with a Stop hook beside the stop check", async () => {
+  const { wt } = freshWorktree();
+  const left = spawnIn(wt);
+  await settled(1500);
+  const { hook, said } = besideTheStop(wt, room());
+  try {
+    assert.match(said?.reason ?? "", new RegExp(`still standing, pid ${left}`, "u"), said?.reason);
+    assert.doesNotMatch(said.reason, /among them/u, "the Stop hook beside it was counted too");
+  } finally {
+    stopStanding(hook);
+    stopStanding(left);
+  }
+});
+
 /* A wait as the corpus writes it: no `cd`, so the process keeps the session's own working
    directory — the checkout a worktree was cut from — and the worktree reading never sees it. */
 const ranIn = (command, tree) => {
