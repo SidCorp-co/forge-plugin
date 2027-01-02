@@ -35,6 +35,11 @@ it; the instance route's scope guard still runs while nothing is being sent.
 names what did not go and what would release it. Act on that; sending the same call again does not
 change what held it.
 
+**A deploy sends every target of its binding unless `--target` names one.** `deploy --target
+staging` sends that target alone, so staging goes out while production is held; a label the binding
+does not hold is refused naming those it holds. A production site's own binding stays held whichever
+target is named.
+
 **Past an existing target, the tracker's route makes and keeps what the binding covers.** `template
 create` makes a new application from one the binding deploys, on its server, with its own name and
 domains, and binds it; `settings` sets its health check and rolling replace and names what still

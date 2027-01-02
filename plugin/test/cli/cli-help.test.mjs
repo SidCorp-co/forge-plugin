@@ -225,7 +225,7 @@ const FIELDS_OF = {
     + " query, recheckWhen, scope, slug, source, sourceFilter, title, topK",
   tree: "across, archived, askId, kind, message, node, person, project, room, state, subject",
   cloudflare: null,
-  coolify: "activityId, backup, createDatabase, database, deploymentUuid, domains, drainSeconds, frequency, from, healthEnabled, healthInterval, healthPath, healthPort, integrationId, into, issueId, keepAmount, key, label, name, pipelineRunId, postgresDatabase, redeploy, resourceUuid, run, runNow, server, stopGraceSeconds, value",
+  coolify: "activityId, backup, createDatabase, database, deploymentUuid, domains, drainSeconds, frequency, from, healthEnabled, healthInterval, healthPath, healthPort, integrationId, into, issueId, keepAmount, key, label, name, pipelineRunId, postgresDatabase, redeploy, resourceUuid, run, runNow, server, stopGraceSeconds, target, value",
   "release-batch": "runId",
   google: null,
   sheet: null,

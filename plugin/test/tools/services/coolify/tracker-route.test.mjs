@@ -193,6 +193,20 @@ test("a write is refused without --yes, and --dry-run prints the request without
   assert.deepEqual(shown.calls, [], "a preview sends nothing");
 });
 
+/* ISS-2427 c7: one target of a binding goes out alone, staging while production is held. */
+test("deploy --target names the one target it sends, and without it the body names none", async () => {
+  chose(null);
+  const one = await ran("deploy", "--integration", BINDING.id, "--target", "staging", "--dry-run");
+  assert.equal(one.status, 0, one.stderr);
+  assert.match(one.stdout, /POST \/api\/projects\/<projectId>\/integrations\/coolify\/deploy/u);
+  assert.match(one.stdout, /"target": "staging"/u);
+  assert.deepEqual(one.calls, [], "a preview sends nothing");
+  const every = await ran("deploy", "--integration", BINDING.id, "--dry-run");
+  assert.doesNotMatch(every.stdout, /"target"/u, "no target deploys every one, as before");
+  const help = await ran("deploy", "-h");
+  assert.match(help.stdout, /--target T {7}that target of the binding alone/u);
+});
+
 /* Consent is the route table's `writes`, read per subcommand, so this follows the row rather than a
    list of names: a row that starts to act is refused here without a second edit anywhere. */
 test("each subcommand is refused without --yes exactly where its route row declares a write", async () => {
@@ -265,7 +279,7 @@ test("a subject that prints none of these rows makes no request for them", async
    selector rides and whether the row acts are asserted here rather than through a server. */
 test("every served name has a row, and each row names its own method, suffix and selector", () => {
   const asked = { integrationId: "i-1", resourceUuid: "r-1", deploymentUuid: "d-1",
-    issueId: "u-1", pipelineRunId: "p-1" };
+    issueId: "u-1", pipelineRunId: "p-1", target: "staging" };
   const made = (key) => ROUTES[key].requests(asked, "P").page;
   assert.deepEqual(Object.values(TRACKER_SERVED).filter((key) => !ROUTES[key]), [],
     "a name the verb serves with no row would refuse at the transport instead of answering");
@@ -275,7 +289,7 @@ test("every served name has a row, and each row names its own method, suffix and
   assert.deepEqual(made(TRACKER_SERVED.status),
     { method: "GET", path: "/projects/P/integrations/coolify/status?integrationId=i-1" });
   assert.deepEqual(made(TRACKER_SERVED.deploy), { path: "/projects/P/integrations/coolify/deploy",
-    method: "POST", body: { issueId: "u-1", pipelineRunId: "p-1", integrationId: "i-1" } });
+    method: "POST", body: { issueId: "u-1", pipelineRunId: "p-1", integrationId: "i-1", target: "staging" } });
   assert.deepEqual(made(TRACKER_SERVED.cancel), { path: "/projects/P/integrations/coolify/cancel",
     method: "POST", body: { integrationId: "i-1", deploymentUuid: "d-1" } });
 });

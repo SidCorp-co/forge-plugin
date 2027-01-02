@@ -34,8 +34,9 @@ export const coolifyRoutes = ({ one, query }) => ({
     project: true,
     writes: true,
     requests: (args, project) => one(`/projects/${project}/integrations/coolify/deploy`, "POST",
-      filled({ issueId: args.issueId, pipelineRunId: args.pipelineRunId, integrationId: args.integrationId })),
-    sends: ["issueId", "pipelineRunId", "integrationId"],
+      filled({ issueId: args.issueId, pipelineRunId: args.pipelineRunId, integrationId: args.integrationId,
+        target: args.target })),
+    sends: ["issueId", "pipelineRunId", "integrationId", "target"],
   },
   "forge_coolify.cancel": {
     project: true,
