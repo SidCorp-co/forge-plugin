@@ -116,6 +116,9 @@ test("an address that is no http address, or a criterion that is no number, is r
   refused(judged(["--url", "https://staging.example/\nTree: /tmp/builder", "--criteria", "1"]), /--url takes /u);
   refused(judged(["--url", "https://a.example", "--criteria", "0,two"]), /--criteria takes .*`0`, `two` are none/u);
   refused(judged(["--url", "https://a.example", "--criteria", "1,1"]), /--criteria names one criterion twice/u);
+  for (const wrong of ["c1", "1,,2", "1,2,"]) {
+    refused(judged(["--url", "https://a.example", "--criteria", wrong]), /--criteria takes .* none/u);
+  }
   refused(judged(["--url", "https://a.example", "--criteria", "1", "--identity", "two words"]), /--identity takes/u);
 });
 

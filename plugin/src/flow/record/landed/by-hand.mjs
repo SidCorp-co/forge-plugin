@@ -16,7 +16,7 @@ import { isCommit, sameCommit } from "../../../tracker/evidence.mjs";
 import { releasePolicy } from "../../../tracker/project-config.mjs";
 import { commitCarries } from "../../../git/carries.mjs";
 import { issueOf } from "../thread/posting.mjs";
-import { claimsSaid, criteriaOf, markMerged, moduleMapSaid } from "../merged.mjs";
+import { criteriaOf, markMerged, moduleMapSaid } from "../merged.mjs";
 import { FIELD, HOLDING, MINUTES, claimed, describe, freeRefusal, leaseOf, oweRelease, readContext, releaseOwed, renew,
   setLease, stateOf, takeableFree } from "../../lease.mjs";
 import { sessionHeld, sessionOf } from "../../../resolve/config.mjs";
@@ -90,7 +90,8 @@ export const LANDED_BLOCKS = [
   "     (--reason R follows the sha in that line)",
   "  4. the lease handed back, the last write",
   "The issue is left where the mark found it: the move to awaiting_release is a release's, never",
-  "this verb's. A step already standing is said and not made again: a mark at this sha. A step refused stops the call by name, says which steps already happened, and",
+  "this verb's. A step already standing is said and not made again: a mark at this sha, unless",
+  "--criteria names claims to add to it, which a mark at the same sha sends. A step refused stops the call by name, says which steps already happened, and",
   "keeps the lease, so the same call made again resumes where it stopped. --dry-run reads the issue",
   "and the base, prints every call the run would make, in order, and sends none.",
 ];
@@ -139,6 +140,14 @@ const readFlags = (argv, ref) => {
   return { ...given, sha, criteria: criteriaOf(given.criteria), dryRun: Boolean(given["dry-run"]) };
 };
 
+// cm:why a mark standing at the sha is not made again, save where --criteria names claims to add: a re-mark at the same commit adds them and keeps the mark (forge ISS-2403), and left unsent they were dropped while the call said the landing was recorded (ISS-192)
+const markStep = (issue, { sha, base, criteria }) => {
+  if (!sameCommit(issue.mergedCommitSha, sha)) return { sends: true, said: `marked merged at ${sha} on ${base}`, aside: "" };
+  if (!criteria.length) return { sends: false, said: `already marked merged at ${sha}` };
+  const said = `already marked merged at ${sha}, and marked again there to claim ${criteria.map((n) => `c${n}`).join(", ")}`;
+  return { sends: true, said, aside: ` — ${said}` };
+};
+
 const MOVE_SAID = {
   [OPENED]: `out of ${DRAFT}, the lease already written so the open issue is no one's to dispatch`,
   [HELD_AT]: "taken, as a claim would",
@@ -146,6 +155,7 @@ const MOVE_SAID = {
 
 const plan = (ref, documentId, issue, { sha, base, criteria }) => {
   const at = `/api/issues/${documentId}`;
+  const mark = markStep(issue, { sha, base, criteria });
   const road = roadOf(ref, issue.status);
   const lease = leaseStep(ref, issue.status, issue?.[FIELD], sessionHeld());
   if (lease.act === "refused") {
@@ -157,8 +167,10 @@ const plan = (ref, documentId, issue, { sha, base, criteria }) => {
     `  1. lease       PATCH ${at} {sessionContext.lease} — ${lease.said}`,
     ...road.map((to) => `     ${to.padEnd(11)} POST ${at}/transition {toStatus: "${to}"} — ${MOVE_SAID[to]}`),
     `  2. merged      git fetch ${REMOTE} ${base}; ${sha} must be on ${REMOTE}/${base}`,
-    `                 POST ${at}/merge {commit: "${sha}", target: "base", note: "${noteOf(sha, base)}"`
-      + `${criteria.length ? `, criteria: [${criteria.join(", ")}]` : ""}}`,
+    mark.sends
+      ? `                 POST ${at}/merge {commit: "${sha}", target: "base", note: "${noteOf(sha, base)}"`
+        + `${criteria.length ? `, criteria: [${criteria.join(", ")}]` : ""}}${mark.aside}`
+      : `                 nothing sent: ${mark.said}`,
     `  3. comment     POST ${at}/comments {body}`,
     `  4. lease back  PATCH ${at} {sessionContext.lease null, leaseLeft released} — the last write`,
   ].join("\n");
@@ -198,13 +210,14 @@ const run = async (ref, given) => {
       + "Land it on the base branch first, or name the sha the base carries.", done);
   }
   let claims = null;
-  if (sameCommit(issue.mergedCommitSha, facts.sha)) done.push(`already marked merged at ${facts.sha}`);
+  const mark = markStep(issue, facts);
+  if (!mark.sends) done.push(mark.said);
   else {
     const stamp = await step("2, merged", () => markMerged(documentId, ref, noteOf(facts.sha, base),
       { leased: true, commit: facts.sha, criteria: facts.criteria }));
-    done.push(`marked merged at ${facts.sha} on ${base}`);
+    done.push(mark.said);
     if (moduleMapSaid(stamp)) done.push(moduleMapSaid(stamp));
-    claims = claimsSaid(ref, facts.criteria, stamp.answer);
+    claims = stamp.claims;
   }
   const posted = await step("3, the comment", () => postComment(documentId, commentOf(given, facts), null, true));
   if (posted?.refused) stopped(ref, "3, the comment", posted.refused, done);

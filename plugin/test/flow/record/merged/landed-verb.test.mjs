@@ -231,8 +231,32 @@ test("a landing naming criteria 1 and 2 sends them on its mark, and one naming n
     "the hold that follows, and the flag that names them");
 });
 
+/* A mark already standing at the sha was said and not made again, and the criteria given beside it
+   were dropped without a word while the issue stayed held over them (ISS-192). */
+test("where the mark already stands at the sha, --criteria is sent on a re-mark there, and the plan says so", async () => {
+  const standing = () => ({ ...fresh(), mergedAt: "2026-10-31T00:00:00.000Z", mergedCommitSha: LANDED });
+  state.issues = [standing()];
+  state.comments["landed-verb-uuid"] = [];
+  const dry = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--criteria", "1,2", "--dry-run");
+  assert.equal(dry.status, 0, `${dry.stdout}${dry.stderr}`);
+  assert.match(dry.stdout, /POST \S+\/merge \{[^\n]*criteria: \[1, 2\]\} — already marked merged at \w+, and marked again there to claim c1, c2/u,
+    dry.stdout);
+  const run = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--criteria", "1,2");
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  const mark = writes().find((one) => one.args.action === "mark_merged");
+  assert.deepEqual(mark?.args.data.criteria, [1, 2], "the criteria travel on the re-mark rather than being dropped");
+  assert.match(run.stdout, /already marked merged at \w+, and marked again there to claim c1, c2/u);
+  assert.match(run.stdout, /ISS-61 {2}this landing claims c1, c2\./u);
+
+  state.issues = [standing()];
+  const bare = await forge("record", "landed", "ISS-61", "--sha", LANDED);
+  assert.equal(bare.status, 0, `${bare.stdout}${bare.stderr}`);
+  assert.equal(writes().filter((one) => one.args.action === "mark_merged").length, 0, "with nothing to add, the mark is not made again");
+  assert.match(bare.stdout, /ISS-61 {2}already marked merged at \w+\n/u);
+});
+
 test("a landing's `--criteria` that is not criteria numbers is refused before any request", async () => {
-  for (const wrong of ["c1", "0", "1,1"]) {
+  for (const wrong of ["c1", "0", "1,1", "1,,2", "1,2,"]) {
     state.issues = [fresh()];
     const run = await forge("record", "landed", "ISS-61", "--sha", LANDED, "--criteria", wrong);
     assert.equal(run.status, 1, `${wrong}: ${run.stdout}`);

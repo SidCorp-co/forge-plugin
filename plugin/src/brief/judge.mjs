@@ -5,6 +5,7 @@
    it names the program and, where it needs one, the directory to run it in (FB-26). docs/cli/brief.md. */
 import { fail } from "../resolve/settings.mjs";
 import { UNMET_FORM } from "../flow/route/unmet-form.mjs";
+import { criteriaRead } from "../flow/machine/criteria-flag.mjs";
 
 /** The role a judging run is dispatched as, which the hook holds to this form. */
 export const JUDGE_ROLE = "qa";
@@ -50,10 +51,8 @@ const urlsOf = (raw, key) => {
 };
 
 const criteriaOf = (raw) => {
-  const numbers = partsOf(raw);
-  const bad = numbers.filter((one) => !/^[1-9]\d*$/u.test(one));
-  if (bad.length) fail(`brief: --criteria takes the numbers of the criteria to judge, joined by commas, as 1,2,5, and ${none(bad)}.`);
-  if (new Set(numbers).size !== numbers.length) fail("brief: --criteria names one criterion twice. Name each one time.");
+  const { numbers, problem } = criteriaRead(raw, "the criteria to judge");
+  if (problem) fail(`brief: ${problem}.`);
   return numbers;
 };
 

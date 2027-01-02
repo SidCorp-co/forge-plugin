@@ -29,7 +29,10 @@ naming the step, core's own words, and every step already done; nothing after it
 lease stays with the run. A refusal before the first write leads with `nothing written`; a status
 the verb has no road from (`needs_info`, `on_hold`, `closed`, `dropped`) is one, and names
 `forge advance <ISS> --owed`. A step already standing is said and not made again — a mark at this sha — so the same call made again resumes where the last one
-stopped rather than failing on what it already wrote.
+stopped rather than failing on what it already wrote. The one exception is `--criteria` beside a mark
+already standing at the sha: core adds the claims of a re-mark at the same commit (forge ISS-2403),
+so the mark is sent again with them rather than the criteria being dropped under a line that says the
+landing was recorded (ISS-192).
 
 **The sha is whole and the base is read, not trusted.** A short sha is refused before any request
 (`COMMIT_NOT_WHOLE`, as core's mark refuses it), and the base branch is the project's `baseBranch`,

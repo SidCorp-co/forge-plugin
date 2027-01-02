@@ -24,6 +24,7 @@ import { commitCarries } from "../../git/carries.mjs";
 import { movedBetween, unreadableIn } from "../../git/moved.mjs";
 import { CLAUSES, NOTHING, TYPED, gitMarkForm } from "./judged/merged-clauses.mjs";
 import { NONE, lastMark, pathsIn } from "./judged/mark-read.mjs";
+import { criteriaRead, criteriaTakes } from "../machine/criteria-flag.mjs";
 
 const clause = (flag) => CLAUSES.find((one) => one.flag === flag);
 
@@ -267,7 +268,7 @@ const answerKept = async (answer, documentId, ref, commit) => {
     + `again:\n  ${undoForm(ref)}`);
 };
 
-/** The mark, and the audit comment it causes credited in the same breath: the next write to the issue is refused for a comment nothing has read, and every route that causes one clears it. The lease is checked here rather than only at the call site because the landing task marks a merge too, holding a lease this must not renew — a renewal would rewrite the landing state saved a step before it — so a check no caller can reach the write without is a read and not a renewal. `leased` is the caller that renewed a moment ago, whose renewal was that read. A git mark carries its `commit` as the tracker's own field, and answers with what the row's field then holds. */
+/** The mark, and the audit comment it causes credited in the same breath: the next write to the issue is refused for a comment nothing has read, and every route that causes one clears it. The lease is checked here rather than only at the call site because the landing task marks a merge too, holding a lease this must not renew — a renewal would rewrite the landing state saved a step before it — so a check no caller can reach the write without is a read and not a renewal. `leased` is the caller that renewed a moment ago, whose renewal was that read. A git mark carries its `commit` as the tracker's own field, and answers with what the row's field then holds; every mark answers `claims`, the one sentence saying what it claims. */
 export const markMerged = async (documentId, ref, note, { leased = false, landing, commit, criteria = [] } = {}) => {
   if (!leased) await notAnothers(documentId, ref);
   if (commit) stampStands(await rowOf(documentId), ref, commit);
@@ -275,9 +276,10 @@ export const markMerged = async (documentId, ref, note, { leased = false, landin
     target: TARGET, note, ...(commit ? { commit } : {}), ...(landing ? { landing } : {}),
     ...(criteria.length ? { criteria } : {}) } });
   await creditAfter("the merged mark", [{ ref, documentId }]);
-  if (!commit) return { answer, held: null };
+  const claims = claimsSaid(ref, criteria, answer);
+  if (!commit) return { answer, held: null, claims };
   await answerKept(answer, documentId, ref, commit);
-  return { answer, held: await stampHolds(documentId, ref, commit) };
+  return { answer, held: await stampHolds(documentId, ref, commit), claims };
 };
 
 /* `soft` is the caller that has something to say about a refusal the transport would otherwise print
@@ -481,22 +483,17 @@ const heldSaid = ({ answer, held }) => (held
 
 /* A release closes an issue only over the criteria some mark names (forge ISS-2383), so a mark naming
    none is said to hold it, with the flag that names them. */
-const CRITERIA_TAKES = "the numbers of the criteria this landing built, joined by commas, as 1,2";
+const BUILT = "the criteria this landing built";
+const CRITERIA_TAKES = criteriaTakes(BUILT);
 
 export const criteriaOf = (raw) => {
   if (raw === undefined) return [];
-  const parts = String(raw).split(",").map((one) => one.trim()).filter(Boolean);
-  const bad = parts.filter((one) => !/^[1-9]\d*$/u.test(one));
-  if (!parts.length || bad.length) {
-    refuse(`--criteria takes ${CRITERIA_TAKES}, and \`${raw}\` is not that. Nothing was written.`);
-  }
-  if (new Set(parts.map(Number)).size !== parts.length) {
-    refuse("--criteria names one criterion twice. Name each one time. Nothing was written.");
-  }
-  return parts.map(Number);
+  const { numbers, problem } = criteriaRead(raw, BUILT);
+  if (problem) refuse(`${problem}. Nothing was written.`);
+  return numbers;
 };
 
-export const claimsSaid = (ref, criteria, answer) => {
+const claimsSaid = (ref, criteria, answer) => {
   const core = answer?.claims?.say ? [answer.claims.say] : [];
   if (criteria.length) return [`${ref}  this landing claims ${criteria.map((n) => `c${n}`).join(", ")}.`, ...core].join("\n");
   return [`${ref}  this mark names no criterion it built, so it claims none, and a release holds ${ref} at `
@@ -511,7 +508,7 @@ const marked = async (documentId, ref, note, clauses, { next, patch, criteria })
   console.log(`${ref}  marked merged at ${clauses.at}, and \`${clause("moved").said}\` is git's reading `
     + `between ${movedFrom(clauses).sha} and ${clauses.at}: ${pathsSaid(clauses.moved)}. Its note:\n  ${note}`);
   console.log(heldSaid(stamp));
-  console.log(claimsSaid(ref, criteria, stamp.answer));
+  console.log(stamp.claims);
   if (moduleMapSaid(stamp)) console.log(moduleMapSaid(stamp));
 };
 
@@ -539,7 +536,7 @@ const landed = async (documentId, ref, landing, { next, patch, criteria }) => {
   await renew(documentId, ref, next, patch);
   const stamp = await markMerged(documentId, ref, LANDED_NOTE, { leased: true, landing, criteria });
   console.log(`${ref}  marked merged outside git, at ${landing}. Its note:\n  ${LANDED_NOTE}`);
-  console.log(claimsSaid(ref, criteria, stamp.answer));
+  console.log(stamp.claims);
   if (moduleMapSaid(stamp)) console.log(moduleMapSaid(stamp));
 };
 
