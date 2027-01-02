@@ -13,19 +13,19 @@ import { filled } from "../answers/projections.mjs";
 export const coolifyRoutes = ({ one, query }) => ({
   "forge_coolify.list": {
     project: true,
-    requests: (args, project) => one(`/projects/${project}/integrations/coolify`),
+    requests: (args, project) => one(root(project)),
     sends: [],
   },
   "forge_coolify.targets": {
     project: true,
     requests: (args, project) =>
-      one(`/projects/${project}/integrations/coolify/targets${query({ integrationId: args.integrationId })}`),
+      one(at(project, "targets") + query({ integrationId: args.integrationId })),
     sends: ["integrationId"],
   },
   "forge_coolify.status": {
     project: true,
     requests: (args, project) =>
-      one(`/projects/${project}/integrations/coolify/status${query({ integrationId: args.integrationId })}`),
+      one(at(project, "status") + query({ integrationId: args.integrationId })),
     sends: ["integrationId"],
   },
   /* The body is the route's own strict object: a key it does not declare refuses the whole call at
@@ -33,7 +33,7 @@ export const coolifyRoutes = ({ one, query }) => ({
   "forge_coolify.deploy": {
     project: true,
     writes: true,
-    requests: (args, project) => one(`/projects/${project}/integrations/coolify/deploy`, "POST",
+    requests: (args, project) => one(at(project, "deploy"), "POST",
       filled({ issueId: args.issueId, pipelineRunId: args.pipelineRunId, integrationId: args.integrationId,
         target: args.target })),
     sends: ["issueId", "pipelineRunId", "integrationId", "target"],
@@ -41,7 +41,7 @@ export const coolifyRoutes = ({ one, query }) => ({
   "forge_coolify.cancel": {
     project: true,
     writes: true,
-    requests: (args, project) => one(`/projects/${project}/integrations/coolify/cancel`, "POST",
+    requests: (args, project) => one(at(project, "cancel"), "POST",
       filled({ integrationId: args.integrationId, deploymentUuid: args.deploymentUuid })),
     sends: ["integrationId", "deploymentUuid"],
   },
@@ -49,7 +49,7 @@ export const coolifyRoutes = ({ one, query }) => ({
      field core reads off a PUT that a DELETE does not (ISS-47). */
   "forge_coolify.env_list": {
     project: true,
-    requests: (args, project) => one(`/projects/${project}/integrations/coolify/env`
+    requests: (args, project) => one(at(project, "env")
       + query({ integrationId: args.integrationId, resourceUuid: args.resourceUuid })),
     sends: ["integrationId", "resourceUuid"],
   },
@@ -57,7 +57,7 @@ export const coolifyRoutes = ({ one, query }) => ({
     project: true,
     writes: true,
     requests: (args, project) => one(
-      `/projects/${project}/integrations/coolify/env/${encodeURIComponent(args.key)}`, "PUT",
+      at(project, `env/${encodeURIComponent(args.key)}`), "PUT",
       filled({ value: args.value, integrationId: args.integrationId, resourceUuid: args.resourceUuid,
         redeploy: args.redeploy })),
     sends: ["key", "value", "integrationId", "resourceUuid", "redeploy"],
@@ -66,7 +66,7 @@ export const coolifyRoutes = ({ one, query }) => ({
     project: true,
     writes: true,
     requests: (args, project) => one(
-      `/projects/${project}/integrations/coolify/env/${encodeURIComponent(args.key)}`, "DELETE",
+      at(project, `env/${encodeURIComponent(args.key)}`), "DELETE",
       filled({ integrationId: args.integrationId, resourceUuid: args.resourceUuid, redeploy: args.redeploy })),
     sends: ["key", "integrationId", "resourceUuid", "redeploy"],
   },
@@ -75,14 +75,18 @@ export const coolifyRoutes = ({ one, query }) => ({
 
 /* A number typed as a flag arrives a string, and core's strict bodies take a number. */
 const num = (value) => (value === undefined ? undefined : Number(value));
-const some = (held) => (Object.keys(filled(held)).length ? filled(held) : undefined);
+const some = (held) => {
+  const kept = filled(held);
+  return Object.keys(kept).length ? kept : undefined;
+};
 const health = (args) => some({
   enabled: args.healthEnabled === undefined ? (args.healthPath === undefined ? undefined : true)
     : args.healthEnabled === "on",
   path: args.healthPath, port: num(args.healthPort), intervalSeconds: num(args.healthInterval),
 });
 const rolling = (args) => some({ drainSeconds: num(args.drainSeconds), stopGraceSeconds: num(args.stopGraceSeconds) });
-const at = (project, tail) => `/projects/${project}/integrations/coolify/${tail}`;
+const root = (project) => `/projects/${project}/integrations/coolify`;
+const at = (project, tail) => `${root(project)}/${tail}`;
 const seg = (value) => encodeURIComponent(value ?? "");
 
 /* The transport half of the template, settings, backup and restore groups (ISS-2427). */
