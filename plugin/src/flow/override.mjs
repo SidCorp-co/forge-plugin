@@ -7,10 +7,10 @@ import { ownsField, rowOf, writeFields } from "../tracker/field-write.mjs";
 import { lengthOf } from "../tracker/caps/body-cap.mjs";
 import { valueOutsideSet } from "../tracker/declared/value-sets.mjs";
 import { moduleDefinition, moduleNamed, primaryLabels } from "../tracker/modules/definition.mjs";
-import { AMBIGUOUS } from "../tracker/rest.mjs";
+import { AMBIGUOUS, parkOnlyStatus } from "../tracker/rest.mjs";
 import { issueOf, post } from "./record/thread/posting.mjs";
 import { render } from "./record/page.mjs";
-import { PARK_LANDINGS, parkForm } from "./earned/park-status.mjs";
+import { parkForm } from "./earned/park-status.mjs";
 
 export const UNREAD = "No entry check read this: the record does not say it was earned, and the "
   + "correction below is what says a run set it by hand.";
@@ -86,9 +86,12 @@ const setPair = (given, ref) => {
 };
 
 /* The tracker moves a status on a route of its own and refuses one sent to `update`. Refused by name here rather than by the tracker after the send, because the fields of one call go up together: one name the tracker will not take costs every name beside it. */
-const MOVED_ELSEWHERE = { status: (ref, value) => (PARK_LANDINGS.includes(value)
-  ? parkForm(ref, value)
-  : `forge advance ${ref} --set ${value} --why <w>`) };
+const MOVED_ELSEWHERE = {
+  status: (ref, value) => {
+    const parks = parkOnlyStatus(value);
+    return parks ? parkForm(ref, parks) : `forge advance ${ref} --set ${value} --why <w>`;
+  },
+};
 
 const pairsOf = (given, ref) => {
   const pairs = pairsFrom(given, "--set", { each: (one) => setPair(one, ref), refusing: refuse });

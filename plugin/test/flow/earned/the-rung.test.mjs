@@ -9,11 +9,11 @@ import { ranAsync, tempHome } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
 
 process.env.XDG_CONFIG_HOME = tempHome("the-rung").path;
-const { CHECKS, LADDER, deployedOwed, judgedOwed, nextOf, viewFrom } =
+const { CHECKS, LADDER, PARK_STATUS, deployedOwed, judgedOwed, nextOf, viewFrom } =
   await import("../../../src/flow/earned.mjs");
 const { CLOSES_FROM } = await import("../../../src/flow/machine.mjs");
 const { DECLARES } = await import("../../../src/tracker/routes.mjs");
-const { declaredFor, statusKind } = await import("../../../src/tracker/rest.mjs");
+const { declaredFor, parkOnlyStatus, statusKind } = await import("../../../src/tracker/rest.mjs");
 const { render } = await import("../../../src/flow/record/page.mjs");
 const { targetOf } = await import("../../../src/flow/route.mjs");
 
@@ -107,15 +107,21 @@ test("the declared status list is core's statuses and the ladder's places, and t
 });
 
 /* Three facts in three files until ISS-1043, one column now: the row carrying nothing but a name is
-   the fourth kind — readable, written by a park or a set, and no step of the flow. */
+   the fourth kind — readable, written by a set, and no step of the flow — and a row only a park
+   enters says so on itself (ISS-188). */
 test("every declared name carries its kind where it is declared, and an undeclared name has none", () => {
   assert.deepEqual(DECLARES.forge_issues.status.map((one) => one.name), DECLARED,
     "one row per name this CLI writes, and no row for a name core does not take");
   assert.deepEqual(statusKind("tested"), { name: "tested", replacedBy: RUNG });
   assert.deepEqual(statusKind(RELEASING), { name: RELEASING, replacedBy: RUNG });
   assert.equal(statusKind("in_progress:test").step, true);
-  assert.deepEqual(statusKind("needs_info"), { name: "needs_info" },
-    "a name that is no step and not retired carries nothing beside itself");
+  assert.deepEqual(statusKind("approved"), { name: "approved", step: true });
+  assert.deepEqual(statusKind("reopen"), { name: "reopen" },
+    "a name that is no step, not retired and no park's carries nothing beside itself");
+  assert.deepEqual(DECLARES.forge_issues.status.filter((one) => one.parkOnly).map((one) => one.name).sort(),
+    [...new Set(Object.values(PARK_STATUS))].sort(), "the rows only a park enters are the statuses a park lands in");
+  assert.equal(parkOnlyStatus("waiting"), "needs_info", "a retired name is read as the status that took it over");
+  assert.equal(parkOnlyStatus("open"), null);
   assert.equal(statusKind("released"), null, "and a name off the table has no kind to read");
 });
 

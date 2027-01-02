@@ -24,10 +24,6 @@ export const PARK_STATUS = {
 
 export const SIDE = [NEEDS_INFO, "on_hold"];
 
-/* Every status a park lands in. A park is recorded with one verb, so these are statuses no other
-   write puts an issue in: a set there was a park's transport without a park's record (ISS-2279). */
-export const PARK_LANDINGS = [...new Set(Object.values(PARK_STATUS))];
-
 /** The one write that reaches a park landing: the drop where it is `dropped`, else a park of a kind
  *  that lands there. */
 export const parkForm = (ref, status) => (status === "dropped"

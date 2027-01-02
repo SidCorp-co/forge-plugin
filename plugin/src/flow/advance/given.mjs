@@ -6,8 +6,8 @@ import { refuse } from "../../refusal.mjs";
 import { unmetOf } from "../route/close.mjs";
 import { movedByRelease, releaseMovesSaid } from "../route/release-moves.mjs";
 import { ASKS_A_QUESTION, needsProblem } from "../park/compose.mjs";
-import { PARK_LANDINGS, parkForm } from "../earned.mjs";
-import { LEGACY_STATUSES } from "../../tracker/declared/issue-machine.mjs";
+import { parkForm } from "../earned.mjs";
+import { parkOnlyStatus } from "../../tracker/rest.mjs";
 import { reopenDefectForm } from "../route.mjs";
 import { nextLine } from "../lease.mjs";
 import { voidsChecked } from "../park/void-questions.mjs";
@@ -63,7 +63,7 @@ export const readFlags = (rest, ref, usage) => {
   if (handMove) refuse(releaseMovesSaid(ref, `${given.set ? "--set" : "--to"} ${handMove} names the move to it`));
   /* A park is recorded with one verb, so a set into the status a park lands in is refused before any
      read, a name core retired for one of those statuses included (ISS-2279 c58). */
-  const parks = given.set === undefined ? undefined : [given.set, LEGACY_STATUSES[given.set]].find((one) => PARK_LANDINGS.includes(one));
+  const parks = given.set === undefined ? null : parkOnlyStatus(given.set);
   if (parks) {
     refuse(`--set ${given.set} would put ${ref} in ${parks}, a status only a park enters: the park writes the record `
       + `that says why and where the issue left, and a set would write the status without it. Nothing was sent:\n  ${parkForm(ref, parks)}`);

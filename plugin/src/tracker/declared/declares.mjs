@@ -66,9 +66,9 @@ export const DECLARES = {
       { name: HELD.release, step: true },
       { name: "awaiting_release", step: true },
       { name: "closed" },
-      { name: "on_hold" },
-      { name: "needs_info" },
-      { name: "dropped", landsNothing: true },
+      { name: "on_hold", parkOnly: true },
+      { name: "needs_info", parkOnly: true },
+      { name: "dropped", landsNothing: true, parkOnly: true },
     ],
     caps: {
       title: { self: 500, halves: {} },

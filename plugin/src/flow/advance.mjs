@@ -456,7 +456,7 @@ const settledAfter = async (view, ref, status, correction, answer) => {
     + `and ${stamp}`].filter(Boolean).join("\n\n"));
 };
 
-/* The status set with nothing earning it, its name judged against what `declaredValue` declares and the record against whether it already earns the move (`earnsInstead`), with the reply and the correction saying no entry check read it. A status a park enters never reaches here (`advance/given.mjs`), a park being recorded with one verb (ISS-2279 c58). */
+/* The status set with nothing earning it, its name judged against what `declaredValue` declares and the record against whether it already earns the move (`earnsInstead`), with the reply and the correction saying no entry check read it. A status whose row says only a park enters it never reaches here, `advance/given.mjs:readFlags` refusing it off that row (`parkOnlyStatus`) before any read, a park being recorded with one verb (ISS-2279 c58). */
 const setStatus = async (view, ref, status, why) => {
   /* Declaring a name is what would otherwise let it through, `declaredValue` being the only check of the name a set passes, so the kind beside the name in that same table is what refuses — and each refusal names where the caller goes instead of what it may not write (ISS-1022, consult 8736c3 F1; ISS-1043). */
   const kind = statusKind(status);

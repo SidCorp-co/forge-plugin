@@ -357,12 +357,21 @@ test("a set into a status a park enters is refused before anything is read, nami
   }
 });
 
-test("a --set naming status on a park's landing sends the caller to the park, not to a set", async () => {
-  before();
-  const run = await setField("--set", "status=on_hold", "--why", WHY);
-  assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /forge advance ISS-96 --park <rolled-back\|[^>]*> --why/u, run.stderr);
-  assert.equal(state.calls.length, 0);
+/* The same row as `--set` reads, a retired name resolved first: `waiting` was sent to a set that
+   then refused it (ISS-188). */
+test("a --set naming status on a park's landing sends the caller to the park, not to a set, under a retired name too", async () => {
+  for (const [typed, says] of [
+    ["on_hold", /forge advance ISS-96 --park <rolled-back\|[^>]*> --why/u],
+    ["waiting", /forge advance ISS-96 --park <question\|[^>]*> --why/u],
+    ["dropped", /forge advance ISS-96 --drop --why/u],
+  ]) {
+    before();
+    const run = await setField("--set", `status=${typed}`, "--why", WHY);
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, says, run.stderr);
+    assert.doesNotMatch(run.stderr, /--set/u, `${typed} is sent to no set`);
+    assert.equal(state.calls.length, 0);
+  }
 });
 
 test("a status the route table does not declare is refused with the set, and nothing is sent", async () => {
