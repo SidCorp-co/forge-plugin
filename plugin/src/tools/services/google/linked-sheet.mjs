@@ -1,6 +1,6 @@
 /* `forge sheet` — a linked Google Sheet read through the project's connection on Forge, so a master
    reads the rows core's own read answers without a raw request. docs/cli/sheet.md. */
-import { flags, wantsHelp } from "../../../resolve/flags.mjs";
+import { flags, partition, wantsHelp } from "../../../resolve/flags.mjs";
 import { fail } from "../../../resolve/settings.mjs";
 import { usageOf } from "../../../resolve/visibility.mjs";
 import { scoped } from "../../../tracker/rest.mjs";
@@ -39,9 +39,8 @@ const sheetOf = (positionals, id) => {
 /** `forge sheet <link> [--tab T] [--range A1] [--rows n]`, read through this checkout's project. */
 export const sheet = async (argv) => {
   if (wantsHelp(argv)) return console.log(USAGE());
-  const at = argv.findIndex((word) => word.startsWith("--"));
-  const positionals = at === -1 ? argv : argv.slice(0, at);
-  const asked = flags(at === -1 ? [] : argv.slice(at), "sheet", [], { usage: USAGE() });
+  const { positionals, flagArgv } = partition(argv, [], { verb: "sheet", usage: USAGE() });
+  const asked = flags(flagArgv, "sheet", [], { usage: USAGE() });
   const data = {
     ...sheetOf(positionals, asked["spreadsheet-id"]),
     ...(asked.tab === undefined ? {} : { tab: asked.tab }),

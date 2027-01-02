@@ -35,15 +35,32 @@ test("a link with a tab, a range and a row bound asks core's sheet read for exac
   assert.deepEqual(JSON.parse(run.stdout), ROWS);
 });
 
+/* ISS-193: the link was read only before the first flag, so a tab named first was refused. */
+test("the link and the flags are read in any order, and the link asks the same whichever side it stands", async () => {
+  for (const argv of [["--tab", "Leads", LINK, "--rows", "5"], ["--tab", "Leads", "--rows", "5", LINK]]) {
+    state.calls.length = 0;
+    const run = await ran(argv);
+    assert.equal(run.status, 0, `${argv.join(" ")}: ${run.stderr}`);
+    assert.deepEqual(reads()[0].sent, { link: LINK, tab: "Leads", rows: 5 }, argv.join(" "));
+  }
+});
+
 test("a spreadsheet id stands in for the link, and a call naming neither or both sends nothing", async () => {
   const byId = await ran(["--spreadsheet-id", "abc123"]);
   assert.equal(byId.status, 0, byId.stderr);
   assert.deepEqual(reads()[0].sent, { spreadsheetId: "abc123" });
   state.calls.length = 0;
-  for (const argv of [[], [LINK, "--spreadsheet-id", "abc123"], [LINK, "--rows", "five"]]) {
+  for (const [argv, says] of [
+    [[], /^sheet: name the sheet, by its link or --spreadsheet-id\./mu],
+    [[LINK, "--spreadsheet-id", "abc123"], /^sheet: a link and --spreadsheet-id both name the sheet; give one\. Nothing was sent\./mu],
+    [["--spreadsheet-id", "abc123", LINK], /^sheet: a link and --spreadsheet-id both name the sheet; give one\. Nothing was sent\./mu],
+    [[LINK, "--tab", "Leads", LINK], /^sheet: one sheet at a time, not `/mu],
+    [[LINK, "--rows", "five"], /^sheet: --rows takes a whole number/mu],
+    [["--sheet-tab", "Leads", LINK], /No sheet flag named --sheet-tab/u],
+  ]) {
     const run = await ran(argv);
     assert.notEqual(run.status, 0, `${argv.join(" ")} was taken: ${run.stdout}`);
-    assert.match(run.stderr, /^sheet: /mu, run.stderr);
+    assert.match(run.stderr, says, run.stderr);
   }
   assert.equal(reads().length, 0, "a refused call reached core");
 });
