@@ -1,8 +1,6 @@
-/* The four groups over core's ISS-2427 doors past an existing target — `template`, `settings`,
-   `backup` and `restore` — dispatched off one table: each action's route row, the flags it maps onto
-   that row's arguments, its switches and the flags it cannot go without. Everything else is the route
-   table's, as for `env`: the request, the consent read off `writes`, the --dry-run preview and the
-   rendering. docs/cli/coolify.md. */
+/* Dispatch for `template`, `settings`, `backup` and `restore`, whose names and usage are the rows in
+   chosen-route.mjs: per action, its transport key, the flags mapped onto that key's arguments, its
+   switches and the flags it cannot go without. docs/cli/coolify.md. */
 import { fail } from "../../../../resolve/settings.mjs";
 import { flags, partition, firstLine } from "../../../../resolve/flags.mjs";
 import { HELP_WORDS } from "../../../../resolve/help-word.mjs";
@@ -45,7 +43,6 @@ const ACTIONS = {
 const SWITCHES = ["--yes", "--dry-run", "--json", "--table"];
 const AIMED = "<projectId>";
 
-/* The one listing an answer carries, where it carries exactly one. */
 const LISTING = ["backups", "runs"];
 const bodyOf = (answer) => {
   const named = wrapper(answer, LISTING);

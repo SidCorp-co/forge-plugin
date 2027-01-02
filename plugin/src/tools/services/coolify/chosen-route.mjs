@@ -119,9 +119,7 @@ export const ENV_USAGE = [
   "  --dry-run        print the request that would be sent, its value masked, and send nothing",
 ].join("\n");
 
-/* Four more groups over core's ISS-2427 doors, past an existing target: one module dispatches them
-   off a table of its own (`tracker/resources.mjs`), and each stands here for its name, line and usage,
-   whose flags are what the parser takes. */
+/* ISS-2427's groups: each row's name, line and usage, whose flags are what the parser takes. */
 const INTEGRATION = "  --integration I  which binding, where the project has more than one";
 const TEMPLATE_USAGE = [
   "Usage: forge coolify template create --name N --domains D [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",

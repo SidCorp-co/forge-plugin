@@ -84,9 +84,7 @@ const rolling = (args) => some({ drainSeconds: num(args.drainSeconds), stopGrace
 const at = (project, tail) => `/projects/${project}/integrations/coolify/${tail}`;
 const seg = (value) => encodeURIComponent(value ?? "");
 
-/* Core's ISS-2427 doors past an existing target: an application made from a bound one, a bound
-   application's health check and rolling replace, a bound database's backups and a restore into a
-   scratch one. CLI-only groups like env, so not MCP actions; the rows that act declare `writes`. */
+/* The transport half of the template, settings, backup and restore groups (ISS-2427). */
 const resourceRoutes = ({ one, query }) => ({
   "forge_coolify.template_create": {
     project: true,
