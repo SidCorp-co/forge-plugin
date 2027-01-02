@@ -12,6 +12,7 @@ import { NO_ROUTE_KEYS } from "../../../tracker/declared/no-route.mjs";
    offered everywhere at once and a name typed anywhere else is a second copy that goes stale. */
 const DRY_RUN = "  --dry-run        print the request that would be sent, and send nothing";
 const YES = "  --yes            carry it out; without it this is refused";
+const INTEGRATION = "  --integration I  which binding, where the project has more than one";
 
 /** Shared by both routes, being about the instance credential itself rather than a platform call. */
 const LOGIN_USAGE = [
@@ -50,7 +51,7 @@ export const TRACKER_ROWS = [
       "Usage: forge coolify targets [--integration I]",
       "Each target of one binding, resolved against what the platform lists.",
       "",
-      "  --integration I  which binding, where the project has more than one",
+      INTEGRATION,
     ] },
   { name: "status", key: "forge_coolify.status", takes: { integration: "integrationId" },
     line: "the latest delivery per target",
@@ -84,7 +85,7 @@ export const TRACKER_ROWS = [
       "Usage: forge coolify cancel [--integration I] [--deployment D] [--yes]",
       "Stop a deployment that is still queued or building.",
       "",
-      "  --integration I  which binding, where the project has more than one",
+      INTEGRATION,
       "  --deployment D   which deployment; without it the binding's most recent delivery",
       YES,
       DRY_RUN,
@@ -114,7 +115,7 @@ export const ENV_USAGE = [
   "                   never from the command line, so a secret stays out of shell history",
   "  delete KEY       drop KEY",
   "",
-  "  --integration I  which binding, where the project has more than one",
+  INTEGRATION,
   "  --resource R     which target, where the binding holds more than one",
   "  --value-file F   read set's value from F rather than from stdin",
   "  --redeploy       redeploy the target after the write",
@@ -123,7 +124,6 @@ export const ENV_USAGE = [
 ].join("\n");
 
 /* ISS-2427's groups: each row's name, line and usage, whose flags are what the parser takes. */
-const INTEGRATION = "  --integration I  which binding, where the project has more than one";
 const TEMPLATE_USAGE = [
   "Usage: forge coolify template create [--name N] [--domains D] [--from R] [--label L] [--server S] [--health-path P] [--health-port N] [--drain N] [--integration I] [--yes] [--dry-run]",
   "A new application made from one the binding deploys, on its server: the platform copies its build",
