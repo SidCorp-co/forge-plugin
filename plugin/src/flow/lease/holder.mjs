@@ -3,7 +3,7 @@
    standing in the tree that lease was claimed in. docs/cli/the-dead-holder.md carries every why. */
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync, readdirSync, readlinkSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { gitEntryAt } from "../../git/checkout-at.mjs";
 import { projectWorkPattern } from "../../resolve/settings.mjs";
@@ -208,48 +208,54 @@ const walking = (mine, keep) => {
   return found.sort((one, two) => String(one.since).localeCompare(String(two.since)));
 };
 
-/* The kernel's own start of a process, in clock ticks since boot (field 22 of `stat`, read past the
-   command's closing parenthesis, which may itself hold one). The entry's ctime is when the table was
-   first looked at, not when the process began, so it cannot tell two hooks of one event apart. */
-const TICKS_PER_SECOND = 100;
-const startedAt = (pid) => {
-  const stat = answered(() => readFileSync(`${TABLE}/${pid}/stat`, "utf8")) ?? "";
-  return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
-};
+/* The hooks that run as a turn ends, recognised by the command that starts them and never by when
+   they began or whose child they are: the box's `forge-runner hook --event Stop` (or `SubagentStop`)
+   and this plugin's own stop gate, read off the argument vector and, where a harness wraps a hook's
+   command in a shell, off the words of that shell's `-c` line. A process standing below one is that
+   hook's own work (forge ISS-2444). What this wrongly leaves out is a process the turn itself started
+   under one of those command lines, the one shape no process table tells from the hook it spells. */
+const TURN_ENDS = new Set(["Stop", "SubagentStop"]);
+const SHELLS = new Set(["sh", "bash", "dash", "zsh"]);
+const RUNNER = "forge-runner";
+const EVENT = "--event";
 
-/* The hooks the harness started for the event this call runs under, beside it: each a direct child
-   of the harness begun with this call's own (the harness starts one event's hooks together), so the
-   box's `forge-runner hook --event Stop` is never read as work the turn left. The turn's own
-   processes began while it ran, before its end started them (forge ISS-2396 c2). */
-const BESIDE_TICKS = TICKS_PER_SECOND;
-const besideHooks = (chain, table) => {
-  const host = Number(pidOf());
-  const seat = Number.isInteger(host) ? chain.indexOf(host) : -1;
-  if (seat < 1 || !table) return new Set();
-  const own = chain[seat - 1];
-  const began = startedAt(own);
-  if (!Number.isFinite(began)) return new Set();
-  const beside = new Set();
-  for (const name of table) {
-    const pid = Number(name);
-    if (!Number.isInteger(pid) || pid === own || parentOf(pid) !== host) continue;
-    if (startedAt(pid) >= began - BESIDE_TICKS) beside.add(pid);
+const eventOf = (args) => {
+  for (const [at, one] of args.entries()) {
+    if (one === EVENT) return args[at + 1] ?? null;
+    if (one.startsWith(`${EVENT}=`)) return one.slice(EVENT.length + 1);
   }
-  return beside;
+  return null;
 };
 
-/** Every process standing in `tree` that this call is not itself part of, nor a hook the harness
- *  started beside it for the same event. Unlike `workUnder`, nothing here is filtered by what a
+const endsTurn = (words) => words.some((one, at) =>
+  (basename(one) === RUNNER && words[at + 1] === "hook" && TURN_ENDS.has(eventOf(words.slice(at + 2))))
+  || (one.endsWith("/hooks/gate.mjs") && words[at + 1] === "stop")
+  || one.endsWith("/hooks/entries/turn/stop-check.mjs"));
+
+/** Whether an argument vector is a hook that runs as a turn ends. A shell's `-c` line is split into
+ *  words and any other argument is not, so a search for that text still standing is not a hook. */
+export const stopHookLine = (argv) => {
+  const [first, flag, line] = argv;
+  const wrapped = SHELLS.has(basename(first ?? "")) && /^-[a-z]*c$/u.test(flag ?? "") && typeof line === "string";
+  return endsTurn(wrapped ? [...argv, ...wordsTyped(line)] : argv);
+};
+
+/** Every process standing in `tree` that this call is not itself part of, nor a hook that runs as a
+ *  turn ends or anything below one. Unlike `workUnder`, nothing here is filtered by what a
  *  project declares its own work to be: a process standing in a worktree is that run's whatever it
  *  is running, so it is read off `cwd` alone and never by guessing at a command line (ISS-1358).
  *  Outside a worktree `cwd` says nothing, which is `startedHere`'s half. */
 export const standingIn = (tree, since = 0, chain = chainOf(process.pid)) => {
-  const beside = besideHooks(chain, answered(() => readdirSync(TABLE)));
+  const hooks = new Map();
+  const hook = (pid) => {
+    if (!hooks.has(pid)) hooks.set(pid, stopHookLine(argsOf(pid)));
+    return hooks.get(pid);
+  };
   return walking(new Set(chain), (pid, born) => {
     if (Number.isFinite(since) && since > 0 && !(born >= since)) return null;
     const cwd = answered(() => readlinkSync(`${TABLE}/${pid}/cwd`));
     if (!cwd || !within(cwd, tree)) return null;
-    return beside.size && chainOf(pid).some((one) => beside.has(one)) ? null : rowOf(pid, lineOf(pid), born);
+    return chainOf(pid).some(hook) ? null : rowOf(pid, lineOf(pid), born);
   });
 };
 

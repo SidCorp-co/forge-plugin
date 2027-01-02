@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { tempRoom } from "../../fixtures.mjs";
-import { standingIn } from "../../../src/flow/lease/holder.mjs";
+import { standingIn, stopHookLine } from "../../../src/flow/lease/holder.mjs";
 
 /* A process this suite owns, standing in a tree of its own — killed once every case that wants it
    alive has run, never before. */
@@ -90,4 +90,16 @@ test("this call's own chain is never read back as standing in its own tree", () 
   const found = standingIn(process.cwd());
   assert.ok(found === null || !found.some((one) => one.pid === process.pid),
     "the calling process was read as standing in the tree it is reading");
+});
+
+test("a hook that runs as a turn ends is told by its command line, and a search for that line is not one", () => {
+  const runner = "/home/dev/.forge-dev-runner/bin/forge-runner";
+  assert.ok(stopHookLine([runner, "hook", "--event", "Stop"]), "the box's Stop hook");
+  assert.ok(stopHookLine([runner, "hook", "--event=SubagentStop"]), "the box's SubagentStop hook");
+  assert.ok(stopHookLine(["/bin/sh", "-c", `'${runner}' hook --event Stop`]), "the shell the harness wraps it in");
+  assert.ok(stopHookLine(["node", "/p/forge/hooks/gate.mjs", "stop", "stop-check"]), "this plugin's own stop gate");
+  assert.ok(!stopHookLine([runner, "hook", "--event", "PostCompact"]), "a hook of another event");
+  assert.ok(!stopHookLine([runner, "daemon"]), "the runner's daemon");
+  assert.ok(!stopHookLine(["grep", "-r", `${runner} hook --event Stop`, "."]), "a search for the hook's line");
+  assert.ok(!stopHookLine(["sleep", "5"]), "a real leftover");
 });
