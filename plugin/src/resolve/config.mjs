@@ -171,13 +171,17 @@ export const sharedMeans = (source) => (source === SEAT ? SEAT_MEANS : INHERITED
 /** A tree that names its own run, which is what a run standing in it holds instead of the wave's, and above it the id a run was handed rather than found, which outranks every tree. */
 export const WORKTREE = "worktree";
 export const ASKED = "asked";
+const GRANTED = "granted";
+
+/* The sources that name a run the caller declared: the id it was handed, a tree minted for it, an id a command grants. An inherited, saved, seat or minted one names a session, a box or a machine, which no tracker holds as a run. */
+export const DECLARED_SOURCES = [GRANTED, ASKED, WORKTREE];
 
 /* Ordered, first row holding an id wins. Each carries its own `said`, so a row added here needs no
    edit elsewhere; `environment` marks the two a process was handed rather than found, and `granted`
    is neither, being read off an event about a process that has not started. */
 const SOURCES = [
   {
-    source: "granted",
+    source: GRANTED,
     read: (ev) => idGrantedBy(ev?.tool_input?.command),
     said: () => "FORGE_SESSION_ID — the command this call is judging grants it to the run inside it",
   },

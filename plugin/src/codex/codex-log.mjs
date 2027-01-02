@@ -3,7 +3,7 @@ import { isAbsolute, join } from "node:path";
 
 import { checkoutAt } from "../git/checkout-at.mjs";
 import { appendJsonl, jsonlAt, jsonlBytes } from "../hooks/log/hook-log-file.mjs";
-import { ASKED, WORKTREE, configDir, NO_SESSION, sessionSourced } from "../resolve/config.mjs";
+import { DECLARED_SOURCES, configDir, NO_SESSION, sessionSourced } from "../resolve/config.mjs";
 import { masked } from "../hooks/log/scrub.mjs";
 
 export const logPath = () => join(configDir("forge"), "codex-log.jsonl");
@@ -26,13 +26,10 @@ const writingRun = () => {
 /** The run a row written now would name, or null where none resolves: what a reader compares a row's `run` with to ask whether this caller wrote it. */
 export const runOf = () => writingRun().run ?? null;
 
-/* The sources that name a run the caller declared: the id it was handed, a tree minted for it, an id a command grants. An inherited, saved or minted one names a session or a machine, which no tracker holds as a run. */
-const DECLARING = new Set(["granted", ASKED, WORKTREE]);
-
 /** The run a verdict may name, null where the id is only the session's or the machine's (ISS-1735), beside the source row the id was read from, which the verb says before anything goes up (ISS-156). */
 export const verdictRunOf = () => {
   const held = sessionSourced();
-  return { run: held.id && DECLARING.has(held.source) ? held.id : null, held };
+  return { run: held.id && DECLARED_SOURCES.includes(held.source) ? held.id : null, held };
 };
 
 /** Whether this caller wrote a row: its run and the row's are the same id, or both are none. */

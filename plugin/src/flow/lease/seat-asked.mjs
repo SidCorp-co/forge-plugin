@@ -1,11 +1,10 @@
 /* The ask behind `resolve/session/seat.mjs`, made by each lease writer before it reads its holder, once
    a process, and never where a run id was handed in: a run that named itself leases under that name,
    and sends no request for a seat. */
-import { ASKED, WORKTREE, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
+import { DECLARED_SOURCES, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
 import { DOOR, NO_DOOR, keepSeat, runnerSeat, seatAnswered, seatEntry, seatKey } from "../../resolve/session/seat.mjs";
 import { tried } from "../../tracker/rest.mjs";
 
-const HANDED = ["granted", ASKED, WORKTREE];
 const NOT_SERVED = 404;
 
 const asked = new Set();
@@ -13,7 +12,7 @@ const asked = new Set();
 /** The seat this process writes under, or null where a run id was handed in or core placed none; the
  *  holder then falls to the rows below the seat, as it did before core knew seats. */
 export const seatAsked = async () => {
-  if (HANDED.includes(sessionSourced().source)) return null;
+  if (DECLARED_SOURCES.includes(sessionSourced().source)) return null;
   const dir = configDir("forge");
   const config = userConfig();
   const key = seatKey(config);
