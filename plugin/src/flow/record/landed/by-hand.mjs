@@ -20,7 +20,6 @@ import { claimsSaid, criteriaOf, markMerged, moduleMapSaid } from "../merged.mjs
 import { FIELD, HOLDING, MINUTES, claimed, describe, freeRefusal, leaseOf, oweRelease, readContext, releaseOwed, renew,
   setLease, stateOf, takeableFree } from "../../lease.mjs";
 import { sessionOf } from "../../../resolve/config.mjs";
-import { seatAsked } from "../../lease/seat-asked.mjs";
 import { DRAFT } from "../../../rank/weights.mjs";
 
 export const LANDED = "landed";
@@ -171,7 +170,6 @@ const run = async (ref, given) => {
   const base = (await releasePolicy())?.staging ?? null;
   if (!base) fail(`record ${LANDED} reads the remote base branch the sha must be on, and this project names none: its base branch is set on the tracker's project settings. Nothing was sent.`);
   const facts = { sha: given.sha, base, reason: given.reason ?? null, criteria: given.criteria };
-  await seatAsked();
   if (given.dryRun) return console.log(plan(ref, documentId, issue, facts));
   const done = [];
   const step = async (name, act) => {

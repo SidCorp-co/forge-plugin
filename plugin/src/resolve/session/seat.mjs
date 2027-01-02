@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { runnerConfigDir } from "../config.mjs";
+
 const FILE = "lease-seat.json";
 
 /** Core's own answer, kept for good: a token's box or account never changes under it. */
@@ -83,11 +85,9 @@ export const seatAnswered = (body) => {
 /** The seat an older core takes from the box this process runs on, read off the runner that placed
  *  it; null off a box. Retire once no served core lacks the door (forge ISS-2410). */
 export const runnerSeat = () => {
-  const dir = process.env.FORGE_RUNNER_CONFIG_DIR;
-  if (!dir) return null;
   let text;
   try {
-    text = readFileSync(join(dir, "config.toml"), "utf8");
+    text = readFileSync(join(runnerConfigDir(), "config.toml"), "utf8");
   } catch {
     return null;
   }

@@ -23,6 +23,7 @@ import { neighboursOf } from "../tracker/filing/neighbours.mjs";
 import { scoped } from "../tracker/rest.mjs";
 import { releasePolicy } from "../tracker/project-config.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
+import { seatAsked } from "../flow/lease/seat-asked.mjs";
 
 const DEFAULT_COUNT = 5;
 const BOOLEAN = ["--json", "--why", "--graph"];
@@ -329,7 +330,7 @@ export const next = async (argv) => {
   const { asked, holding, focus } = askedIn(argv, usage);
   const count = countFrom(asked.count);
   const [read, carried, terms] = await Promise.all([everyIssue(), carriersOf(weights.windowCap),
-    asked.graph ? null : moduleTermsFor(weights)]);
+    asked.graph ? null : moduleTermsFor(weights), asked.graph ? null : seatAsked()]);
   if (asked.graph) return printedGraph(focus, read, carried, weights);
   const said = shortOf(read, "The set this rank is computed over");
   if (said) console.error(`warning: ${said}\nSo an issue outside it is neither ranked nor named as dropped.`);

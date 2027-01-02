@@ -1,31 +1,35 @@
-/* The ask behind `resolve/session/seat.mjs`, made by each lease writer before it reads its holder, once
-   a process, and never where a run id was handed in: a run that named itself leases under that name,
-   and sends no request for a seat. */
+/* The ask behind `resolve/session/seat.mjs`, made once a process by the lease's own reads and writes
+   in `flow/lease.mjs`, so whichever verb reaches a lease first has the seat in hand before it reads a
+   holder. Never where a run id was handed in: a run that named itself leases under that name, and
+   sends no request for a seat. */
 import { DECLARED_SOURCES, configDir, sessionSourced, userConfig } from "../../resolve/config.mjs";
 import { DOOR, NO_DOOR, keepSeat, runnerSeat, seatAnswered, seatEntry, seatKey } from "../../resolve/session/seat.mjs";
+import { routeAbsent } from "../../tracker/declared/no-route.mjs";
 import { tried } from "../../tracker/rest.mjs";
 
-const NOT_SERVED = 404;
+const asking = new Map();
 
-const asked = new Set();
-
-/** The seat this process writes under, or null where a run id was handed in or core placed none; the
- *  holder then falls to the rows below the seat, as it did before core knew seats. */
-export const seatAsked = async () => {
-  if (DECLARED_SOURCES.includes(sessionSourced().source)) return null;
-  const dir = configDir("forge");
-  const config = userConfig();
-  const key = seatKey(config);
-  if (!key) return null;
-  const held = seatEntry(dir, config);
-  if (held?.from === DOOR || asked.has(key)) return held?.seat ?? null;
-  asked.add(key);
+// cm:why only a route absent is an older core; any other refusal, an unknown project's 404 among them, places and keeps nothing, and the write it precedes meets the same tracker and says why (ISS-186)
+const asked = async (dir, key, held) => {
   const answer = await tried("forge_issues.lease_seat", {});
-  /* Any other refusal places nothing: the write it precedes meets the same tracker and says why. */
-  if (answer?.refused && answer.status !== NOT_SERVED) return held?.seat ?? null;
+  if (answer?.refused && !routeAbsent(answer.refused)) return held?.seat ?? null;
   const entry = answer?.refused
     ? { seat: runnerSeat(), from: NO_DOOR }
     : { seat: seatAnswered(answer), from: DOOR };
   keepSeat(dir, key, entry);
   return entry.seat;
+};
+
+/** The seat this process writes under, or null where a run id was handed in or core placed none; the
+ *  holder then falls to the rows below the seat, as it did before core knew seats. */
+export const seatAsked = () => {
+  if (DECLARED_SOURCES.includes(sessionSourced().source)) return Promise.resolve(null);
+  const dir = configDir("forge");
+  const config = userConfig();
+  const key = seatKey(config);
+  if (!key) return Promise.resolve(null);
+  const held = seatEntry(dir, config);
+  if (held?.from === DOOR) return Promise.resolve(held.seat ?? null);
+  if (!asking.has(key)) asking.set(key, asked(dir, key, held));
+  return asking.get(key);
 };

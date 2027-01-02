@@ -5,7 +5,6 @@
    docs/cli/claim.md. */
 import { flags, pullRepeated, wantsHelp } from "../resolve/flags.mjs";
 import { MINTED, holderSourced, sessionOf } from "../resolve/config.mjs";
-import { seatAsked } from "./lease/seat-asked.mjs";
 import { fail, Refusal, refusing } from "../resolve/settings.mjs";
 import { Refused } from "../refusal.mjs";
 import { usageOf } from "../resolve/visibility.mjs";
@@ -63,6 +62,7 @@ import {
   freeRefusal,
   HOLDING,
   heldBy,
+  issueLeased,
   landingSaved,
   lapseUnproven,
   leaseOf,
@@ -426,13 +426,12 @@ export const claim = async (argv) => {
   const line = nextLine(given.next);
   const captured = await patchFrom({ pushed: given.pushed, review: given.review, open: pulled.values });
   const documentId = await documentIdOf(ref);
-  let issue = await scoped("forge_issues", { action: "get", documentId, fields: [] });
+  let issue = await issueLeased({ documentId, fields: [] });
   const context = issue?.sessionContext ?? null;
   /* Into the capture's own object where there is one, which is the key its written line waits under. */
   const batched = batchPatch(issue?.issueId ?? ref, given.pushed);
   const patch = Object.keys(batched).length ? Object.assign(captured ?? {}, batched) : captured;
   const lease = leaseOf(context);
-  await seatAsked();
   const mine = holderSourced();
   const holder = sessionOf();
   const source = mine.id === holder ? mine.source : MINTED;

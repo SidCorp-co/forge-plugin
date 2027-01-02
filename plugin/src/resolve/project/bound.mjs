@@ -2,11 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { canonical } from "../canonical.mjs";
-import { configDir } from "../config.mjs";
+import { runnerConfigDir } from "../config.mjs";
 
-// cm:why forge-runner keeps its bindings under FORGE_RUNNER_CONFIG_DIR, else XDG_CONFIG_HOME/forge-runner (forge-runner sync.rs); a pane reads the same file its daemon wrote (ISS-176)
-const runnerBindingsPath = () =>
-  join(process.env.FORGE_RUNNER_CONFIG_DIR || configDir("forge-runner"), "config.toml");
+const runnerBindingsPath = () => join(runnerConfigDir(), "config.toml");
 
 const HEADER = /^\s*\[\s*bindings\.(?:"((?:[^"\\]|\\.)*)"|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/u;
 const OTHER_HEADER = /^\s*\[/u;

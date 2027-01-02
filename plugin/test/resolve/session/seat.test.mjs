@@ -4,10 +4,10 @@
    writer that sends the session id. */
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ranAsync, tempHome } from "../../fixtures.mjs";
+import { fakeTracker, projectRoom, ranAsync, tempHome, tempRoom } from "../../fixtures.mjs";
 import { trackerFor } from "../../fixtures/own-project.mjs";
 import { sharedHolder, sharedHolderSaid } from "../../../src/flow/lease/dispatched.mjs";
 
@@ -31,8 +31,10 @@ after(() => closing.forEach((close) => close()));
 
 /** A tracker of its own per case, so the seat one case keeps is never the next one's: `seat` is what
  *  the door answers, null for a core without it, and `accepts` the holders core places. */
-const paneOn = async (seat, accepts, extra = {}) => {
-  let context = null;
+const UPLOADS = { forge_uploads: () => ({ id: "up-1", url: "/api/attachments/up/download" }) };
+
+const paneOn = async (seat, accepts, extra = {}, { held = null, answers = UPLOADS } = {}) => {
+  let context = held;
   const written = [];
   const state = { issues: [issue], comments: {}, answer: {}, seat };
   state.answer.forge_issues = (args) => {
@@ -47,7 +49,7 @@ const paneOn = async (seat, accepts, extra = {}) => {
     if (args.data && "sessionContext" in args.data) context = args.data.sessionContext;
     return { documentId: ISSUE, ...(args.data ?? {}) };
   };
-  state.answer.forge_uploads = () => ({ id: "up-1", url: "/api/attachments/up/download" });
+  Object.assign(state.answer, answers);
   const { tracker, env } = await trackerFor(state);
   closing.push(() => tracker.close());
   /* A case failing midway leaves no open server holding the file past its own report. */
@@ -61,7 +63,7 @@ const paneOn = async (seat, accepts, extra = {}) => {
     const attached = await run("attach", "issue", "ISS-698", file);
     assert.equal(attached.status, 0, attached.stderr);
   };
-  return { state, run, attach, holders: () => [...new Set(written)] };
+  return { state, run, attach, holders: () => [...new Set(written)], context: () => context, home: env.XDG_CONFIG_HOME };
 };
 
 test("a box master's attach with no run of its own writes the box's seat the door names (FB-1911)", async () => {
@@ -75,6 +77,23 @@ test("against a core with no door, a box pane writes the seat that core takes, r
   const pane = await paneOn(null, [BOX, `${BOX}-dev`], { FORGE_RUNNER_CONFIG_DIR: runner });
   await pane.attach();
   assert.deepEqual(pane.holders(), [BOX]);
+});
+
+test("off FORGE_RUNNER_CONFIG_DIR, the runner's seat is read from its default directory, as its bindings are (ISS-186)", async () => {
+  const pane = await paneOn(null, [BOX, `${BOX}-dev`]);
+  mkdirSync(join(pane.home, "forge-runner"), { recursive: true });
+  writeFileSync(join(pane.home, "forge-runner", "config.toml"), 'device_name = "sid-xeon-1-dev"\n');
+  await pane.attach();
+  assert.deepEqual(pane.holders(), [BOX]);
+});
+
+test("a 404 that names no absent route places no seat and keeps none, the runner's included (ISS-186)", async () => {
+  const pane = await paneOn(null, [SESSION], { FORGE_RUNNER_CONFIG_DIR: runner });
+  pane.state.seatRefused = { status: 404, body: { code: "NOT_FOUND", message: "No project is named forge-plugin" } };
+  await pane.attach();
+  assert.deepEqual(pane.holders(), [SESSION], "the session id stays the holder; the box's seat is no older core's answer here");
+  assert.equal(existsSync(join(pane.home, "forge", "lease-seat.json")), false, "nothing kept");
+  assert.equal(pane.state.seatAsked, 2, "so each process asks again");
 });
 
 test("a caller bound to no box writes its account's seat", async () => {
@@ -105,6 +124,41 @@ test("a process that never asked reads the kept seat as the lease's holder, so t
   assert.equal(again.status, 0, again.stderr);
   assert.deepEqual(pane.holders(), [BOX]);
   assert.equal(pane.state.seatAsked, 1, "the kept answer is read, not asked again");
+});
+
+const PASSWORD = "correct-horse-battery";
+
+test("a verb whose first lease write is none of the four that asked before reads the lease under the seat (ISS-186)", async () => {
+  const lease = { holder: BOX, agent: "a-test-agent", pid: 1, renewedAt: new Date().toISOString(), minutes: 60 };
+  const pane = await paneOn({ seat: null, box: true, seats: [BOX] }, [BOX], {}, {
+    held: { lease, reviewFeedback: [`signed in with ${PASSWORD}`] },
+    answers: {
+      forge_config: () => ({ config: { baseBranch: "master" } }),
+      "forge_projects.get": () => ({ project: { environments: {
+        testCredentials: [{ label: "Administrator", username: "qa-admin", password: PASSWORD }],
+      } } }),
+    },
+  });
+  const redacted = await pane.run("issue", "ISS-698", "--redact");
+  assert.equal(redacted.status, 0, redacted.stderr);
+  assert.equal(pane.state.seatAsked, 1, "the redact's own lease read asked for the seat");
+  assert.deepEqual(pane.holders(), [BOX], "the box's live lease read as this pane's own, and kept");
+  assert.doesNotMatch(JSON.stringify(pane.context()), new RegExp(PASSWORD, "u"));
+});
+
+test("the report names the seat a lease would be written under, and where it came from (ISS-186)", async () => {
+  const tracker = await fakeTracker({
+    seat: { seat: null, box: true, seats: [BOX] },
+    answer: {
+      "forge_projects.list": () => ({ projects: [{ slug: "seat-fixture", id: "1e1c1a1e-0000-4000-8000-00000000005e" }] }),
+    },
+  });
+  const cwd = projectRoom(tempRoom("doctor-seat-"), tracker.env.XDG_CONFIG_HOME, { slug: "seat-fixture" });
+  const run = await ranAsync(FORGE, ["doctor"], { ...tracker.env, CLAUDE_CODE_SESSION_ID: SESSION }, cwd);
+  tracker.close();
+  assert.match(run.stdout, /\[ {2}ok {2}\] lease holder\s+forge-master-sid-xeon-1\s+← \S+lease-seat\.json — the seat core knows this token by/u,
+    run.stdout);
+  assert.match(run.stdout, new RegExp(`\\[ note \\] session id\\s+${SESSION}`, "u"), "the session row still names the session");
 });
 
 /* A seat is every session's on its box or account, so a lease matching it is said to be shared, in

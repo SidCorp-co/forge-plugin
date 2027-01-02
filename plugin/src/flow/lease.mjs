@@ -427,7 +427,7 @@ const reclaimedByWriting = (ref, lease, over, { gone = false, handed = false, se
   + `follows this says so by claiming, which is the lease that is kept:\n  forge claim ${ref}`;
 
 /* The one read a take costs, made here and on no other path: the status separates the take from the refusal and the issue's own key separates a handoff from a reclaim, and reading either for every payload write would be a round trip per write (ISS-1252). The key is the issue's and never the caller's spelling of it, `ref` taking a uuid too (ISS-919). */
-export const issueFor = async (documentId) => scoped("forge_issues", { action: "get", documentId, fields: [] });
+export const issueFor = async (documentId) => issueLeased({ documentId, fields: [] });
 
 /* Said rather than refused (ISS-65): the command the old refusal named is one this write can make. */
 export const renewedLapsed = (ref, lease) =>
@@ -449,9 +449,15 @@ export const canonical = (value) => {
   return JSON.stringify(value ?? null);
 };
 
+// cm:why every lease read passes here and every lease write through setLease, so the seat is asked before any holder is read, whichever verb reaches a lease first (ISS-186)
+export const issueLeased = async (args, soft = false) => {
+  const [issue] = await Promise.all([(soft ? tried : scoped)("forge_issues", { action: "get", ...args }), seatAsked()]);
+  return issue;
+};
+
 /* Where the lease is read from, in one place. Softly, the transport's own refusal comes back in place of the context: a caller that asks for it has a record up already, and every failure it meets owes a message naming that record. */
 export const readContext = async (documentId, soft = false) => {
-  const answer = await (soft ? tried : scoped)("forge_issues", { action: "get", documentId, fields: [] });
+  const answer = await issueLeased({ documentId, fields: [] }, soft);
   return answer?.refused ? answer : answer?.[FIELD] ?? null;
 };
 
@@ -466,8 +472,10 @@ export const leaseMismatch = (ref, back) => {
 };
 
 /* `on` answers with the context the value was built from, which is what the write is conditional on: a function rather than the value itself because the two writes whose value is built inside the write's own callback read that context there, after this call was made. A caller naming none conditions nothing — the safe way for a call site to be missed, where an expectation of `null` would read as *the field is empty* and refuse every write to an issue that has a lease. */
-export const setLease = async (documentId, value, ref, on, said = {}) =>
-  writeField(documentId, FIELD, leaseShaped(value), { ref, refuse: fail, expect: on, ...said });
+export const setLease = async (documentId, value, ref, on, said = {}) => {
+  await seatAsked();
+  return writeField(documentId, FIELD, leaseShaped(value), { ref, refuse: fail, expect: on, ...said });
+};
 
 /* An edge touches two issues and one of them is being worked: the other is only checked, so a blocker just filed, holding no lease at all, can still be named. */
 export const notAnothers = async (documentId, ref) => {
@@ -562,9 +570,8 @@ export const releaseOwed = async (say = console.error) => {
 
 /* Every payload write renews the lease; another run's is refused, a read needs none, and `finder` is the one conditional renewal, answered by the return, which is the `sessionContext` this call SENT — the object the write after it is conditional on, and the one the tracker certainly holds, a reply having passed the transport's fence strip (ISS-1219): asked for by the two writes a finder may make, a comment and an edge, and inherited by nobody, because the field writer awaits this and reads none of it, and a `false` handed back unasked would license a write on another run's issue. What it answers nothing about is whether a LIVE lease may be written past: a comment is additive and is posted anyway, an edge moves what a dispatch may take and is not, so the caller that cares reads `notAnothers` or `anothersHold` for itself — after this call, so that nothing is written having read another run's lease. The lapsed reread below is outside the option — a handoff mid-write is a handoff whoever is writing. */
 export const renew = async (documentId, ref, next = undefined, patch = null, { finder = false } = {}) => {
-  await seatAsked();
-  const holder = sessionOf();
   const context = await readContext(documentId);
+  const holder = sessionOf();
   const decided = await leaseDecided(documentId, context, ref, { finder });
   if (decided.act === "refused") fail(decided.said);
   if (decided.act === "none") return false;
@@ -617,12 +624,11 @@ export const landingSaved = async (documentId, ref, patch, { was = null } = {}) 
       + `commit: a verdict cites the commit the deployment serves, and an identity no commit can equal `
       + `leaves every verdict unearnable. ${READ_THE_STATE(ref)}`);
   }
-  await seatAsked();
-  const holder = sessionOf();
   let saved = null;
   let read = null;
   await setLease(documentId, async () => {
     const context = await readContext(documentId);
+    const holder = sessionOf();
     read = context;
     const lease = leaseOf(context);
     const state = stateOf(lease, holder);

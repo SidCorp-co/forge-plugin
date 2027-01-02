@@ -7,11 +7,13 @@ import { join } from "node:path";
 import {
   INHERITED,
   configPath,
+  holderSourced,
   saveNested,
   sessionPath,
   sessionSourced,
   userConfig,
 } from "../resolve/config.mjs";
+import { seatAsked } from "../flow/lease/seat-asked.mjs";
 import { MACHINE_FLAGS, MACHINE_WRITES, WITH_BODY, WRITES } from "./doctor-keys.mjs";
 import { SECRET_FLAGS } from "../resolve/machine/stores.mjs";
 import { backoff, retrySeconds } from "../tracker/rest.mjs";
@@ -74,6 +76,15 @@ const checkSession = () => {
   return line(source === INHERITED ? NOTE : OK, "session id", `${id}  ← ${said}`);
 };
 
+// cm:why the holder is its own row because a lease is written under the seat core places where no run id was handed in, which the session row never names (ISS-186)
+const checkHolder = () => {
+  const { id, source, said } = holderSourced();
+  if (!id) {
+    return line(OK, "lease holder", `none held yet — the next lease write mints one and saves it at ${sessionPath()}`);
+  }
+  return line(source === INHERITED ? NOTE : OK, "lease holder", `${id}  ← ${said}`);
+};
+
 const checkScratch = () => {
   const { owed, said } = scratchRow();
   line(owed ? NOTE : OK, "scratch", said);
@@ -82,6 +93,7 @@ const checkScratch = () => {
 /* What this call holds as its run: the id, the scratch and the home, settled by `cli.mjs` before anything read it. */
 const checkRun = () => {
   checkSession();
+  checkHolder();
   checkScratch();
   report(configHomeRows());
 };
@@ -490,11 +502,13 @@ export const doctor = async (argv) => {
   const release = shown("copy") ? startRelease() : null;
   under("machine");
   const { url, token } = accountCredentials();
+  const seat = seatAsked();
   const { owing, bindings, who } = await startedReads(url, token);
   if (url.value) line(OK, "endpoint url", `${url.value}  ← ${url.from}`);
   else line(BAD, "endpoint url", "nothing saved — `forge doctor --url <endpoint>`");
   if (token.value) report([tokenRow(masked(token.value, full), token.from, await who)]);
   else line(BAD, "token", "run `forge doctor --token <pat>` to save one");
+  await seat;
   checkRun();
 
   const stale = mcpForgeIgnored();

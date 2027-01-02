@@ -5,13 +5,12 @@
 import { translateTo } from "../../../resolve/settings.mjs";
 import { mustBeShown, postComment } from "../../../tracker/comments.mjs";
 import { documentIdOf } from "../../../tracker/issues.mjs";
-import { scoped } from "../../../tracker/rest.mjs";
 import { refuseIfGated } from "../../../resolve/visibility.mjs";
-import { finderSaid, renew } from "../../lease.mjs";
+import { finderSaid, issueLeased, renew } from "../../lease.mjs";
 
 export const issueOf = async (reference) => {
   const documentId = await documentIdOf(reference);
-  const body = await scoped("forge_issues", { action: "get", documentId });
+  const body = await issueLeased({ documentId });
   return { documentId, body };
 };
 

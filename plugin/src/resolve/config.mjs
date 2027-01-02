@@ -24,6 +24,10 @@ import { seatHeld, seatSaid } from "./session/seat.mjs";
 export const configDir = (name) =>
   join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), name);
 
+// cm:why forge-runner keeps its config under FORGE_RUNNER_CONFIG_DIR, else XDG_CONFIG_HOME/forge-runner (forge-runner sync.rs); a pane reads the same files its daemon wrote (ISS-176)
+/** The runner's config directory, the one resolver its bindings and its device name are both read through. */
+export const runnerConfigDir = () => process.env.FORGE_RUNNER_CONFIG_DIR || configDir("forge-runner");
+
 export const configPath = () => join(configDir("forge"), "config.json");
 
 /* Remembers THAT it ran, not what it returned: a truthiness memo re-runs on a valid null. */

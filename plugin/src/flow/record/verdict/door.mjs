@@ -5,6 +5,7 @@
    core would turn back — core's clip and probe rules mirrored by their own refusal codes.
    docs/cli/record.md. ISS-7. */
 import { refuse } from "../../../refusal.mjs";
+import { routeAbsent } from "../../../tracker/declared/no-route.mjs";
 import { reasonClause } from "../../../tracker/caps/reason-cap.mjs";
 import { PROBE_TAKES, SHORT, VISUAL, criterionNumber } from "../../machine.mjs";
 import { draftRuntimeOf } from "../../machine/identity.mjs";
@@ -177,14 +178,12 @@ const faultsOf = (blocks, classes, parsed, owesRuntime) => {
   return out;
 };
 
-// cm:why beta answers a route it lacks ROUTE_ABSENT and dev answers NOT_FOUND naming no route, and the criteria read shares the verdict door's routes (ISS-62)
-const NO_DOOR = /^(?:ROUTE_ABSENT:|NOT_FOUND:.*no route serves)/isu;
-
 const doorFlagsOf = (got) => [...(got.probe !== undefined ? ["probe"] : []), ...visualFlags(got)];
 
+// cm:why the criteria read shares the verdict door's routes, so a criteria route absent is a verdict door absent (ISS-62)
 const refuseProbeWithoutDoor = (blocks, refused, reference) => {
   const given = [...new Set(blocks.flatMap(doorFlagsOf))].map((one) => `--${one}`).join(", ");
-  if (!refused || !NO_DOOR.test(refused) || !given) return;
+  if (!refused || !routeAbsent(refused) || !given) return;
   refuse(`record verdict on ${reference}: this tracker serves no verdict door, so ${given} cannot be kept `
     + "there, and nothing was sent and nothing went up. Its criteria read answered: "
     + `${refused.split("\n")[0]}\nSend the same command without ${given} to record the verdict as a comment.`);

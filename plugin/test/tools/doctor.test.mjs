@@ -357,6 +357,8 @@ test("the session id is reported with the source it came from", () => {
   assert.match(shared, /every agent it dispatched carries the same value/, "what the value is shared by");
   assert.match(shared, /names that session and not one run/, "and what that costs a lease matching it");
   assert.match(shared, /Give each run an id of its own in FORGE_SESSION_ID/, "and the one thing that fixes it");
+  assert.match(shared, /\[ note \] lease holder\s+the-dispatching-session\s+← CLAUDE_CODE_SESSION_ID/,
+    "and a lease is written under that same id where no seat was placed");
 });
 
 /* Doctor kept its own table keyed on the names `SOURCES` declares, so a source added there printed
@@ -542,6 +544,7 @@ test("the report mints no session id to have one to report", () => {
   });
   assert.match(run.stdout, /\[ {2}ok {2}\] session id\s+none held yet/, run.stdout);
   assert.match(run.stdout, /mints it and saves it at/, "and says which verb would, and where");
+  assert.match(run.stdout, /\[ {2}ok {2}\] lease holder\s+none held yet — the next lease write mints one/, run.stdout);
   assert.equal(existsSync(join(home, "forge", "session.json")), false, "and the report wrote none");
 });
 

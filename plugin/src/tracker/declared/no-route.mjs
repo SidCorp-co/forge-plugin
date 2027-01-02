@@ -66,3 +66,8 @@ export const noRouteRefusal = (key) => {
   return `${key} is not a capability this CLI declares a route for, so nothing was sent.\n`
     + "`forge -h` lists every verb, and each route this CLI serves is some verb's own.";
 };
+
+// cm:why beta answers a route it lacks ROUTE_ABSENT, and dev answers NOT_FOUND with core's own `Not Found: <METHOD> <path>`, naming the nearest routes where it has any (core nearest-routes.ts:unservedRefusal); a handler's 404, an unknown project's among them, says neither (ISS-62, ISS-186)
+const ROUTE_ABSENT = /^(?:ROUTE_ABSENT:|NOT_FOUND:\s*(?:Not Found: [A-Z]+ \/|.*no route serves))/isu;
+
+export const routeAbsent = (refused) => ROUTE_ABSENT.test(String(refused ?? ""));
